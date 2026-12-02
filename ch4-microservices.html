@@ -1,0 +1,966 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.2 Microservices Architecture · สถาปัตยกรรมซอฟต์แวร์ 819710</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/toc.js"></script>
+<script src="assets/site.js"></script>
+</head>
+<body>
+<main><article class="content">
+
+<div class="chapter-kicker">บทที่ 4 · รูปแบบสถาปัตยกรรมซอฟต์แวร์</div>
+<h1>4.2 Microservices Architecture</h1>
+<p class="lead">เมื่อระบบใหญ่ขึ้นจนโปรแกรมก้อนเดียวแก้ยาก deploy ยาก และ scale ไม่ทัน เราจะแบ่งระบบออกเป็นบริการย่อยที่ทำงานอิสระจากกันได้อย่างไร และบริการเหล่านั้นคุยกันผ่าน API, REST API และ API Gateway อย่างไร</p>
+
+<div class="box bridge"><span class="box-title">🔗 เชื่อมจากหน้าก่อน</span>ในหัวข้อ 4.1 เราจัดระเบียบ CatCare Shop ด้วยการแบ่งเป็นชั้น (Layered) ซึ่งทั้งระบบยังเป็นโปรแกรมชุดเดียว หน้านี้ขยับไปอีกขั้นหนึ่ง คือแบ่งระบบออกเป็น<b>บริการย่อยหลายตัว</b>ที่แต่ละตัวเป็นโปรแกรมแยก มีฐานข้อมูลของตัวเอง และติดต่อกันผ่าน API ตัวอย่างตลอดหน้านี้ใช้ระบบ E-Commerce ที่มี User, Product, Order และ Payment Service เมื่อเข้าใจแนวคิดครบแล้ว หน้าถัดไปจะนำไปลงมือทำจริงกับ CatCare Shop</div>
+
+<div class="box objectives"><span class="box-title">🎯 เมื่อจบหน้านี้ ผู้เรียนจะสามารถ</span>
+<ul>
+<li>อธิบายความหมายของ Microservices Architecture ปัญหาของระบบ Monolithic ที่เป็นที่มา และลักษณะสำคัญ 5 ประการได้</li>
+<li>อธิบายโครงสร้างและองค์ประกอบหลักของระบบ Microservices ได้แก่ Services, Database per Service, API, Service Discovery และ Load Balancer</li>
+<li>อธิบายว่า API และ REST API คืออะไร และอ่านคำสั่ง <code>GET</code> <code>POST</code> <code>PUT</code> <code>DELETE</code> พร้อมข้อมูล JSON ได้</li>
+<li>อธิบายบทบาทของ API Gateway และหน้าที่หลัก 5 ประการ คือ Routing, Authentication, Rate Limiting, Logging และ Load Balancing</li>
+<li>ไล่ลำดับการทำงานของระบบ Microservices เมื่อผู้ใช้สั่งซื้อสินค้าได้ครบ 7 ขั้น</li>
+<li>เปรียบเทียบ Monolith กับ Microservices และแยกการสื่อสารแบบ Synchronous กับ Asynchronous ได้</li>
+<li>บอกความท้าทาย 5 ด้านของ Microservices พร้อมเครื่องมือหรือเทคนิคที่ใช้รับมือได้</li>
+</ul></div>
+
+<h2 id="s4-2-1">4.2.1 แนวคิดและหลักการของ Microservices</h2>
+
+<h3 id="h-563dab8">Microservices คืออะไร</h3>
+<p><b>Microservices Architecture</b> คือรูปแบบการออกแบบสถาปัตยกรรมซอฟต์แวร์ที่แบ่งระบบขนาดใหญ่ออกเป็น<b>บริการย่อย (services)</b> ขนาดเล็กหลายตัว ซึ่งแต่ละ service ทำหน้าที่เฉพาะด้าน และสามารถทำงานได้อย่างอิสระจากกัน</p>
+<p>แนวคิดนี้เกิดขึ้นเพื่อแก้ปัญหาของระบบขนาดใหญ่ที่พัฒนาแบบ <b>Monolithic</b> (ทั้งระบบเป็นโปรแกรมก้อนเดียว) ซึ่งมักมีปัญหา เช่น</p>
+<ul>
+<li>แก้ไขโค้ดยาก</li>
+<li>Deploy ระบบทั้งก้อน</li>
+<li>ทีมพัฒนาทำงานชนกัน</li>
+<li>Scale ระบบได้ยาก</li>
+</ul>
+<div class="box key"><span class="box-title">📌 แนวทางที่ Microservices เสนอ</span>"แบ่งระบบออกเป็นบริการเล็ก ๆ ที่มีหน้าที่เฉพาะ และสามารถพัฒนา Deploy และ Scale ได้อย่างอิสระ"</div>
+
+<figure><img src="images/ch4ms-overview.jpg" alt="แผนภาพ Microservices Architecture: User ติดต่อ API Gateway ซึ่งมี Authentication, Logging และ Monitoring, Load Balancing จากนั้นกระจายไปยัง User Service, Product Service, Order Service และ Payment Service ที่แต่ละตัวมีฐานข้อมูลของตัวเอง ด้านล่างมี Message Queue, Service Discovery, Containerization และ CI/CD Pipeline" width="1400" height="933" loading="lazy">
+<figcaption>ภาพรวมของระบบ Microservices: User ติดต่อผ่าน API Gateway เพียงจุดเดียว แล้ว Gateway ส่งต่อไปยัง 4 service ที่แต่ละตัวมีฐานข้อมูลของตัวเอง (User Database, Product Database, Order Database, Payment Database) ส่วน Message Queue, Service Discovery, Containerization และ CI/CD Pipeline คือส่วนสนับสนุนที่จะพบในหัวข้อถัด ๆ ไปของหน้านี้</figcaption></figure>
+
+<p>ภาพนี้เป็นแผนที่ของทั้งหน้า ส่วนประกอบที่เห็นในภาพจะถูกอธิบายทีละตัวตามลำดับ ได้แก่ service และฐานข้อมูล (หัวข้อ 4.2.2 และ 4.2.3) API (4.2.4 และ 4.2.5) API Gateway (4.2.6) Message Queue (4.2.9) และเครื่องมือด้าน deployment (4.2.10)</p>
+
+<h3 id="h-9c0f35a">ลักษณะสำคัญ 5 ประการของ Microservices</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>ลักษณะ</th><th>ความหมาย</th></tr></thead>
+<tbody>
+<tr><td><b>1. Small Services</b></td><td>แต่ละ service มีขนาดเล็กและทำงานเฉพาะด้าน</td></tr>
+<tr><td><b>2. Independent Deployment</b></td><td>สามารถ deploy service หนึ่งได้โดยไม่ต้องหยุดระบบทั้งหมด</td></tr>
+<tr><td><b>3. Decentralized Data</b></td><td>แต่ละ service สามารถมีฐานข้อมูลของตัวเอง</td></tr>
+<tr><td><b>4. Loose Coupling</b></td><td>services ติดต่อกันผ่าน API ไม่ผูกติดกันโดยตรง</td></tr>
+<tr><td><b>5. Technology Diversity</b></td><td>แต่ละ service สามารถใช้ภาษาโปรแกรมหรือฐานข้อมูลต่างกันได้</td></tr>
+</tbody>
+</table></div>
+
+<div class="box case"><span class="box-title">🧩 กรณีตัวอย่าง: Technology Diversity ในระบบเดียวกัน</span>
+<p>เพราะแต่ละ service เป็นอิสระจากกัน ทีมจึงเลือกเทคโนโลยีที่เหมาะกับงานของ service นั้นได้ เช่น</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Service</th><th>Technology</th></tr></thead>
+<tbody>
+<tr><td>User Service</td><td>Node.js + MongoDB</td></tr>
+<tr><td>Order Service</td><td>Java + PostgreSQL</td></tr>
+<tr><td>Payment Service</td><td>Python + MySQL</td></tr>
+</tbody>
+</table></div>
+</div>
+
+<p>สังเกตว่าลักษณะทั้ง 5 ข้อตอบปัญหาของ Monolithic ที่กล่าวไว้ข้างต้นโดยตรง: service ที่เล็กและทำงานเฉพาะด้านช่วยให้แก้ไขโค้ดได้ง่ายขึ้น การ deploy แยกกันทำให้ไม่ต้อง deploy ทั้งก้อน และการที่แต่ละ service แยกจากกันทำให้ทีมไม่ต้องทำงานชนกันและ scale เฉพาะส่วนที่ต้องการได้</p>
+
+<h3 id="h-3b6ef2e">ตัวอย่างระบบจริง: Netflix</h3>
+<div class="box case"><span class="box-title">🧩 กรณีตัวอย่าง: Netflix ย้ายจาก Monolithic มาเป็น Microservices</span>
+<p>ตัวอย่างที่มีชื่อเสียงมากคือ <b>Netflix</b> ซึ่งเดิมใช้ระบบ Monolithic แต่เมื่อระบบมีผู้ใช้จำนวนมากจึงเกิดปัญหา</p>
+<ul>
+<li>ระบบล่มง่าย</li>
+<li>deploy ยาก</li>
+<li>scale ไม่ทัน</li>
+</ul>
+<p>Netflix จึงเปลี่ยนไปใช้ <b>Microservices</b> ระบบของ Netflix มี<b>หลายร้อย services</b> เช่น</p>
+<ul>
+<li>User Service</li>
+<li>Recommendation Service</li>
+<li>Streaming Service</li>
+<li>Billing Service</li>
+<li>Notification Service</li>
+</ul>
+<p>แต่ละ service ทำงานแยกจากกัน และสามารถ scale ได้อิสระ</p>
+</div>
+
+<details class="quiz"><summary>ลองตอบ: ปัญหา 3 ข้อที่ Netflix พบ ตรงกับปัญหาของ Monolithic ข้อใดบ้าง</summary><p>ระบบล่มง่ายและ scale ไม่ทัน ตรงกับปัญหา "Scale ระบบได้ยาก" ส่วน deploy ยาก ตรงกับปัญหา "Deploy ระบบทั้งก้อน" เมื่อแยกเป็นหลายร้อย services แต่ละ service จึง deploy และ scale ได้อิสระ ซึ่งคือลักษณะ Independent Deployment และ Small Services ของ Microservices</p></details>
+
+<h2 id="s4-2-2">4.2.2 โครงสร้างของ Microservices</h2>
+<p>โครงสร้างของระบบ Microservices ประกอบด้วย<b>หลาย service ที่ทำงานร่วมกัน</b> ตัวอย่างที่ใช้อธิบายตลอดหน้านี้คือระบบ <b>E-Commerce</b> (ร้านค้าออนไลน์)</p>
+
+<h3 id="h-49bd5e0">ตัวอย่างโครงสร้างระบบ E-Commerce</h3>
+<figure><img src="images/ch4ms-structure.jpg" alt="แผนภาพโครงสร้างระบบ E-Commerce แบบ Microservices: User ส่งคำขอไปที่ API Gateway แล้ว API Gateway กระจายต่อไปยัง User Service, Product Service และ Order Service" width="1379" height="846" loading="lazy">
+<figcaption>โครงสร้างระบบ E-Commerce: User ไม่ได้ติดต่อ service โดยตรง แต่ผ่าน API Gateway ซึ่งส่งต่อไปยัง service ที่เกี่ยวข้อง ในภาพวาดไว้ 3 service ส่วนตารางด้านล่างมี Payment Service เพิ่มเป็นตัวที่ 4</figcaption></figure>
+
+<div class="table-wrap"><table>
+<thead><tr><th>Component</th><th>หน้าที่</th></tr></thead>
+<tbody>
+<tr><td>API Gateway</td><td>รับ request จากผู้ใช้</td></tr>
+<tr><td>User Service</td><td>จัดการข้อมูลผู้ใช้</td></tr>
+<tr><td>Product Service</td><td>จัดการสินค้า</td></tr>
+<tr><td>Order Service</td><td>จัดการคำสั่งซื้อ</td></tr>
+<tr><td>Payment Service</td><td>จัดการการชำระเงิน</td></tr>
+</tbody>
+</table></div>
+
+<h3 id="h-ca35b5c">ลักษณะโครงสร้าง: Application แยก database แยก และติดต่อกันผ่าน API</h3>
+<p>โครงสร้างแบบ Microservices มีลักษณะ 3 ข้อ</p>
+<ul>
+<li>แต่ละ service เป็น <b>Application แยก</b></li>
+<li>มี <b>database แยก</b></li>
+<li>ติดต่อกันผ่าน <b>API</b></li>
+</ul>
+
+<figure><img src="images/ch4ms-db-per-service.jpg" alt="แผนภาพ service 3 ตัวที่มีฐานข้อมูลแยกกัน: User Service ใช้ User Database, Order Service ใช้ Order Database และ Product Service ใช้ Product Database" width="1379" height="658" loading="lazy">
+<figcaption>ตัวอย่าง database แยก: แต่ละ service มีลูกศรชี้ไปยังฐานข้อมูลของตัวเองเท่านั้น ไม่มี service ใดใช้ฐานข้อมูลร่วมกับ service อื่น</figcaption></figure>
+
+<div class="box key"><span class="box-title">📌 ข้อดีของการแยกฐานข้อมูล</span>
+<ul>
+<li>ลดการชนกันของข้อมูล</li>
+<li>scale database ได้แยกกัน</li>
+</ul></div>
+
+<h2 id="s4-2-3">4.2.3 องค์ประกอบของ Microservices</h2>
+<p>ระบบ Microservices มักมีองค์ประกอบหลัก 5 อย่าง ได้แก่ Services, Database, API, Service Discovery และ Load Balancer</p>
+
+<h3 id="h-ddeabff">องค์ประกอบที่ 1: Services</h3>
+<p><b>Services</b> คือโปรแกรมย่อยที่ทำหน้าที่เฉพาะ ตัวอย่างในระบบ E-Commerce</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Service</th><th>หน้าที่</th></tr></thead>
+<tbody>
+<tr><td>User Service</td><td>จัดการผู้ใช้</td></tr>
+<tr><td>Product Service</td><td>จัดการสินค้า</td></tr>
+<tr><td>Order Service</td><td>จัดการคำสั่งซื้อ</td></tr>
+<tr><td>Payment Service</td><td>จัดการการชำระเงิน</td></tr>
+</tbody>
+</table></div>
+
+<h3 id="h-14c316d">องค์ประกอบที่ 2: Database และหลัก Database per Service</h3>
+<p>แต่ละ service มักมี database ของตัวเอง ตัวอย่าง</p>
+<div class="flow"><span>User Service</span><b>→</b><span>User DB</span></div>
+<div class="flow"><span>Product Service</span><b>→</b><span>Product DB</span></div>
+<div class="flow"><span>Order Service</span><b>→</b><span>Order DB</span></div>
+<div class="box key"><span class="box-title">📌 สาระสำคัญ</span>หลักการที่แต่ละ service มีฐานข้อมูลของตัวเองเรียกว่า <b>Database per Service</b> ซึ่งเป็นการนำลักษณะ Decentralized Data ในหัวข้อ 4.2.1 มาใช้จริง</div>
+
+<h3 id="h-a4a3d0f">องค์ประกอบที่ 3: API</h3>
+<p>service ติดต่อกันผ่าน <b>API</b> ตัวอย่างเช่น Order Service ต้องการข้อมูลสินค้า จึงเรียก (call) ไปยัง Product Service</p>
+<div class="flow"><span>Order Service</span><b>→</b><span>call</span><b>→</b><span>Product Service</span></div>
+<p>คำสั่งที่ใช้เรียก เช่น</p>
+<pre><code>GET /products/101</code></pre>
+<p>ความหมายของ API รูปแบบของ API และวิธีอ่านคำสั่งลักษณะนี้อธิบายอย่างละเอียดในหัวข้อ 4.2.4 และ 4.2.5</p>
+
+<h3 id="h-0b1db6c">องค์ประกอบที่ 4: Service Discovery</h3>
+<p>ในระบบใหญ่ service จะมีจำนวนมาก จึงต้องมีตัวช่วยบอกตำแหน่งของแต่ละ service <b>Service Discovery</b> ทำหน้าที่</p>
+<ul>
+<li>บอกว่า service อยู่ที่ไหน</li>
+<li>ใช้ IP อะไร</li>
+<li>port อะไร</li>
+</ul>
+<p>ตัวอย่าง tools ที่ใช้ทำ Service Discovery ได้แก่ <b>Eureka</b>, <b>Consul</b> และ <b>Kubernetes Service</b></p>
+
+<h3 id="h-bf4ee68">องค์ประกอบที่ 5: Load Balancer</h3>
+<p><b>Load Balancer</b> ช่วยกระจายโหลดไปยังหลาย instance (สำเนาของ service เดียวกันที่เปิดทำงานพร้อมกันหลายตัว)</p>
+<figure><img src="images/ch4ms-load-balancer.jpg" alt="แผนภาพการกระจายโหลดของ Product Service ไปยัง Instance1 และ Instance2 ใต้ Instance1 มีไอคอนฐานข้อมูลกำกับว่า User Database และใต้ Instance2 กำกับว่า Order Database" width="1379" height="752" loading="lazy">
+<figcaption>การกระจายโหลด: คำขอที่เข้ามายัง Product Service ถูกแบ่งไปยัง Instance1 และ Instance2 จุดที่ต้องสังเกตคือเส้นที่แตกออกเป็น 2 ทาง ซึ่งแสดงว่างานไม่ได้กองอยู่ที่ instance เดียว</figcaption></figure>
+
+<h3 id="h-71b2b89">ภาพสรุปโครงสร้างและองค์ประกอบของระบบ Microservices</h3>
+<div class="grid-2">
+<figure><img src="images/ch4-micro-1.jpg" alt="อินโฟกราฟิก Microservices Architecture ระบบใหญ่แบ่งเป็นบริการเล็ก ๆ ที่ทำงานอิสระ: Client (Web และ Mobile App) ส่งคำขอไปที่ API Gateway ซึ่งทำ Authentication, Routing และ Load Balancing แล้วส่งต่อไปยัง User Service, Product Service, Order Service และ Payment Service แต่ละตัวมี Database ของตัวเอง ด้านล่างมี Message Queue, Service Discovery และ Container / CI-CD พร้อมข้อความ พัฒนา Deploy Scale แยกกันได้" width="941" height="1672" loading="lazy">
+<figcaption>อินโฟกราฟิกสรุป: ระบบใหญ่แบ่งเป็นบริการเล็ก ๆ ที่ทำงานอิสระ (คลิกที่ภาพเพื่อขยาย)</figcaption></figure>
+<div class="box"><span class="box-title">อ่านภาพจากบนลงล่าง</span>
+<ol>
+<li><b>Client</b> คือผู้เรียกใช้ระบบ เช่น Web และ Mobile App</li>
+<li><b>API Gateway</b> เป็นจุดรับคำขอ ทำหน้าที่ Authentication, Routing และ Load Balancing</li>
+<li><b>Services</b> 4 ตัว คือ User Service, Product Service, Order Service และ Payment Service แต่ละตัวทำหน้าที่เฉพาะด้าน</li>
+<li><b>Database</b> 4 ชุด คือ User Database, Product Database, Order Database และ Payment Database ตามหลัก Database per Service</li>
+<li><b>ส่วนสนับสนุน</b> ได้แก่ Message Queue, Service Discovery และ Container / CI-CD</li>
+</ol>
+<p>ข้อความท้ายภาพสรุปหัวใจของรูปแบบนี้ไว้ว่า <b>พัฒนา Deploy และ Scale แยกกันได้</b></p>
+</div>
+</div>
+
+<details class="quiz"><summary>ลองตอบ: ถ้า Order Service ต้องการเรียก Product Service แต่ไม่รู้ว่าอยู่ที่ IP และ port ใด องค์ประกอบใดช่วยได้</summary><p>Service Discovery เพราะทำหน้าที่บอกว่า service อยู่ที่ไหน ใช้ IP อะไร และ port อะไร เครื่องมือที่ใช้ได้ เช่น Eureka, Consul และ Kubernetes Service</p></details>
+
+<h2 id="s4-2-4">4.2.4 API คืออะไร (Application Programming Interface)</h2>
+<p>ลักษณะโครงสร้างข้อที่ 3 ของ Microservices คือ service ติดต่อกันผ่าน API ก่อนไปต่อจึงต้องเข้าใจให้ชัดว่า API คืออะไร ทำงานอย่างไร และมีรูปแบบใดบ้าง</p>
+
+<h3 id="h-c9dc497">ความหมายของ API</h3>
+<p><b>API (Application Programming Interface)</b> คือชุดของ<b>กฎ วิธีการ และรูปแบบการสื่อสาร</b>ที่กำหนดไว้ เพื่อให้<b>โปรแกรมหนึ่งสามารถเรียกใช้ความสามารถหรือข้อมูลของอีกโปรแกรมหนึ่งได้</b></p>
+<div class="box key"><span class="box-title">📌 พูดง่าย ๆ คือ</span><b>API คือช่องทางที่ทำให้โปรแกรมสองระบบสามารถคุยกันได้</b> โดยไม่จำเป็นต้องรู้โค้ดภายในของกันและกัน</div>
+
+<h3 id="h-0172f53">เปรียบเทียบ API กับร้านอาหาร</h3>
+<div class="box analogy"><span class="box-title">💡 เปรียบเทียบให้เห็นภาพ: ร้านอาหาร</span>
+<p>ลองนึกภาพ<b>ร้านอาหาร</b>ที่มีคน 3 กลุ่ม</p>
+<ol>
+<li>ลูกค้า = ผู้ใช้โปรแกรม</li>
+<li>ครัว = ระบบที่ทำงานจริง</li>
+<li>พนักงานเสิร์ฟ = API</li>
+</ol>
+<p>ขั้นตอนการสั่งอาหารมี 4 ขั้น</p>
+<ol class="steps">
+<li>ลูกค้าสั่งอาหารกับพนักงาน</li>
+<li>พนักงานส่งคำสั่งไปที่ครัว</li>
+<li>ครัวทำอาหาร</li>
+<li>พนักงานนำอาหารมาให้ลูกค้า</li>
+</ol>
+</div>
+<p>ดังนั้นเมื่อจับคู่สิ่งในร้านอาหารกับส่วนประกอบของระบบซอฟต์แวร์จะได้ดังนี้</p>
+<div class="table-wrap"><table>
+<thead><tr><th>สิ่งในชีวิตจริง</th><th>ในระบบซอฟต์แวร์</th></tr></thead>
+<tbody>
+<tr><td>ลูกค้า</td><td>Client</td></tr>
+<tr><td>พนักงานเสิร์ฟ</td><td>API</td></tr>
+<tr><td>ครัว</td><td>Server</td></tr>
+</tbody>
+</table></div>
+<p>ลูกค้าไม่ต้องเข้าไปทำอาหารเอง เพียงแค่สั่งผ่าน <b>API</b> เช่นเดียวกับที่ Client ไม่ต้องรู้ว่า Server ทำงานข้างในอย่างไร ขอเพียงส่งคำสั่งตามรูปแบบที่ตกลงกันไว้ก็ได้ผลลัพธ์กลับมา</p>
+
+<h3 id="h-3d380df">ตัวอย่าง API ในระบบซอฟต์แวร์: ดึงข้อมูลสินค้า</h3>
+<p>สมมติเรามีระบบ <b>E-Commerce</b> และต้องการดึงข้อมูลสินค้า API อาจเป็นแบบนี้</p>
+<div class="code-title">คำขอ (request)</div>
+<pre><code>GET /products</code></pre>
+<p>โปรแกรมจะตอบกลับเป็นข้อมูลสินค้า</p>
+<div class="code-title">คำตอบ (response)</div>
+<pre><code>[  {
+    "id": 101,
+    "name": "iPhone 15",
+    "price": 35000
+  } ]</code></pre>
+<p>คำตอบนี้คือรายการสินค้า 1 รายการ ที่มีข้อมูล 3 ช่อง คือ <code>id</code> เท่ากับ 101 <code>name</code> เท่ากับ "iPhone 15" และ <code>price</code> เท่ากับ 35000 ผู้เรียกไม่จำเป็นต้องรู้ว่าระบบเก็บข้อมูลสินค้าไว้อย่างไร รู้เพียงว่าต้องเรียก <code>GET /products</code> และจะได้ข้อมูลรูปแบบนี้กลับมา</p>
+
+<h3 id="h-f8e4fd8">โครงสร้างการทำงานของ API</h3>
+<figure><img src="images/ch4ms-api-flow.jpg" alt="แผนภาพโครงสร้างการทำงานของ API เรียงจากบนลงล่าง: Client (Web / Mobile App) ส่งคำขอไปที่ API จากนั้น API ส่งต่อไปที่ Server และ Server ติดต่อ Database" width="1310" height="831" loading="lazy">
+<figcaption>เส้นทางของคำขอ: Client (Web / Mobile App) → API → Server → Database สังเกตว่า Client ไม่ได้ติดต่อ Server หรือ Database โดยตรง แต่ผ่าน API เสมอ</figcaption></figure>
+<div class="table-wrap"><table>
+<thead><tr><th>ส่วนประกอบ</th><th>หน้าที่</th></tr></thead>
+<tbody>
+<tr><td>Client</td><td>โปรแกรมที่เรียก API</td></tr>
+<tr><td>API</td><td>ตัวกลางรับคำสั่ง</td></tr>
+<tr><td>Server</td><td>ประมวลผล</td></tr>
+<tr><td>Database</td><td>เก็บข้อมูล</td></tr>
+</tbody>
+</table></div>
+
+<h3 id="h-2e7f4c5">ตัวอย่าง API ในชีวิตจริง: Google Maps, Payment และ Weather</h3>
+<div class="grid-3">
+<div class="box case"><span class="box-title">1. Google Maps API</span>
+<p>แอปส่งอาหารใช้ Google Maps เพื่อ</p>
+<ul>
+<li>แสดงแผนที่</li>
+<li>คำนวณระยะทาง</li>
+</ul>
+<p>แอปไม่ได้สร้างแผนที่เอง แต่เรียก <b>Google Maps API</b></p>
+</div>
+<div class="box case"><span class="box-title">2. Payment API</span>
+<p>เว็บไซต์ E-Commerce ใช้ API ของ</p>
+<ul>
+<li>Stripe</li>
+<li>PayPal</li>
+<li>Omise</li>
+<li>PromptPay</li>
+</ul>
+<p>ตัวอย่างคำสั่ง <code>POST /payment</code></p>
+</div>
+<div class="box case"><span class="box-title">3. Weather API</span>
+<p>แอปพยากรณ์อากาศดึงข้อมูลจาก</p>
+<p><code>GET /weather?city=Bangkok</code></p>
+<p>ส่วน <code>?city=Bangkok</code> บอกว่าต้องการข้อมูลของเมืองใด</p>
+</div>
+</div>
+<p>ทั้ง 3 ตัวอย่างมีจุดร่วมกัน คือแอปไม่ต้องสร้างความสามารถนั้นขึ้นเอง แต่เรียกใช้ความสามารถของระบบอื่นผ่าน API</p>
+
+<h3 id="h-30fbd04">ตัวอย่าง API ในระบบ Microservices</h3>
+<p>ในระบบ Microservices แต่ละ service จะสื่อสารกันผ่าน API ตัวอย่างเช่น Order Service ต้องตรวจสอบสินค้าก่อนรับคำสั่งซื้อ จึงเรียก API ของ Product Service</p>
+<div class="flow"><span>Order Service</span><b>→</b><span>Product Service</span></div>
+<pre><code>GET /products/101</code></pre>
+<p>คำสั่งนี้เรียกเพื่อตรวจสอบสินค้ารายการที่ 101</p>
+
+<h3 id="h-cfb09fb">รูปแบบ API ที่นิยม: REST API, GraphQL และ gRPC</h3>
+<h4>1. REST API (นิยมที่สุด)</h4>
+<p>ใช้ HTTP เป็นหลัก โดยมีคำสั่ง (method) เช่น</p>
+<pre><code>GET
+POST
+PUT
+DELETE</code></pre>
+<p>ตัวอย่างการใช้งาน</p>
+<pre><code>GET /products
+POST /orders
+DELETE /users/10</code></pre>
+<p>REST API เป็นรูปแบบที่ใช้ตลอดหน้านี้ และมีรายละเอียดในหัวข้อ 4.2.5</p>
+
+<h4>2. GraphQL</h4>
+<p>ให้ client เลือกข้อมูลที่ต้องการเอง ตัวอย่าง</p>
+<pre><code>query {
+  product(id:101){
+    name
+    price
+  }
+}</code></pre>
+<p>คำสั่งนี้ขอข้อมูลสินค้ารายการที่ 101 โดยระบุว่าต้องการเพียง 2 ช่อง คือ <code>name</code> และ <code>price</code></p>
+
+<h4>3. gRPC</h4>
+<p>ใช้สำหรับระบบที่ต้องการ</p>
+<ul>
+<li>ความเร็วสูง</li>
+<li>ระบบ Microservices ขนาดใหญ่</li>
+</ul>
+
+<h3 id="h-9fa9269">ตัวอย่าง API จริงในระบบ E-Commerce</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>สิ่งที่ต้องการทำ</th><th>API ที่เรียก</th></tr></thead>
+<tbody>
+<tr><td>ดูรายการสินค้า</td><td><code>GET /products</code></td></tr>
+<tr><td>ดูสินค้าตาม ID</td><td><code>GET /products/101</code></td></tr>
+<tr><td>สร้างคำสั่งซื้อ</td><td><code>POST /orders</code></td></tr>
+<tr><td>ชำระเงิน</td><td><code>POST /payments</code></td></tr>
+</tbody>
+</table></div>
+<p>สังเกตรูปแบบ: การ "ดู" ใช้ <code>GET</code> ส่วนการ "สร้าง" รายการใหม่ เช่น คำสั่งซื้อหรือการชำระเงิน ใช้ <code>POST</code></p>
+
+<h3 id="h-89ce35a">ข้อดีของ API</h3>
+<ol>
+<li>ทำให้ระบบต่าง ๆ เชื่อมต่อกันได้</li>
+<li>ลดการเขียนระบบซ้ำ</li>
+<li>ทำให้ Microservices ติดต่อกันได้</li>
+<li>รองรับหลาย platform เช่น Web, Mobile และ IoT</li>
+</ol>
+
+<h3 id="h-cca4689">สรุปเรื่อง API</h3>
+<div class="box key"><span class="box-title">📌 สาระสำคัญ</span>
+<p><b>API คือช่องทางที่ทำให้โปรแกรมต่าง ๆ สามารถสื่อสารและแลกเปลี่ยนข้อมูลกันได้</b> โดย API ทำหน้าที่เป็น<b>ตัวกลางระหว่าง client และ server</b></p>
+<div class="flow"><span>Client</span><b>→</b><span>API</span><b>→</b><span>Server</span><b>→</b><span>Database</span></div>
+<p>API เป็นองค์ประกอบสำคัญของ</p>
+<ul>
+<li>Web Application</li>
+<li>Mobile Application</li>
+<li>Cloud Systems</li>
+<li>Microservices Architecture</li>
+</ul>
+</div>
+
+<details class="quiz"><summary>ลองตอบ: ในการเปรียบเทียบกับร้านอาหาร ทำไมพนักงานเสิร์ฟจึงเทียบได้กับ API</summary><p>เพราะพนักงานเสิร์ฟเป็นตัวกลาง: รับคำสั่งจากลูกค้า (Client) ส่งต่อไปที่ครัว (Server) แล้วนำอาหารกลับมาให้ลูกค้า ลูกค้าไม่ต้องเข้าไปทำอาหารเอง เช่นเดียวกับที่ API รับคำสั่งจาก Client ส่งให้ Server ประมวลผล แล้วส่งผลลัพธ์กลับ โดยที่ Client ไม่ต้องรู้โค้ดภายในของ Server</p></details>
+
+<h2 id="s4-2-5">4.2.5 REST API</h2>
+
+<h3 id="h-c779588">REST API คืออะไร</h3>
+<p><b>REST API</b> (<b>RE</b>presentational <b>S</b>tate <b>T</b>ransfer) คือรูปแบบการออกแบบ API ที่ใช้สำหรับให้<b>โปรแกรมต่าง ๆ ติดต่อกันผ่านอินเทอร์เน็ตโดยใช้ HTTP</b> เช่นเดียวกับการเปิดเว็บไซต์</p>
+<div class="box key"><span class="box-title">📌 สาระสำคัญ</span><b>REST API คือ API ที่ใช้ HTTP ในการจัดการข้อมูล เช่น ดูข้อมูล เพิ่มข้อมูล แก้ไขข้อมูล และลบข้อมูล</b></div>
+<p>สมมติว่าเรามี<b>ระบบร้านค้าออนไลน์</b>ที่มีข้อมูลสินค้าอยู่ในระบบ REST API จะเปิดให้โปรแกรมอื่นเข้าถึงข้อมูลได้ เช่น</p>
+<ul>
+<li>ดูสินค้า</li>
+<li>เพิ่มสินค้า</li>
+<li>แก้ไขสินค้า</li>
+<li>ลบสินค้า</li>
+</ul>
+
+<h3 id="h-9603929">ตัวอย่าง REST API ของระบบร้านค้าออนไลน์: ดู เพิ่ม แก้ไข และลบสินค้า</h3>
+<h4>ดูรายการสินค้า</h4>
+<pre><code>GET /products</code></pre>
+<p>ผลลัพธ์ที่ได้กลับมาคือรายการสินค้าทั้งหมด ในตัวอย่างนี้มี 2 รายการ</p>
+<div class="code-title">ผลลัพธ์</div>
+<pre><code>[
+ { "id": 1, "name": "iPhone", "price": 35000 },
+ { "id": 2, "name": "Samsung", "price": 28000 }
+]</code></pre>
+
+<h4>ดูสินค้า 1 รายการ</h4>
+<pre><code>GET /products/1</code></pre>
+<p>เลข <code>1</code> ท้ายคำสั่งคือ id ของสินค้าที่ต้องการดู</p>
+
+<h4>เพิ่มสินค้า</h4>
+<pre><code>POST /products</code></pre>
+<p>การเพิ่มต้องส่งข้อมูลของสินค้าใหม่ไปพร้อมกับคำสั่ง</p>
+<div class="code-title">ส่งข้อมูล</div>
+<pre><code>{
+ "name": "iPad",
+ "price": 25000
+}</code></pre>
+
+<h4>แก้ไขสินค้า</h4>
+<pre><code>PUT /products/1</code></pre>
+
+<h4>ลบสินค้า</h4>
+<pre><code>DELETE /products/1</code></pre>
+
+<p>ทั้ง 5 คำสั่งใช้ที่อยู่ชุดเดียวกันคือ <code>/products</code> สิ่งที่เปลี่ยนคือคำนำหน้า (HTTP Method) ซึ่งบอกว่าจะทำอะไรกับข้อมูล และเลข id ท้ายคำสั่งซึ่งบอกว่าทำกับสินค้ารายการใด</p>
+
+<h3 id="s4">4 คำสั่งหลักของ REST API</h3>
+<p>REST API ใช้ <b>HTTP Method</b> เป็นหลัก</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Method</th><th>ใช้ทำอะไร</th><th>ตัวอย่าง</th></tr></thead>
+<tbody>
+<tr><td><code>GET</code></td><td>ดึงข้อมูล</td><td><code>GET /products</code></td></tr>
+<tr><td><code>POST</code></td><td>เพิ่มข้อมูล</td><td><code>POST /products</code></td></tr>
+<tr><td><code>PUT</code></td><td>แก้ไขข้อมูล</td><td><code>PUT /products/1</code></td></tr>
+<tr><td><code>DELETE</code></td><td>ลบข้อมูล</td><td><code>DELETE /products/1</code></td></tr>
+</tbody>
+</table></div>
+
+<h3 id="h-6027b5d">ลำดับการทำงานของ REST API</h3>
+<ol class="steps">
+<li>ผู้ใช้เปิดแอป</li>
+<li>แอปเรียก REST API</li>
+<li>Server ประมวลผล</li>
+<li>Server ส่งข้อมูลกลับมา</li>
+</ol>
+<figure><img src="images/ch4ms-rest-flow.jpg" alt="แผนภาพโครงสร้างการทำงานของ REST API เรียงจากบนลงล่าง: Client (Web / Mobile App) เรียก API จากนั้น API ส่งต่อไปที่ Server และ Server ติดต่อ Database" width="1190" height="763" loading="lazy">
+<figcaption>โครงสร้างของ REST API เป็นโครงสร้างเดียวกับ API ทั่วไป คือ Client (Web / Mobile App) → API → Server → Database ลองจับคู่ 4 ขั้นข้างบนกับกล่องในภาพ: ขั้นที่ 1 และ 2 เกิดที่ Client กับ API ส่วนขั้นที่ 3 และ 4 เกิดที่ Server</figcaption></figure>
+
+<h3 id="h-e65b16d">ตัวอย่างจากชีวิตจริง: แอปสั่งอาหารเรียก REST API</h3>
+<div class="box case"><span class="box-title">🧩 กรณีตัวอย่าง: หน้าเมนูของแอปสั่งอาหาร</span>
+<p>สมมติว่าเรามีแอปสั่งอาหาร เมื่อผู้ใช้เปิดหน้าเมนู แอปจะเรียก API</p>
+<pre><code>GET /foods</code></pre>
+<p>Server จะส่งข้อมูลกลับมา</p>
+<pre><code>Pizza
+Burger
+Fried Chicken</code></pre>
+</div>
+
+<h3 id="h-1ee6b73">REST API ในระบบ Microservices</h3>
+<p>REST API ถูกใช้มากใน <b>Microservices Architecture</b> ตัวอย่างเช่น Order Service เรียก Product Service</p>
+<div class="flow"><span>Order Service</span><b>→</b><span>Product Service</span></div>
+<pre><code>GET /products/101</code></pre>
+<p>เพื่อดูข้อมูลสินค้ารายการที่ 101</p>
+
+<h3 id="h-4b7acc2">จุดเด่นของ REST API</h3>
+<ol>
+<li>ใช้งานง่าย</li>
+<li>ใช้ HTTP ซึ่งมีอยู่แล้วบนเว็บ</li>
+<li>รองรับหลายระบบ เช่น Web, Mobile และ IoT</li>
+<li>ใช้ JSON ซึ่งอ่านง่าย</li>
+</ol>
+
+<h3 id="h-4573ff8">สรุปเรื่อง REST API</h3>
+<div class="box key"><span class="box-title">📌 สาระสำคัญ</span>
+<p><b>REST API คือ API ที่ใช้ HTTP ในการจัดการข้อมูลของระบบ</b> โดยใช้คำสั่งหลัก</p>
+<ul>
+<li><code>GET</code> → อ่านข้อมูล</li>
+<li><code>POST</code> → เพิ่มข้อมูล</li>
+<li><code>PUT</code> → แก้ไขข้อมูล</li>
+<li><code>DELETE</code> → ลบข้อมูล</li>
+</ul>
+<p>REST API จึงเป็นมาตรฐานที่ใช้กันมากใน</p>
+<ul>
+<li>Web Application</li>
+<li>Mobile Application</li>
+<li>Cloud Systems</li>
+<li>Microservices Architecture</li>
+</ul>
+</div>
+
+<details class="quiz"><summary>ลองตอบ: ถ้าต้องการลบสินค้าที่มี id เท่ากับ 2 ออกจากระบบร้านค้าออนไลน์ ต้องเรียกคำสั่งใด</summary><p><code>DELETE /products/2</code> เพราะ <code>DELETE</code> ใช้ลบข้อมูล และเลขท้ายคำสั่งคือ id ของสินค้า เช่นเดียวกับตัวอย่าง <code>DELETE /products/1</code> ที่ใช้ลบสินค้ารายการที่ 1</p></details>
+
+<h2 id="s4-2-6">4.2.6 API Gateway</h2>
+<p>เมื่อระบบมีหลาย service และทุก service เปิด API ของตัวเอง คำถามต่อมาคือผู้ใช้ควรเรียก service เหล่านั้นอย่างไร คำตอบของ Microservices คือให้เรียกผ่านจุดเดียวที่เรียกว่า API Gateway</p>
+
+<h3 id="h-12b7cd9">API Gateway คืออะไร</h3>
+<p><b>API Gateway</b> คือ<b>ตัวกลางที่รับคำขอ (Request) จากผู้ใช้ แล้วส่งต่อไปยัง Service ที่เหมาะสมในระบบ</b></p>
+<div class="box key"><span class="box-title">📌 สาระสำคัญ</span><b>API Gateway เป็นประตูหลักของระบบ ที่ผู้ใช้ทุกคนต้องผ่านก่อนเข้าไปยังบริการต่าง ๆ</b></div>
+<p>ในระบบ Microservices ผู้ใช้<b>ไม่ควรเรียก service โดยตรง</b> จึงมี API Gateway มาทำหน้าที่เป็นจุดเชื่อมต่อเพียงจุดเดียวระหว่าง Client กับบริการต่าง ๆ หรือกล่าวสั้น ๆ ว่า Gateway ทำ 3 เรื่อง คือ เชื่อมต่อ ควบคุม และส่งต่อสู่บริการที่เหมาะสม</p>
+
+<h3 id="h-ac13db3">เปรียบเทียบ API Gateway กับห้างสรรพสินค้า</h3>
+<div class="box analogy"><span class="box-title">💡 เปรียบเทียบให้เห็นภาพ: ห้างสรรพสินค้า</span>
+<p>ลองนึกภาพ<b>ห้างสรรพสินค้า</b></p>
+<ul>
+<li>ลูกค้า = ผู้ใช้ (User)</li>
+<li>ร้านค้าแต่ละร้าน = Microservices</li>
+<li>เคาน์เตอร์ประชาสัมพันธ์ = API Gateway</li>
+</ul>
+<p>ขั้นตอนเมื่อลูกค้าต้องการหาร้าน</p>
+<ol class="steps">
+<li>ลูกค้าเข้าห้าง</li>
+<li>ไปถามประชาสัมพันธ์</li>
+<li>ประชาสัมพันธ์บอกว่าร้านอยู่ที่ไหน</li>
+</ol>
+</div>
+<p>ดังนั้นเมื่อจับคู่กับระบบซอฟต์แวร์จะได้ดังนี้</p>
+<div class="table-wrap"><table>
+<thead><tr><th>สิ่งในชีวิตจริง</th><th>ในระบบซอฟต์แวร์</th></tr></thead>
+<tbody>
+<tr><td>ลูกค้า</td><td>Client</td></tr>
+<tr><td>ประชาสัมพันธ์</td><td>API Gateway</td></tr>
+<tr><td>ร้านค้า</td><td>Services</td></tr>
+</tbody>
+</table></div>
+<p>ลูกค้า<b>ไม่ต้องไปหาร้านเอง</b> แต่ให้ <b>Gateway จัดการให้</b></p>
+
+<h3 id="h-ee1aa73">โครงสร้างและขั้นตอนการทำงานของ API Gateway</h3>
+<figure><img src="images/ch4ms-gateway-flow.jpg" alt="แผนภาพโครงสร้างการทำงานของ API Gateway: User ส่ง request ไปที่ API Gateway แล้ว API Gateway ส่งต่อด้วยเส้นประไปยัง User Service, Product Service และ Order Service" width="1379" height="805" loading="lazy">
+<figcaption>โครงสร้างการทำงานของ API Gateway: จาก User มีลูกศรเส้นเดียวเข้าสู่ API Gateway จากนั้น Gateway จึงแตกเส้นทางไปยัง User Service, Product Service และ Order Service ตามชนิดของคำขอ</figcaption></figure>
+<p>ขั้นตอนการทำงานมี 5 ขั้น</p>
+<ol class="steps">
+<li>User ส่ง request มา</li>
+<li>API Gateway รับ request</li>
+<li>Gateway ส่งต่อไปยัง service ที่ถูกต้อง</li>
+<li>Service ส่งผลลัพธ์กลับ</li>
+<li>Gateway ส่งผลลัพธ์กลับไปยัง User</li>
+</ol>
+<p>สังเกตว่าทั้งขาไปและขากลับผ่าน Gateway เสมอ: คำขอ (Request) เดินทางจาก Client ผ่าน Gateway ไปยัง service และผลลัพธ์ (Response) เดินทางจาก service ผ่าน Gateway กลับไปยัง Client</p>
+
+<div class="grid-2">
+<figure><img src="images/ch4-micro-2.jpg" alt="อินโฟกราฟิก API Gateway ประตูหลักของระบบ Microservices: Client ได้แก่ Web Browser, Mobile App และ Other Client ส่ง Request เข้า API Gateway และรับ Response กลับ ภายใน Gateway มี Authentication, Routing, Rate Limiting และ Logging จากนั้นส่งต่อไปยัง User Service, Product Service, Order Service และ Payment Service ที่แต่ละตัวมี DB ของตัวเอง ด้านล่างสรุปข้อดี 4 ข้อของการใช้ API Gateway" width="941" height="1672" loading="lazy">
+<figcaption>อินโฟกราฟิก API Gateway: ประตูหลักของระบบ Microservices (คลิกที่ภาพเพื่อขยาย)</figcaption></figure>
+<div class="box"><span class="box-title">อ่านภาพจากบนลงล่าง</span>
+<ol>
+<li><b>Client</b> มีได้หลายแบบ คือ Web Browser, Mobile App และ Other Client</li>
+<li>ลูกศร <b>Request</b> ชี้ลงเข้าหา Gateway และลูกศร <b>Response</b> ชี้ขึ้นกลับไปหา Client</li>
+<li><b>API Gateway</b> รับคำขอจากผู้ใช้ แล้วส่งต่อไปยัง Service ที่เหมาะสม งานของ Gateway สรุปได้ 3 คำ คือ Routing, Security และ Control โดยมีหน้าที่ย่อยที่เห็นในภาพคือ Authentication, Routing, Rate Limiting และ Logging</li>
+<li><b>Services</b> 4 ตัว คือ User Service, Product Service, Order Service และ Payment Service แต่ละตัวต่อกับฐานข้อมูลของตัวเอง คือ User DB, Product DB, Order DB และ Payment DB</li>
+<li>แถบล่างสุดคือ<b>ข้อดีของการใช้ API Gateway</b> 4 ข้อ ได้แก่ ลดความซับซ้อนของ Client เพิ่มความปลอดภัย ควบคุมการใช้งาน API ได้ง่าย และรองรับการขยายระบบในอนาคต</li>
+</ol>
+</div>
+</div>
+
+<h3 id="h-a9a68f2">ตัวอย่าง API Gateway ในระบบ E-Commerce</h3>
+<p>สมมติว่าเว็บขายสินค้ามีหลาย service</p>
+<ul>
+<li>User Service</li>
+<li>Product Service</li>
+<li>Order Service</li>
+<li>Payment Service</li>
+</ul>
+<div class="grid-2">
+<div class="box case"><span class="box-title">🧩 ตัวอย่างที่ 1: ผู้ใช้ต้องการดูสินค้า</span>
+<p>ผู้ใช้เรียก</p>
+<pre><code>GET /products</code></pre>
+<p>API Gateway จะส่งต่อไป <b>Product Service</b></p>
+</div>
+<div class="box case"><span class="box-title">🧩 ตัวอย่างที่ 2: ผู้ใช้ต้องการดูคำสั่งซื้อ</span>
+<p>ผู้ใช้เรียก</p>
+<pre><code>GET /orders/100</code></pre>
+<p>API Gateway จะ Forward ไป <b>Order Service</b></p>
+</div>
+</div>
+<p>ทั้ง 2 ตัวอย่างผู้ใช้เรียกไปที่ Gateway จุดเดียว และ Gateway เป็นผู้ดูจากคำสั่งว่าต้องส่งต่อให้ service ใด</p>
+
+<h3 id="h-88eedf4">หากไม่มี API Gateway เทียบกับเมื่อใช้ API Gateway</h3>
+<div class="grid-2">
+<div class="box bad"><span class="box-title">❌ หากไม่มี API Gateway</span>
+<p>ผู้ใช้ต้องเรียกหลาย service โดยตรง</p>
+<ul>
+<li>Client → User Service</li>
+<li>Client → Product Service</li>
+<li>Client → Order Service</li>
+<li>Client → Payment Service</li>
+</ul>
+<p><b>ปัญหา</b></p>
+<ul>
+<li>client ต้องรู้ทุก service</li>
+<li>ระบบซับซ้อน</li>
+<li>เปลี่ยน service ยาก</li>
+</ul>
+</div>
+<div class="box key"><span class="box-title">✅ เมื่อใช้ API Gateway</span>
+<p>client เรียกที่เดียว</p>
+<ul>
+<li>Client → API Gateway</li>
+</ul>
+<p><b>Gateway จะจัดการ routing ให้</b></p>
+<ul>
+<li>Gateway → User Service</li>
+<li>Gateway → Product Service</li>
+<li>Gateway → Order Service</li>
+</ul>
+</div>
+</div>
+
+<h3 id="h-74737a9">หน้าที่หลัก 5 ประการของ API Gateway</h3>
+<p>กล่าวโดยรวม API Gateway มีหน้าที่ 3 กลุ่ม คือ (1) รับ request จาก client (2) ส่ง request ไป service ที่เหมาะสม และ (3) จัดการเรื่องที่ทุก service ต้องใช้ร่วมกัน ได้แก่ Authentication, Logging และ Rate limit เมื่อแจกแจงเป็นรายข้อจะได้หน้าที่หลัก 5 ประการดังนี้</p>
+
+<h4>1. Routing</h4>
+<p>ส่ง request ไปยัง service ที่ถูกต้อง หรือกล่าวอีกแบบคือเลือก Service ที่เหมาะสมให้กับแต่ละคำขอ ตัวอย่าง</p>
+<div class="table-wrap"><table>
+<thead><tr><th>request ที่เข้ามา</th><th>Gateway ส่งต่อไปที่</th></tr></thead>
+<tbody>
+<tr><td><code>GET /products</code></td><td>Product Service</td></tr>
+<tr><td><code>GET /users</code></td><td>User Service</td></tr>
+<tr><td><code>POST /orders</code></td><td>Order Service</td></tr>
+</tbody>
+</table></div>
+
+<h4>2. Authentication</h4>
+<p>ตรวจสอบว่าผู้ใช้ login หรือไม่ หรือกล่าวอีกแบบคือตรวจสอบสิทธิ์ของผู้ใช้งาน เทคโนโลยีที่ใช้ เช่น</p>
+<ul>
+<li>JWT</li>
+<li>OAuth</li>
+</ul>
+
+<h4>3. Rate Limiting</h4>
+<p>จำกัดจำนวน request หรือจำกัดจำนวนการเรียกใช้งาน เช่น</p>
+<ul>
+<li>100 requests / minute</li>
+</ul>
+<p>เพื่อป้องกันระบบล่ม</p>
+
+<h4>4. Logging</h4>
+<p>บันทึกการใช้งาน เพื่อให้ตรวจสอบย้อนหลังได้ เช่น</p>
+<ul>
+<li>ใครเรียก API</li>
+<li>เรียกเวลาไหน</li>
+</ul>
+
+<h4>5. Load Balancing</h4>
+<p>กระจาย request ไปยังหลาย instance หรือกล่าวอีกแบบคือกระจายโหลดไปยังหลายเซิร์ฟเวอร์</p>
+<figure><img src="images/ch4ms-gateway-lb.jpg" alt="แผนภาพ Load Balancing: request ที่ส่งถึง Product Service ถูกกระจายไปยัง Instance1 และ Instance2 ใต้ Instance1 มีไอคอนฐานข้อมูลกำกับว่า User Database และใต้ Instance2 กำกับว่า Order Database" width="1379" height="713" loading="lazy">
+<figcaption>Load Balancing ที่ Gateway: เมื่อ Product Service เปิดทำงาน 2 instance request จะถูกแบ่งไปยัง Instance1 และ Instance2 เป็นภาพเดียวกับองค์ประกอบ Load Balancer ในหัวข้อ 4.2.3 เพราะเป็นหน้าที่เดียวกัน</figcaption></figure>
+
+<div class="table-wrap"><table>
+<thead><tr><th>หน้าที่</th><th>ทำอะไร</th><th>ตัวอย่าง</th></tr></thead>
+<tbody>
+<tr><td>1. Routing</td><td>ส่ง request ไปยัง service ที่ถูกต้อง</td><td><code>GET /products</code> → Product Service</td></tr>
+<tr><td>2. Authentication</td><td>ตรวจสอบว่าผู้ใช้ login หรือไม่</td><td>JWT, OAuth</td></tr>
+<tr><td>3. Rate Limiting</td><td>จำกัดจำนวน request เพื่อป้องกันระบบล่ม</td><td>100 requests / minute</td></tr>
+<tr><td>4. Logging</td><td>บันทึกการใช้งาน</td><td>ใครเรียก API เรียกเวลาไหน</td></tr>
+<tr><td>5. Load Balancing</td><td>กระจาย request ไปยังหลาย instance</td><td>Product Service → Instance1, Instance2</td></tr>
+</tbody>
+</table></div>
+
+<h3 id="h-0fb546c">ลำดับการทำงานของ API Gateway แบบละเอียด (Workflow)</h3>
+<p>เมื่อรู้หน้าที่ทั้ง 5 ข้อแล้ว ลองไล่เส้นทางของคำขอ 1 รายการอีกครั้ง คราวนี้ใส่หน้าที่ของ Gateway ลงไปด้วย จะได้ลำดับจากคำร้องขอของผู้ใช้สู่ผลลัพธ์ผ่าน API Gateway 5 ขั้น</p>
+<div class="grid-2">
+<figure><img src="images/ch4-micro-3.jpg" alt="อินโฟกราฟิก API Gateway แบ่งเป็น 3 ส่วน ส่วนที่ 1 ภาพรวมการทำงาน: Client ส่ง Request ผ่าน HTTP/HTTPS เข้า API Gateway ที่ทำ Authentication, Routing, Rate Limiting, Logging และ Load Balancing แล้วส่งต่อไปยัง 4 service ที่มีฐานข้อมูลของตัวเอง ส่วนที่ 2 ลำดับการทำงาน 5 ขั้น ตั้งแต่ Client ส่ง Request จนถึงส่ง Response กลับไปยัง Client ส่วนที่ 3 ประโยชน์ของ API Gateway 4 ข้อ" width="941" height="1672" loading="lazy">
+<figcaption>อินโฟกราฟิก API Gateway ฉบับละเอียด แบ่งเป็น 3 ส่วน: ภาพรวมการทำงาน ลำดับการทำงาน และประโยชน์ (คลิกที่ภาพเพื่อขยาย)</figcaption></figure>
+<div class="box"><span class="box-title">อ่านภาพทีละส่วน</span>
+<p><b>ส่วนที่ 1 ภาพรวมการทำงาน:</b> API Gateway ทำหน้าที่เป็นจุดเชื่อมต่อเพียงจุดเดียวระหว่าง Client กับบริการต่าง ๆ</p>
+<ul>
+<li><b>Client</b> คือผู้ใช้งานที่ส่งคำร้องขอผ่านช่องทางต่าง ๆ ได้แก่ Web Browser, Mobile App และ Other Client (เช่น IoT, Internal System)</li>
+<li><b>Request</b> คือการส่งคำร้องขอผ่าน HTTP/HTTPS ส่วน <b>Response</b> คือการส่งผลลัพธ์กลับไปยัง Client</li>
+<li><b>API Gateway</b> ทำหน้าที่ครบทั้ง 5 ข้อ คือ Authentication, Routing, Rate Limiting, Logging และ Load Balancing</li>
+<li><b>ปลายทาง</b> คือ service 4 ตัวกับฐานข้อมูลของแต่ละตัว</li>
+</ul>
+<p><b>ส่วนที่ 2 ลำดับการทำงาน (Workflow):</b> จากคำร้องขอของผู้ใช้สู่ผลลัพธ์ผ่าน API Gateway</p>
+<ol class="steps">
+<li><b>Client ส่ง Request</b> ผู้ใช้ส่งคำร้องขอไปยัง API Gateway</li>
+<li><b>API Gateway ตรวจสอบสิทธิ์</b> ตรวจสอบตัวตนและสิทธิ์การเข้าถึง</li>
+<li><b>Gateway เลือก Service</b> พิจารณาเส้นทาง (Routing) และส่งต่อไปยัง Service ที่เหมาะสม</li>
+<li><b>Service ประมวลผลและเข้าถึง Database</b> Service ทำงานตามคำร้องขอ และอ่านหรือเขียนข้อมูลจากฐานข้อมูลของตน</li>
+<li><b>ส่ง Response กลับไปยัง Client</b> ส่งผลลัพธ์กลับผ่าน API Gateway ไปยังผู้ใช้</li>
+</ol>
+<p><b>ส่วนที่ 3 ประโยชน์ของ API Gateway:</b> มี 4 ข้อ ซึ่งอธิบายพร้อมตารางในหัวข้อ "ข้อดีและความสำคัญของ API Gateway" ถัดไป</p>
+</div>
+</div>
+<p>service ปลายทางทั้ง 4 ตัวในส่วนที่ 1 ของภาพ มีหน้าที่และฐานข้อมูลของตัวเองดังนี้</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Service</th><th>หน้าที่</th><th>ฐานข้อมูล</th></tr></thead>
+<tbody>
+<tr><td>User Service</td><td>จัดการข้อมูลผู้ใช้งาน</td><td>User DB: ฐานข้อมูลผู้ใช้งาน</td></tr>
+<tr><td>Product Service</td><td>จัดการข้อมูลสินค้า</td><td>Product DB: ฐานข้อมูลสินค้า</td></tr>
+<tr><td>Order Service</td><td>จัดการข้อมูลคำสั่งซื้อ</td><td>Order DB: ฐานข้อมูลคำสั่งซื้อ</td></tr>
+<tr><td>Payment Service</td><td>จัดการการชำระเงิน</td><td>Payment DB: ฐานข้อมูลการชำระเงิน</td></tr>
+</tbody>
+</table></div>
+<p>เมื่อเทียบกับขั้นตอน 5 ขั้นแบบย่อข้างต้น ลำดับนี้เพิ่มรายละเอียด 2 จุด คือ Gateway ตรวจสอบสิทธิ์ก่อนส่งต่อ (หน้าที่ Authentication) และ service ปลายทางเป็นผู้อ่านหรือเขียนข้อมูลจากฐานข้อมูลของตนเอง</p>
+
+<h3 id="h-ac3a32b">เครื่องมือ API Gateway ที่นิยมและบริษัทที่ใช้</h3>
+<div class="grid-2">
+<div class="box"><span class="box-title">ตัวอย่าง API Gateway ที่นิยม</span>
+<ul>
+<li>Kong</li>
+<li>NGINX</li>
+<li>AWS API Gateway</li>
+<li>Spring Cloud Gateway</li>
+</ul>
+</div>
+<div class="box"><span class="box-title">ตัวอย่างบริษัทที่ใช้ API Gateway</span>
+<p>บริษัทใหญ่ที่ใช้ Microservices เช่น</p>
+<ul>
+<li>Netflix</li>
+<li>Amazon</li>
+<li>Uber</li>
+<li>Shopee</li>
+</ul>
+</div>
+</div>
+<p>ระบบของบริษัทเหล่านี้มี<b>หลายร้อย microservices</b> API Gateway จึงจำเป็นมาก เพราะถ้าไม่มี client จะต้องรู้จักและเรียก service ทั้งหลายร้อยตัวเอง</p>
+
+<h3 id="h-10d066c">ข้อดีและความสำคัญของ API Gateway</h3>
+<p>API Gateway ช่วยให้ระบบ Microservices มีประสิทธิภาพ ปลอดภัย และดูแลได้ง่ายขึ้น โดยมีข้อดีดังนี้</p>
+<div class="table-wrap"><table>
+<thead><tr><th>ข้อดี</th><th>อธิบาย</th></tr></thead>
+<tbody>
+<tr><td>ลดความซับซ้อนของ client</td><td>Client ติดต่อผ่านจุดเดียว ไม่ต้องรู้จักทุก Service</td></tr>
+<tr><td>จัดการ security ได้ง่าย (เพิ่มความปลอดภัย)</td><td>ควบคุมการเข้าถึง ตรวจสอบสิทธิ์ และป้องกันการใช้งานที่ผิดปกติ</td></tr>
+<tr><td>ควบคุมการใช้งาน API ได้</td><td>จัดการ Rate Limiting, Monitoring และ Logging จากศูนย์กลาง</td></tr>
+<tr><td>รองรับการขยายระบบ</td><td>เพิ่มหรือลด Service ได้โดยไม่กระทบกับ Client</td></tr>
+</tbody>
+</table></div>
+<p>API Gateway จึงเป็นองค์ประกอบสำคัญของ</p>
+<ul>
+<li><b>Microservices Architecture</b></li>
+<li><b>Cloud Systems</b></li>
+<li><b>Modern Web Applications</b></li>
+</ul>
+<div class="box key"><span class="box-title">📌 สาระสำคัญ</span>"API Gateway คือรากฐานสำคัญที่ทำให้ Microservices ทำงานร่วมกันได้อย่างมีประสิทธิภาพ"</div>
+
+<details class="quiz"><summary>ลองตอบ: ผู้ใช้ส่ง <code>POST /orders</code> เข้ามา Gateway ใช้หน้าที่ข้อใดในการตัดสินว่าจะส่งต่อให้ service ใด และส่งให้ service ใด</summary><p>ใช้หน้าที่ Routing คือส่ง request ไปยัง service ที่ถูกต้อง ซึ่ง <code>POST /orders</code> ถูกส่งต่อไปยัง Order Service</p></details>
+<details class="quiz"><summary>ลองตอบ: ถ้าต้องการกันไม่ให้ผู้ใช้รายหนึ่งยิง request ถี่จนระบบล่ม ควรใช้หน้าที่ข้อใดของ Gateway</summary><p>Rate Limiting คือจำกัดจำนวน request เช่น 100 requests / minute เพื่อป้องกันระบบล่ม</p></details>
+
+<h2 id="s4-2-7">4.2.7 กระบวนการทำงานของ Microservices</h2>
+<p>เมื่อรู้จักทั้ง service, API และ API Gateway แล้ว ลองดูว่าทุกส่วนทำงานร่วมกันอย่างไรในเหตุการณ์จริง ตัวอย่างคือกระบวนการทำงานในระบบ <b>E-Commerce</b> กรณี<b>ผู้ใช้ซื้อสินค้า</b></p>
+
+<h3 id="h-f55095c">ลำดับการทำงาน 7 ขั้นเมื่อผู้ใช้ซื้อสินค้า</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>ขั้น</th><th>เหตุการณ์</th><th>ทิศทางการติดต่อ</th></tr></thead>
+<tbody>
+<tr><td>Step 1</td><td>ผู้ใช้กดสั่งซื้อ</td><td>User → API Gateway</td></tr>
+<tr><td>Step 2</td><td>API Gateway ส่ง request ไป Order Service</td><td>API Gateway → Order Service</td></tr>
+<tr><td>Step 3</td><td>Order Service ตรวจสอบสินค้า</td><td>Order Service → Product Service</td></tr>
+<tr><td>Step 4</td><td>Product Service ส่งข้อมูลสินค้า</td><td>Product Service → Order Service</td></tr>
+<tr><td>Step 5</td><td>Order Service เรียก Payment Service</td><td>Order Service → Payment Service</td></tr>
+<tr><td>Step 6</td><td>Payment สำเร็จ</td><td>Payment Service → Order Service</td></tr>
+<tr><td>Step 7</td><td>Order สำเร็จ</td><td>Order Service → API Gateway → User</td></tr>
+</tbody>
+</table></div>
+<p>วิธีอ่านลำดับนี้ให้เข้าใจง่ายคือมองเป็นคู่ของ "ถาม" กับ "ตอบ"</p>
+<ul>
+<li><b>Step 1 และ 2 คือขาเข้า</b> คำสั่งซื้อของผู้ใช้เข้ามาทาง API Gateway แล้วถูกส่งต่อไปยัง Order Service ซึ่งเป็นเจ้าของงานคำสั่งซื้อ</li>
+<li><b>Step 3 คู่กับ Step 4</b> Order Service ถาม Product Service เพื่อตรวจสอบสินค้า (เช่น เรียก <code>GET /products/101</code> ตามตัวอย่างในหัวข้อ 4.2.4) แล้ว Product Service ตอบข้อมูลสินค้ากลับมา</li>
+<li><b>Step 5 คู่กับ Step 6</b> Order Service เรียก Payment Service ให้ชำระเงิน แล้ว Payment Service แจ้งกลับว่าชำระสำเร็จ</li>
+<li><b>Step 7 คือขาออก</b> Order Service แจ้งผลสั่งซื้อสำเร็จกลับไปยัง API Gateway และ Gateway ส่งต่อให้ User</li>
+</ul>
+<div class="box key"><span class="box-title">📌 ข้อสังเกต</span>ผู้ใช้ติดต่อกับ API Gateway เท่านั้น ไม่เคยติดต่อ Order, Product หรือ Payment Service โดยตรง ส่วน Order Service ทำหน้าที่ประสานงานกับ service อื่นผ่าน API โดยไม่เข้าไปยุ่งกับงานภายในของ service เหล่านั้น</div>
+
+<details class="quiz"><summary>ลองตอบ: ในกระบวนการซื้อสินค้า service ใดถูกเรียกก่อนกัน ระหว่าง Product Service กับ Payment Service และเพราะอะไร</summary><p>Product Service ถูกเรียกก่อน (Step 3) เพราะ Order Service ต้องตรวจสอบสินค้าและได้ข้อมูลสินค้ากลับมา (Step 4) ก่อน จึงค่อยเรียก Payment Service ให้ชำระเงิน (Step 5)</p></details>
+
+<h2 id="s4-2-8">4.2.8 Monolith vs Microservices</h2>
+<p>Microservices เกิดขึ้นเพื่อแก้ปัญหาของ Monolithic แต่ไม่ได้แปลว่า Monolithic ไม่มีข้อดี หัวข้อนี้วางทั้ง 2 แบบไว้ข้างกัน โดยใช้ระบบ E-Commerce ระบบเดียวกันเป็นตัวอย่าง</p>
+
+<h3 id="h-bc12f17">Monolithic Architecture: ทั้งระบบเป็น application เดียว</h3>
+<p>ระบบแบบ <b>Monolithic</b> ถูกสร้างเป็น <b>application เดียว</b> ตัวอย่างเช่น E-Commerce System ประกอบด้วย</p>
+<ul>
+<li>User Module</li>
+<li>Product Module</li>
+<li>Order Module</li>
+<li>Payment Module</li>
+</ul>
+<p>ทั้งหมดอยู่ในโปรแกรมเดียว</p>
+
+<h3 id="h-8b61052">Microservices Architecture: แบ่งระบบเป็นหลาย services</h3>
+<p>ระบบแบบ <b>Microservices</b> แบ่งระบบเดียวกันนั้นออกเป็นหลาย services</p>
+<ul>
+<li>User Service</li>
+<li>Product Service</li>
+<li>Order Service</li>
+<li>Payment Service</li>
+</ul>
+<p>สังเกตว่างานยังเป็น 4 เรื่องเดิม คือ ผู้ใช้ สินค้า คำสั่งซื้อ และการชำระเงิน สิ่งที่เปลี่ยนคือจาก "Module ในโปรแกรมเดียว" กลายเป็น "Service ที่แยกเป็นโปรแกรมของตัวเอง"</p>
+
+<h3 id="h-97ceafa">ข้อดีและข้อเสียของ Monolith และ Microservices</h3>
+<div class="grid-2">
+<div class="box"><span class="box-title">Monolithic Architecture</span>
+<p><b>ข้อดี</b></p>
+<ul>
+<li>พัฒนาเริ่มต้นง่าย</li>
+<li>deploy ง่าย</li>
+</ul>
+<p><b>ข้อเสีย</b></p>
+<ul>
+<li>ระบบใหญ่ขึ้นเร็ว</li>
+<li>scale ยาก</li>
+<li>แก้ไขโค้ดยาก</li>
+</ul>
+</div>
+<div class="box"><span class="box-title">Microservices Architecture</span>
+<p><b>ข้อดี</b></p>
+<ul>
+<li>scale ได้ดี</li>
+<li>deploy แยกได้</li>
+<li>ทีมทำงานแยกได้</li>
+</ul>
+<p><b>ข้อเสีย</b></p>
+<ul>
+<li>ระบบซับซ้อน</li>
+<li>ต้องจัดการ network</li>
+<li>ต้องมี monitoring</li>
+</ul>
+</div>
+</div>
+
+<h3 id="h-c1ee581">ตารางเปรียบเทียบ Monolith กับ Microservices</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Feature</th><th>Monolith</th><th>Microservices</th></tr></thead>
+<tbody>
+<tr><td>Deployment</td><td>Deploy ทั้งระบบ</td><td>Deploy แยก</td></tr>
+<tr><td>Scaling</td><td>scale ทั้งระบบ</td><td>scale เฉพาะ service</td></tr>
+<tr><td>Database</td><td>database เดียว</td><td>หลาย database</td></tr>
+<tr><td>Complexity</td><td>ต่ำ</td><td>สูง</td></tr>
+</tbody>
+</table></div>
+<div class="box warn"><span class="box-title">⚠️ ข้อควรระวัง</span>3 แถวแรกของตารางเป็นข้อได้เปรียบของ Microservices แต่แถวสุดท้ายคือราคาที่ต้องจ่าย: ความซับซ้อน (Complexity) ของ Microservices สูงกว่า Monolith ระบบที่แยกเป็นหลาย service ต้องจัดการ network และต้องมี monitoring เพิ่มเข้ามา ซึ่งจะขยายความในหัวข้อ 4.2.10</div>
+
+<details class="quiz"><summary>ลองตอบ: ร้านค้าออนไลน์แห่งหนึ่งมีคนเข้าดูสินค้ามากเป็นพิเศษ แต่ส่วนอื่นของระบบใช้งานปกติ Monolith กับ Microservices จะ scale ต่างกันอย่างไร</summary><p>Monolith ต้อง scale ทั้งระบบ เพราะทุก Module อยู่ในโปรแกรมเดียว ส่วน Microservices scale เฉพาะ service ได้ ในกรณีนี้คือเพิ่มเฉพาะ Product Service ซึ่งเป็น service ที่จัดการสินค้า</p></details>
+
+<h2 id="s4-2-9">4.2.9 Service Communication</h2>
+<p>เมื่อ service แยกเป็นคนละโปรแกรม services จึงต้องสื่อสารกันผ่าน <b>network</b> การสื่อสารมี 2 รูปแบบหลัก คือ Synchronous Communication และ Asynchronous Communication</p>
+
+<h3 id="h-72dccb9">Synchronous Communication: service เรียก API กันโดยตรง</h3>
+<p>ในแบบ <b>Synchronous</b> service เรียก API กันโดยตรง เช่น Order Service เรียก Product Service</p>
+<div class="flow"><span>Order Service</span><b>→</b><span>Product Service</span></div>
+<p>การเรียกทำผ่าน</p>
+<ul>
+<li>REST API</li>
+<li>HTTP</li>
+</ul>
+<p>ตัวอย่าง API</p>
+<pre><code>GET /products/101</code></pre>
+<div class="grid-2">
+<div class="box key"><span class="box-title">ข้อดี</span>
+<ul>
+<li>เข้าใจง่าย</li>
+<li>implement ง่าย</li>
+</ul>
+</div>
+<div class="box warn"><span class="box-title">ข้อเสีย</span>
+<ul>
+<li>service ต้อง online ตลอด</li>
+</ul>
+</div>
+</div>
+<p>ข้อเสียนี้เกิดจากการเรียกโดยตรง: ถ้า Product Service ไม่ได้ online อยู่ในขณะที่ Order Service เรียก คำขอนั้นก็จะไม่ได้คำตอบ กระบวนการซื้อสินค้า 7 ขั้นในหัวข้อ 4.2.7 เป็นตัวอย่างของการสื่อสารแบบนี้ เพราะแต่ละขั้นเป็นการเรียกแล้วรอคำตอบกลับ</p>
+
+<h3 id="h-ace8557">Asynchronous Communication: ส่งข้อความผ่าน Message Queue</h3>
+<p>ในแบบ <b>Asynchronous</b> service ไม่ได้เรียกกันโดยตรง แต่ใช้ <b>message queue</b> (คิวข้อความ) เป็นตัวกลาง ตัวอย่าง</p>
+<div class="flow"><span>Order Service</span><b>→</b><span>Message Queue</span><b>→</b><span>Payment Service</span></div>
+<p>เครื่องมือที่นิยม</p>
+<ul>
+<li>RabbitMQ</li>
+<li>Kafka</li>
+<li>AWS SQS</li>
+</ul>
+<div class="box key"><span class="box-title">ข้อดี</span>
+<ul>
+<li>ระบบไม่ต้องรอกัน</li>
+<li>ทนทานกว่า</li>
+</ul>
+</div>
+<p>Message Queue ตัวนี้คือกล่อง Message Queue ที่เห็นในภาพรวมของหัวข้อ 4.2.1 และในอินโฟกราฟิกของหัวข้อ 4.2.3</p>
+
+<h3 id="h-85cd03c">เปรียบเทียบ Synchronous กับ Asynchronous</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>ประเด็น</th><th>Synchronous Communication</th><th>Asynchronous Communication</th></tr></thead>
+<tbody>
+<tr><td>วิธีสื่อสาร</td><td>service เรียก API กันโดยตรง</td><td>ใช้ message queue</td></tr>
+<tr><td>ตัวอย่าง</td><td>Order Service → Product Service</td><td>Order Service → Message Queue → Payment Service</td></tr>
+<tr><td>เทคโนโลยีและเครื่องมือ</td><td>REST API, HTTP<br>เช่น <code>GET /products/101</code></td><td>RabbitMQ, Kafka, AWS SQS</td></tr>
+<tr><td>ข้อดีและข้อเสีย</td><td>ข้อดี: เข้าใจง่าย implement ง่าย<br>ข้อเสีย: service ต้อง online ตลอด</td><td>ข้อดี: ระบบไม่ต้องรอกัน ทนทานกว่า</td></tr>
+</tbody>
+</table></div>
+
+<details class="quiz"><summary>ลองตอบ: ถ้าไม่ต้องการให้ Order Service ต้องรอ Payment Service ควรเลือกการสื่อสารแบบใด และใช้เครื่องมืออะไรได้บ้าง</summary><p>เลือก Asynchronous Communication โดยให้ Order Service ส่งผ่าน Message Queue ไปยัง Payment Service ข้อดีคือระบบไม่ต้องรอกันและทนทานกว่า เครื่องมือที่นิยม ได้แก่ RabbitMQ, Kafka และ AWS SQS</p></details>
+
+<h2 id="s4-2-10">4.2.10 Challenges ของ Microservices</h2>
+<p>แม้ Microservices จะมีข้อดีมาก แต่ก็มีความท้าทาย 5 ด้านที่ต้องเตรียมรับมือ</p>
+
+<h3 id="s1">1. System Complexity: ระบบมี service จำนวนมาก</h3>
+<p>ระบบมี service จำนวนมาก ตัวอย่างเช่น Netflix มีหลายร้อย services จึงต้องมี</p>
+<ul>
+<li>monitoring (การเฝ้าติดตามระบบ)</li>
+<li>logging (การบันทึกเหตุการณ์)</li>
+<li>tracing (การติดตามเส้นทางของ request)</li>
+</ul>
+<p>tools ที่นิยม ได้แก่ <b>Prometheus</b>, <b>Grafana</b> และ <b>ELK Stack</b></p>
+
+<h3 id="s2">2. Network Latency: ทุกการติดต่อต้องผ่าน network</h3>
+<p>services ติดต่อกันผ่าน network จึงมีปัญหา</p>
+<ul>
+<li>latency (ความหน่วงของเครือข่าย)</li>
+<li>network failure (เครือข่ายล้มเหลว)</li>
+</ul>
+
+<h3 id="s3">3. Data Consistency: ข้อมูลกระจายอยู่หลาย database</h3>
+<p>เพราะแต่ละ service มี database ของตัวเอง การทำ transaction ข้าม service จึงยาก จึงต้องใช้เทคนิค</p>
+<ul>
+<li>Saga Pattern</li>
+<li>Eventual Consistency</li>
+</ul>
+<p>ความท้าทายข้อนี้เป็นอีกด้านหนึ่งของหลัก Database per Service ในหัวข้อ 4.2.3: การแยกฐานข้อมูลช่วยลดการชนกันของข้อมูลและ scale ได้แยกกัน แต่แลกมากับการที่งานซึ่งเกี่ยวข้องกับหลาย service เช่น การสั่งซื้อที่ต้องใช้ทั้ง Order Service และ Payment Service ทำให้ข้อมูลตรงกันได้ยากขึ้น</p>
+
+<h3 id="s4-2">4. Deployment Complexity: ต้องใช้เครื่องมือจัดการหลาย service</h3>
+<p>ต้องใช้เครื่องมือจัดการหลาย service เช่น</p>
+<ul>
+<li>Docker</li>
+<li>Kubernetes</li>
+<li>CI/CD Pipeline</li>
+</ul>
+<p>เครื่องมือกลุ่มนี้คือส่วน Containerization และ CI/CD Pipeline ที่อยู่ด้านล่างของภาพรวมในหัวข้อ 4.2.1</p>
+
+<h3 id="s5">5. Testing Complexity: ทดสอบยากกว่า Monolith</h3>
+<p>การทดสอบระบบ Microservices ยากกว่า Monolith ต้องทดสอบ</p>
+<ul>
+<li>Unit Test</li>
+<li>Integration Test</li>
+<li>Contract Test</li>
+</ul>
+
+<h3 id="h-454a621">ตารางสรุปความท้าทาย 5 ด้านและวิธีรับมือ</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>ความท้าทาย</th><th>สาเหตุ</th><th>ผลที่ตามมาและวิธีรับมือ</th></tr></thead>
+<tbody>
+<tr><td>1. System Complexity</td><td>ระบบมี service จำนวนมาก (เช่น Netflix มีหลายร้อย services)</td><td>ต้องมี monitoring, logging และ tracing โดยใช้ tools เช่น Prometheus, Grafana, ELK Stack</td></tr>
+<tr><td>2. Network Latency</td><td>services ติดต่อกันผ่าน network</td><td>เกิดปัญหา latency และ network failure</td></tr>
+<tr><td>3. Data Consistency</td><td>แต่ละ service มี database ของตัวเอง</td><td>transaction ข้าม service ทำได้ยาก ต้องใช้เทคนิค Saga Pattern และ Eventual Consistency</td></tr>
+<tr><td>4. Deployment Complexity</td><td>มีหลาย service ที่ต้องจัดการ</td><td>ต้องใช้เครื่องมือ เช่น Docker, Kubernetes และ CI/CD Pipeline</td></tr>
+<tr><td>5. Testing Complexity</td><td>การทดสอบยากกว่า Monolith</td><td>ต้องทดสอบ Unit Test, Integration Test และ Contract Test</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="h-cb2b2e0">สรุปและทบทวน 4.2</h2>
+<p><b>Microservices Architecture</b> เป็นแนวทางการออกแบบระบบที่แบ่งระบบขนาดใหญ่เป็น services ขนาดเล็กที่ทำงานเฉพาะด้าน</p>
+<div class="grid-3">
+<div class="box key"><span class="box-title">ข้อดีหลัก</span>
+<ul>
+<li>scalability</li>
+<li>flexibility</li>
+<li>independent deployment</li>
+</ul>
+</div>
+<div class="box warn"><span class="box-title">ความท้าทาย</span>
+<ul>
+<li>system complexity</li>
+<li>network communication</li>
+<li>distributed data</li>
+</ul>
+</div>
+<div class="box case"><span class="box-title">องค์กรขนาดใหญ่ที่เลือกใช้</span>
+<ul>
+<li>Netflix</li>
+<li>Amazon</li>
+<li>Uber</li>
+</ul>
+</div>
+</div>
+<p>องค์กรขนาดใหญ่เหล่านี้เลือกใช้ Microservices เพื่อรองรับผู้ใช้จำนวนมหาศาลและการพัฒนาแบบทีมขนาดใหญ่</p>
+
+<div class="box key"><span class="box-title">📌 ประเด็นสำคัญ</span>
+<ul>
+<li><b>แนวคิด:</b> แบ่งระบบออกเป็นบริการเล็ก ๆ ที่มีหน้าที่เฉพาะ และสามารถพัฒนา Deploy และ Scale ได้อย่างอิสระ เพื่อแก้ปัญหาของ Monolithic คือ แก้ไขโค้ดยาก Deploy ทั้งก้อน ทีมทำงานชนกัน และ Scale ยาก</li>
+<li><b>ลักษณะสำคัญ 5 ประการ:</b> Small Services, Independent Deployment, Decentralized Data, Loose Coupling และ Technology Diversity</li>
+<li><b>โครงสร้าง:</b> แต่ละ service เป็น Application แยก มี database แยก (Database per Service) และติดต่อกันผ่าน API</li>
+<li><b>องค์ประกอบ:</b> Services, Database, API, Service Discovery และ Load Balancer โดยมี API Gateway เป็นประตูหลักที่รับ request จากผู้ใช้</li>
+<li><b>API และ REST API:</b> API คือช่องทางที่ทำให้โปรแกรมคุยกันได้โดยไม่ต้องรู้โค้ดภายในของกันและกัน ส่วน REST API ใช้ HTTP จัดการข้อมูลด้วย 4 คำสั่ง คือ <code>GET</code> <code>POST</code> <code>PUT</code> <code>DELETE</code></li>
+<li><b>API Gateway:</b> มีหน้าที่หลัก 5 ประการ คือ Routing, Authentication, Rate Limiting, Logging และ Load Balancing</li>
+<li><b>การสื่อสาร:</b> Synchronous คือเรียก API กันโดยตรง เข้าใจง่ายแต่ service ต้อง online ตลอด ส่วน Asynchronous ใช้ message queue ระบบไม่ต้องรอกันและทนทานกว่า</li>
+<li><b>ความท้าทาย 5 ด้าน:</b> System Complexity, Network Latency, Data Consistency, Deployment Complexity และ Testing Complexity</li>
+</ul></div>
+
+<details class="quiz"><summary>คำถามทบทวน 1: Microservices Architecture คืออะไร และเกิดขึ้นเพื่อแก้ปัญหาอะไรของระบบ Monolithic</summary><p>แนวคำตอบ: เป็นรูปแบบการออกแบบสถาปัตยกรรมที่แบ่งระบบขนาดใหญ่ออกเป็นบริการย่อย (services) ขนาดเล็กหลายตัว แต่ละ service ทำหน้าที่เฉพาะด้านและทำงานได้อย่างอิสระจากกัน เกิดขึ้นเพื่อแก้ปัญหาของ Monolithic 4 ข้อ คือ แก้ไขโค้ดยาก Deploy ระบบทั้งก้อน ทีมพัฒนาทำงานชนกัน และ Scale ระบบได้ยาก</p></details>
+<details class="quiz"><summary>คำถามทบทวน 2: ลักษณะสำคัญ 5 ประการของ Microservices มีอะไรบ้าง และ Database per Service เกี่ยวข้องกับข้อใด</summary><p>แนวคำตอบ: (1) Small Services แต่ละ service เล็กและทำงานเฉพาะด้าน (2) Independent Deployment คือ deploy service หนึ่งได้โดยไม่ต้องหยุดระบบทั้งหมด (3) Decentralized Data แต่ละ service มีฐานข้อมูลของตัวเองได้ (4) Loose Coupling ติดต่อกันผ่าน API ไม่ผูกติดกันโดยตรง (5) Technology Diversity ใช้ภาษาโปรแกรมหรือฐานข้อมูลต่างกันได้ หลัก Database per Service คือการนำข้อ 3 มาใช้ เช่น User Service ใช้ User DB, Product Service ใช้ Product DB และ Order Service ใช้ Order DB ข้อดีคือลดการชนกันของข้อมูลและ scale database ได้แยกกัน</p></details>
+<details class="quiz"><summary>คำถามทบทวน 3: จับคู่คำสั่งของ REST API กับการทำงานต่อไปนี้ในระบบร้านค้าออนไลน์: ดูรายการสินค้า เพิ่มสินค้า แก้ไขสินค้ารายการที่ 1 และลบสินค้ารายการที่ 1</summary><p>แนวคำตอบ: ดูรายการสินค้าใช้ <code>GET /products</code> เพิ่มสินค้าใช้ <code>POST /products</code> พร้อมส่งข้อมูล เช่น <code>{ "name": "iPad", "price": 25000 }</code> แก้ไขสินค้ารายการที่ 1 ใช้ <code>PUT /products/1</code> และลบสินค้ารายการที่ 1 ใช้ <code>DELETE /products/1</code></p></details>
+<details class="quiz"><summary>คำถามทบทวน 4: ถ้าระบบ Microservices ไม่มี API Gateway จะเกิดปัญหาอะไร และ Gateway ช่วยแก้อย่างไร</summary><p>แนวคำตอบ: ถ้าไม่มี Gateway ผู้ใช้ต้องเรียกหลาย service โดยตรง (Client → User Service, Product Service, Order Service, Payment Service) ทำให้ client ต้องรู้ทุก service ระบบซับซ้อน และเปลี่ยน service ยาก เมื่อใช้ Gateway แล้ว client เรียกที่เดียว (Client → API Gateway) และ Gateway จัดการ routing ไปยัง service ที่ถูกต้องให้ พร้อมทำหน้าที่ Authentication, Rate Limiting, Logging และ Load Balancing</p></details>
+<details class="quiz"><summary>คำถามทบทวน 5: ไล่ลำดับการทำงาน 7 ขั้นเมื่อผู้ใช้ซื้อสินค้าในระบบ E-Commerce แบบ Microservices</summary><p>แนวคำตอบ: (1) ผู้ใช้กดสั่งซื้อ: User → API Gateway (2) API Gateway → Order Service (3) Order Service ตรวจสอบสินค้า: Order Service → Product Service (4) Product Service ส่งข้อมูลสินค้ากลับ: Product Service → Order Service (5) Order Service → Payment Service (6) Payment สำเร็จ: Payment Service → Order Service (7) Order สำเร็จ: Order Service → API Gateway → User</p></details>
+<details class="quiz"><summary>คำถามทบทวน 6: เพราะเหตุใด Data Consistency จึงเป็นความท้าทายของ Microservices และใช้เทคนิคใดรับมือ</summary><p>แนวคำตอบ: เพราะแต่ละ service มี database ของตัวเอง การทำ transaction ข้าม service จึงยาก เทคนิคที่ใช้คือ Saga Pattern และ Eventual Consistency</p></details>
+
+<div class="box bridge"><span class="box-title">➡️ ต่อไป: ปฏิบัติการ CatCare Shop แบบ Microservices</span>หน้าถัดไปนำแนวคิดทั้งหมดในหน้านี้ไปลงมือทำจริง โดยแยก CatCare Shop ออกเป็น 4 services กับหน้าเว็บ 1 ตัว แต่ละ service เป็นโปรแกรมของตัวเองและคุยกันด้วย HTTP กับ JSON ผู้เรียนจะได้เห็นว่า API, REST API, Database per Service และการเรียกกันระหว่าง service ที่เรียนในหน้านี้เขียนเป็นโค้ดจริงอย่างไร <a href="ch4-microservices-lab.html">ไปหน้าถัดไป</a></div>
+<p class="sources">ที่มา: เรียบเรียงจาก <a class="orig" href="../ch4/%E0%B8%9A%E0%B8%97%E0%B8%97%E0%B8%B5%E0%B9%88%204%20%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B9%81%E0%B8%9A%E0%B8%9A%E0%B8%AA%E0%B8%96%E0%B8%B2%E0%B8%9B%E0%B8%B1%E0%B8%95%E0%B8%A2%E0%B8%81%E0%B8%A3%E0%B8%A3%E0%B8%A1%E0%B8%8B%E0%B8%AD%E0%B8%9F%E0%B8%95%E0%B9%8C%E0%B9%81%E0%B8%A7%E0%B8%A3%E0%B9%8C%20%28Architectural%20Styles%20%26%20Patterns%29_Microservices.pdf" target="_blank" rel="noopener" title="เปิดไฟล์ต้นฉบับ"><code>ch4/บทที่ 4 รูปแบบสถาปัตยกรรมซอฟต์แวร์ (Architectural Styles &amp; Patterns)_Microservices.pdf</code></a> และอินโฟกราฟิก <a class="orig" href="../ch4/4_microservices_1.png" target="_blank" rel="noopener" title="เปิดไฟล์ต้นฉบับ"><code>ch4/4_microservices_1.png</code></a>, <a class="orig" href="../ch4/4_microservices_2.png" target="_blank" rel="noopener" title="เปิดไฟล์ต้นฉบับ"><code>ch4/4_microservices_2.png</code></a>, <a class="orig" href="../ch4/4_microservices_3.png" target="_blank" rel="noopener" title="เปิดไฟล์ต้นฉบับ"><code>ch4/4_microservices_3.png</code></a></p>
+
+</article></main>
+</body>
+</html>

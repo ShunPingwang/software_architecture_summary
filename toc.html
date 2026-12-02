@@ -1,0 +1,868 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>สารบัญละเอียดทุกหัวข้อ · สถาปัตยกรรมซอฟต์แวร์ 819710</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/toc.js"></script>
+<script src="assets/site.js"></script>
+</head>
+<body>
+<main><article class="content">
+
+<div class="chapter-kicker">สารบัญ</div>
+<h1>สารบัญละเอียดทุกหัวข้อ</h1>
+<p class="lead">ทุกหัวข้อของทั้ง 36 หน้า รวม 1177 หัวข้อ เรียงตามลำดับการเรียน คลิกหัวข้อเพื่อไปยังเนื้อหาส่วนนั้นได้ทันที</p>
+<input id="tocFilter" class="search toc-filter" type="search" placeholder="พิมพ์คำเพื่อกรองหัวข้อ เช่น API Gateway, Trade-off, ADR" aria-label="กรองหัวข้อ">
+<p class="src-note" id="tocCount"></p>
+<div class="toc-all">
+<section class="toc-page"><h2 id="h-bdcae83"><a href="ch0.html" data-ch="ch0.html"><span class="tag">บทที่ 0</span>ปูพื้นฐาน: ซอฟต์แวร์และวงจรการพัฒนา</a></h2>
+<ul>
+<li class="l2"><a href="ch0.html#s0-1">0.1 ซอฟต์แวร์คืออะไร (What is software?)</a>
+</li>
+<li class="l2"><a href="ch0.html#s0-2">0.2 ประเภทของซอฟต์แวร์ (Types of Software)</a>
+<ul><li class="l3"><a href="ch0.html#h-ccea83b">มุมมองที่ 1: Custom, Generic (Package) และ Embedded</a></li><li class="l3"><a href="ch0.html#h-3878047">มุมมองที่ 2: มุมมองการตอบสนอง (Real time และ Batch)</a></li></ul></li>
+<li class="l2"><a href="ch0.html#s0-3">0.3 ซอฟต์แวร์ที่มีคุณภาพ (Software Quality)</a>
+</li>
+<li class="l2"><a href="ch0.html#s0-4">0.4 การพัฒนาซอฟต์แวร์และวงจรการพัฒนาระบบ (Software Development และ SDLC)</a>
+<ul><li class="l3"><a href="ch0.html#s0-4-1">0.4.1 ขั้นที่ 1 Planning (Feasibility analysis): การวางแผนการทำงาน</a></li><li class="l3"><a href="ch0.html#s0-4-2">0.4.2 ขั้นที่ 2 Systems analysis: การวิเคราะห์ระบบ</a></li><li class="l3"><a href="ch0.html#s0-4-3">0.4.3 ขั้นที่ 3 Systems design: การออกแบบระบบงานใหม่</a></li><li class="l3"><a href="ch0.html#s0-4-4">0.4.4 ขั้นที่ 4 Construction: การพัฒนาระบบงานใหม่</a></li><li class="l3"><a href="ch0.html#s0-4-5">0.4.5 ขั้นที่ 5 Testing: การทดสอบระบบงานใหม่</a></li><li class="l3"><a href="ch0.html#s0-4-6">0.4.6 ขั้นที่ 6 Implementation: การติดตั้งระบบงานใหม่</a></li><li class="l3"><a href="ch0.html#s0-4-7">0.4.7 ขั้นที่ 7 Maintenance: การบำรุงรักษาระบบ</a></li><li class="l3"><a href="ch0.html#s0-4-8">0.4.8 ตารางสรุป SDLC: งานที่ทำและสิ่งที่ได้ของทั้ง 7 ขั้นตอน</a></li><li class="l3"><a href="ch0.html#s0-4-9">0.4.9 ข้อสังเกตข้ามขั้นตอน: การทดสอบ เอกสาร และการเปลี่ยนแปลง</a></li><li class="l3"><a href="ch0.html#s0-4-10">0.4.10 การออกแบบสถาปัตยกรรมอยู่ตรงไหนใน SDLC</a></li></ul></li>
+<li class="l2"><a href="ch0.html#s0-5">0.5 วิศวกรรมซอฟต์แวร์ (Software Engineering)</a>
+</li>
+<li class="l2"><a href="ch0.html#h-e32c45e">สรุปบทที่ 0 และทบทวน</a>
+<ul><li class="l3"><a href="ch0.html#h-60f74cd">แผนที่ความคิดของบท: 4 เรื่องต่อกันอย่างไร</a></li><li class="l3"><a href="ch0.html#h-db03d73">คำถามทบทวนท้ายบทที่ 0</a></li></ul></li>
+</ul></section>
+<section class="toc-page"><h2 id="h-5fca383"><a href="ch1.html" data-ch="ch1.html"><span class="tag">บทที่ 1</span>บทนำสู่สถาปัตยกรรมซอฟต์แวร์</a></h2>
+<ul>
+<li class="l2"><a href="ch1.html#s1-1">1.1 ความหมายของสถาปัตยกรรมซอฟต์แวร์</a>
+<ul><li class="l3"><a href="ch1.html#h-37615f7">ทำไมการเขียนโปรแกรมให้ &quot;ทำงานได้&quot; จึงไม่พอ</a></li><li class="l3"><a href="ch1.html#h-00af029">นิยามของสถาปัตยกรรมซอฟต์แวร์</a></li><li class="l3"><a href="ch1.html#h-a351ca7">โครงสร้างระดับสูงของระบบซอฟต์แวร์หมายถึงอะไร</a></li><li class="l3"><a href="ch1.html#h-dd65080">ตัวอย่างเปรียบเทียบ: โครงสร้างระดับสูงกับรายละเอียดของบ้านและมหาวิทยาลัย</a></li><li class="l3"><a href="ch1.html#h-a1d434c">ตัวอย่างในระบบซอฟต์แวร์จริง: โครงสร้างระดับสูงของระบบ E-Commerce</a></li><li class="l3"><a href="ch1.html#h-efd1732">สิ่งที่สถาปัตยกรรมซอฟต์แวร์ต้องกำหนด</a></li></ul></li>
+<li class="l2"><a href="ch1.html#s1-2">1.2 บทบาทของสถาปัตยกรรมซอฟต์แวร์</a>
+<ul><li class="l3"><a href="ch1.html#h-6d573b8">บทบาททั้ง 4 ประการของ Software Architecture</a></li><li class="l3"><a href="ch1.html#h-da155f1">ทำไมต้องมีสถาปัตยกรรม: ประโยชน์ที่ระบบได้รับ</a></li></ul></li>
+<li class="l2"><a href="ch1.html#s1-3">1.3 Software Architecture กับ Software Design ต่างกันอย่างไร</a>
+<ul><li class="l3"><a href="ch1.html#h-d77dd3c">การออกแบบสองระดับ: ภาพรวมทั้งระบบกับรายละเอียดภายในแต่ละส่วน</a></li><li class="l3"><a href="ch1.html#h-026c2e4">ตารางเปรียบเทียบ Design vs Architecture</a></li><li class="l3"><a href="ch1.html#h-d0aa6dd">อินโฟกราฟิกทบทวนหัวข้อ 1.1 ถึง 1.3</a></li></ul></li>
+<li class="l2"><a href="ch1.html#s1-4">1.4 Stakeholders และ Architectural Concerns</a>
+<ul><li class="l3"><a href="ch1.html#h-48dca22">Stakeholders คือใคร</a></li><li class="l3"><a href="ch1.html#h-4576c15">Architectural Concerns คืออะไร</a></li><li class="l3"><a href="ch1.html#h-a73e069">ตัวอย่างการเชื่อม Stakeholders กับ Concerns</a></li><li class="l3"><a href="ch1.html#h-8fbeed7">หน้าที่ของสถาปนิกซอฟต์แวร์: ตอบโจทย์ทุกฝ่ายให้สมดุล</a></li></ul></li>
+<li class="l2"><a href="ch1.html#s1-5">1.5 สถาปัตยกรรมกับคุณภาพซอฟต์แวร์</a>
+<ul><li class="l3"><a href="ch1.html#h-66a74bd">Software Quality Attributes ทั้ง 6 ด้านที่ควรรู้จัก</a></li><li class="l3"><a href="ch1.html#h-f7ddf43">Architecture ส่งผลต่อคุณภาพซอฟต์แวร์อย่างไร</a></li><li class="l3"><a href="ch1.html#h-84e981d">อินโฟกราฟิกทบทวนหัวข้อ 1.1 ถึง 1.5</a></li></ul></li>
+<li class="l2"><a href="ch1.html#s1-6">1.6 ตัวอย่างการวิเคราะห์: ระบบลงทะเบียนเรียนของมหาวิทยาลัย</a>
+<ul><li class="l3"><a href="ch1.html#h-432c294">ลำดับการวิเคราะห์: 5 ขั้นและคำถาม 2 ชุด</a></li><li class="l3"><a href="ch1.html#h-38b135b">ตารางที่ 1: วิเคราะห์ภาพรวมของระบบ (System Overview)</a></li><li class="l3"><a href="ch1.html#h-6f00539">ตารางที่ 2: วิเคราะห์ Stakeholders และ Architectural Concerns ของระบบลงทะเบียนเรียน</a></li><li class="l3"><a href="ch1.html#h-443b969">ตารางที่ 3: การแบ่งส่วนของระบบ (High-Level Components)</a></li><li class="l3"><a href="ch1.html#h-e31af44">ตารางที่ 4: วิเคราะห์คุณภาพซอฟต์แวร์ (Quality Attributes) ของระบบลงทะเบียนเรียน</a></li><li class="l3"><a href="ch1.html#h-d940988">ตารางที่ 5: การตัดสินใจเชิงสถาปัตยกรรม</a></li><li class="l3"><a href="ch1.html#h-8948b9e">ตารางที่ 6: คำถามเชิงวิเคราะห์ (Critical Thinking)</a></li><li class="l3"><a href="ch1.html#h-8a14139">ตารางที่ 7: คำถามอภิปรายในชั้นเรียน</a></li></ul></li>
+<li class="l2"><a href="ch1.html#s1-7">1.7 กิจกรรมท้ายบท: วิเคราะห์ระบบ E-Commerce</a>
+<ul><li class="l3"><a href="ch1.html#h-3f3eaef">โจทย์กิจกรรมและคำถามสำหรับการวิเคราะห์</a></li><li class="l3"><a href="ch1.html#h-5d397b9">แบบบันทึกคำตอบของกิจกรรม</a></li><li class="l3"><a href="ch1.html#h-7c49c29">แนวคิดในการทำกิจกรรมวิเคราะห์ระบบ E-Commerce</a></li></ul></li>
+<li class="l2"><a href="ch1.html#h-1975234">สรุปบทที่ 1 และทบทวน</a>
+</li>
+</ul></section>
+<section class="toc-page"><h2 id="h-43644e1"><a href="ch2.html" data-ch="ch2.html"><span class="tag">บทที่ 2</span>หลักการพื้นฐานของการออกแบบสถาปัตยกรรม</a></h2>
+<ul>
+<li class="l2"><a href="ch2.html#s2-1">2.1 Separation of Concerns (SoC)</a>
+<ul><li class="l3"><a href="ch2.html#h-6512ca2">ทำไมต้องแยกความรับผิดชอบ: SoC สำคัญตรงไหน</a></li><li class="l3"><a href="ch2.html#h-2043804">SoC หน้าตาในซอฟต์แวร์เป็นอย่างไร: 3 ความรับผิดชอบหลัก</a></li><li class="l3"><a href="ch2.html#h-384f9de">ตัวอย่างจากชีวิตจริงที่ 1: ร้านอาหารที่แยกหน้าที่ชัดเจน</a></li><li class="l3"><a href="ch2.html#h-370ac9b">ตัวอย่างจากชีวิตจริงที่ 2: โรงพยาบาล</a></li><li class="l3"><a href="ch2.html#h-688b505">ตัวอย่างจากชีวิตจริงที่ 3: การสร้างบ้าน</a></li><li class="l3"><a href="ch2.html#h-2c80736">ตัวอย่าง SoC ในซอฟต์แวร์: ระบบสั่งอาหารในมหาวิทยาลัย</a></li><li class="l3"><a href="ch2.html#h-7791004">ภาพสรุป SoC และ Pseudo Code เปรียบเทียบของหน้า Checkout</a></li><li class="l3"><a href="ch2.html#h-000224a">SoC เป็นแนวคิดเริ่มต้นของ Layered, MVC และ Microservices</a></li><li class="l3"><a href="ch2.html#h-2dc1ed1">สรุปหัวข้อ 2.1 และคำถามตรวจความเข้าใจ</a></li></ul></li>
+<li class="l2"><a href="ch2.html#h-dde2298">กรณีศึกษา 2.1: การประยุกต์ใช้หลัก Separation of Concerns</a>
+<ul><li class="l3"><a href="ch2.html#h-4737818">ภูมิหลังของระบบสั่งอาหารออนไลน์ของมหาวิทยาลัย</a></li><li class="l3"><a href="ch2.html#h-b69b301">ปัญหาที่เกิดขึ้นจากการไม่แยกความรับผิดชอบ (No Separation of Concerns)</a></li><li class="l3"><a href="ch2.html#h-9357ce7">การวิเคราะห์ปัญหาเชิงสถาปัตยกรรมของระบบเดิม</a></li><li class="l3"><a href="ch2.html#h-96540c8">การออกแบบระบบใหม่ตามหลัก Separation of Concerns: 3 ส่วนหลัก</a></li><li class="l3"><a href="ch2.html#h-b8707a1">ผลลัพธ์หลังการใช้ Separation of Concerns</a></li><li class="l3"><a href="ch2.html#h-dcfa5b5">บทเรียนที่ได้จากกรณีศึกษา SoC</a></li><li class="l3"><a href="ch2.html#h-a34443f">ตัวอย่างโค้ดกรณีที่ 1: ทุกอย่างอยู่ในหน้าเดียว แต่ไม่ใช่ SoC</a></li><li class="l3"><a href="ch2.html#h-df5bec2">ตัวอย่างโค้ดกรณีที่ 2: ทุกอย่างแสดงผลในหน้าเดียว แต่ถือว่าเป็น SoC</a></li><li class="l3"><a href="ch2.html#h-2809579">เทียบสองกรณี: หน้าเดียวเหมือนกัน แต่โครงสร้างต่างกัน</a></li><li class="l3"><a href="ch2.html#h-7ac2734">สรุปกรณีศึกษา 2.1: ประโยคจำและตารางสรุป</a></li></ul></li>
+<li class="l2"><a href="ch2.html#s2-2">2.2 Modularity และ Loose Coupling</a>
+<ul><li class="l3"><a href="ch2.html#s2-2-1">2.2.1 Modularity คืออะไร (การออกแบบเป็นโมดูล)</a></li><li class="l3"><a href="ch2.html#s2-2-2">2.2.2 Loose Coupling คืออะไร (พึ่งพากันให้น้อย)</a></li><li class="l3"><a href="ch2.html#h-4b3e801">ความแตกต่างแบบเข้าใจง่ายระหว่าง Modularity กับ Loose Coupling</a></li><li class="l3"><a href="ch2.html#h-8ff66e8">ตัวอย่างจากระบบในชีวิตจริงที่ 1: เลโก้ (LEGO)</a></li><li class="l3"><a href="ch2.html#h-e3df763">ตัวอย่างจากระบบในชีวิตจริงที่ 2: ปลั๊กไฟและเครื่องใช้ไฟฟ้า</a></li><li class="l3"><a href="ch2.html#h-f9388ba">ตัวอย่างจากระบบในชีวิตจริงที่ 3: ร้านอาหาร (ครัว แคชเชียร์ เดลิเวอรี)</a></li><li class="l3"><a href="ch2.html#h-789cde9">ตัวอย่างในระบบซอฟต์แวร์จริง: ระบบสั่งอาหารในมหาวิทยาลัยกับ pay(amount, method)</a></li><li class="l3"><a href="ch2.html#h-72edeac">ภาพสรุป Modularity และ Loose Coupling พร้อม Pseudo Code เปรียบเทียบ</a></li><li class="l3"><a href="ch2.html#h-02f2be3">สรุปหัวข้อ 2.2 และคำถามตรวจความเข้าใจ</a></li></ul></li>
+<li class="l2"><a href="ch2.html#h-edb2ee0">กรณีศึกษา 2.2: แก้ปัญหาระบบสั่งอาหารด้วย Modularity และ Loose Coupling</a>
+<ul><li class="l3"><a href="ch2.html#h-53bced5">ภูมิหลังของระบบ: เว็บแอปพลิเคชันเดียวที่เขียนโค้ดรวมกันทั้งหมด</a></li><li class="l3"><a href="ch2.html#h-bc1b449">ปัญหาที่เกิดขึ้นจากระบบเดิม: โค้ดทุกส่วนพึ่งพากันอย่างแน่นหนา</a></li><li class="l3"><a href="ch2.html#h-25256cb">การวิเคราะห์ปัญหาเชิงสถาปัตยกรรม: ปัญหาหลักสองประการของระบบสั่งอาหาร</a></li><li class="l3"><a href="ch2.html#h-a65c538">การปรับปรุงระบบด้วยแนวคิด Modularity: แบ่งระบบสั่งอาหารเป็น 5 โมดูล</a></li><li class="l3"><a href="ch2.html#h-94db006">การลดการพึ่งพาด้วย Loose Coupling: สื่อสารผ่าน Interface หรือ API</a></li><li class="l3"><a href="ch2.html#h-c86ce2c">ผลลัพธ์หลังการปรับปรุงระบบด้วย Modularity และ Loose Coupling</a></li><li class="l3"><a href="ch2.html#h-71a1f58">บทเรียนจากกรณีศึกษา Modularity และ Loose Coupling</a></li><li class="l3"><a href="ch2.html#h-a6590ce">ตัวอย่างชุดคำสั่งที่ 1: PHP ที่ไม่ได้ใช้ Modularity และ Loose Coupling</a></li><li class="l3"><a href="ch2.html#h-405cca4">ตัวอย่างชุดคำสั่งที่ 2: PHP ที่ใช้ Modularity และ Loose Coupling</a></li><li class="l3"><a href="ch2.html#h-43b8de4">ตารางเปรียบเทียบ: ไม่ใช้ Modularity กับใช้ Modularity</a></li><li class="l3"><a href="ch2.html#h-bbceb4a">สรุปกรณีศึกษา 2.2: ใครควรรู้เรื่องอะไร</a></li></ul></li>
+<li class="l2"><a href="ch2.html#s2-3">2.3 High Cohesion</a>
+<ul><li class="l3"><a href="ch2.html#h-30e0dc4">ทำไม High Cohesion สำคัญ: ผลดี 4 ข้อที่จับต้องได้</a></li><li class="l3"><a href="ch2.html#h-c506997">High Cohesion ต่างจาก Separation of Concerns อย่างไร</a></li><li class="l3"><a href="ch2.html#h-bbc4ace">ตัวอย่าง High Cohesion จากชีวิตจริง: ครัวร้านอาหาร กล่องเครื่องมือช่าง และแผนกในโรงพยาบาล</a></li><li class="l3"><a href="ch2.html#h-7f0c1e9">ตัวอย่าง High Cohesion ในซอฟต์แวร์: คลาสของระบบสั่งอาหาร</a></li><li class="l3"><a href="ch2.html#h-0384a73">วิธีตรวจง่าย ๆ ว่าโมดูล High Cohesion ไหม</a></li><li class="l3"><a href="ch2.html#h-fe4c58c">ตัวอย่างชุดคำสั่ง Low Cohesion: OrderManager ทำทุกอย่างปนกัน</a></li><li class="l3"><a href="ch2.html#h-8df28a6">รีแฟกเตอร์เป็น High Cohesion: แยกหน้าที่ให้ชัดเจนเป็น 4 ส่วน</a></li><li class="l3"><a href="ch2.html#h-f026cac">สรุปความแตกต่างระหว่าง Low Cohesion กับ High Cohesion จากตัวอย่างโค้ด</a></li><li class="l3"><a href="ch2.html#h-27bc009">ภาพสรุป High Cohesion: โมดูลทำงานเรื่องเดียว จบในตัวเอง</a></li><li class="l3"><a href="ch2.html#h-f659950">สรุปหัวข้อ 2.3 และคำถามตรวจความเข้าใจ</a></li></ul></li>
+<li class="l2"><a href="ch2.html#s2-4">2.4 Trade-off ในการออกแบบสถาปัตยกรรม</a>
+<ul><li class="l3"><a href="ch2.html#h-c7269bd">ทำไมต้องมี Trade-off: เหตุผลเชิงสถาปัตยกรรม</a></li><li class="l3"><a href="ch2.html#h-6d127bd">Trade-off จากระบบในชีวิตจริง: รถยนต์ บ้าน และร้านอาหาร</a></li><li class="l3"><a href="ch2.html#h-c3ed780">Trade-off ในซอฟต์แวร์: 4 ตัวอย่างจากระบบสั่งอาหาร</a></li><li class="l3"><a href="ch2.html#h-b20ec7c">วิธีคิด Trade-off แบบเป็นขั้นตอน 4 ขั้น</a></li><li class="l3"><a href="ch2.html#h-7a80abf">ภาพสรุป Trade-off: ตัวอย่างที่พบบ่อยและแนวคิดสำคัญในการตัดสินใจ</a></li><li class="l3"><a href="ch2.html#h-ac94c82">สรุปหัวข้อ 2.4 และคำถามตรวจความเข้าใจ</a></li></ul></li>
+<li class="l2"><a href="ch2.html#h-23b5c39">สรุปบทที่ 2 และทบทวน</a>
+<ul><li class="l3"><a href="ch2.html#h-f74d709">ตารางทบทวนหลักการทั้งบท</a></li><li class="l3"><a href="ch2.html#h-07ffebd">ทบทวนกรณีศึกษา 2 เรื่องของบท</a></li><li class="l3"><a href="ch2.html#h-249af26">คำถามทบทวนท้ายบทที่ 2</a></li></ul></li>
+</ul></section>
+<section class="toc-page"><h2 id="h-c65bec7"><a href="ch3.html" data-ch="ch3.html"><span class="tag">บทที่ 3</span>Quality Attributes และ Non-Functional Requirements</a></h2>
+<ul>
+<li class="l2"><a href="ch3.html#s3-1">3.1 Functional Requirements vs Non-Functional Requirements</a>
+<ul><li class="l3"><a href="ch3.html#s3-1-1">3.1.1 Functional Requirements (FR): ระบบต้องทำอะไรได้บ้าง</a></li><li class="l3"><a href="ch3.html#s3-1-2">3.1.2 Non-Functional Requirements (NFR): ระบบต้องทำงานดีแค่ไหน</a></li><li class="l3"><a href="ch3.html#s3-1-3">3.1.3 เปรียบเทียบ FR vs NFR</a></li></ul></li>
+<li class="l2"><a href="ch3.html#s3-2">3.2 Quality Attributes</a>
+</li>
+<li class="l2"><a href="ch3.html#s3-3">3.3 Scalability (ความสามารถในการขยายระบบ)</a>
+</li>
+<li class="l2"><a href="ch3.html#s3-4">3.4 Performance (ประสิทธิภาพการทำงาน)</a>
+</li>
+<li class="l2"><a href="ch3.html#s3-5">3.5 Availability (ความพร้อมใช้งาน)</a>
+<ul><li class="l3"><a href="ch3.html#h-343d968">ค่า Availability ที่พบและ Downtime ต่อปี</a></li></ul></li>
+<li class="l2"><a href="ch3.html#s3-6">3.6 Security (ความปลอดภัย)</a>
+</li>
+<li class="l2"><a href="ch3.html#s3-7">3.7 Maintainability (การดูแลรักษาและแก้ไขระบบ)</a>
+</li>
+<li class="l2"><a href="ch3.html#s3-8">3.8 การแปลง Business Requirements เป็น Architectural Requirements</a>
+<ul><li class="l3"><a href="ch3.html#h-e19e8af">ตัวอย่างการแปลง 3 ระดับ: Business, Quality Attribute, Architectural Requirement</a></li><li class="l3"><a href="ch3.html#h-1f68c42">ภาพรวมหัวข้อ 3.1 ถึง 3.8 ในอินโฟกราฟิกเดียว</a></li></ul></li>
+<li class="l2"><a href="ch3.html#s3-9">3.9 Quality Attribute Scenario: แม่แบบ 6 องค์ประกอบ</a>
+<ul><li class="l3"><a href="ch3.html#h-c96cda7">องค์ประกอบ 6 ส่วนของ Scenario และคำถามช่วยคิด</a></li><li class="l3"><a href="ch3.html#h-0cb0687">ภาพรวม: Scenario อยู่ตรงไหนระหว่างธุรกิจกับสถาปัตยกรรม</a></li></ul></li>
+<li class="l2"><a href="ch3.html#s3-10">3.10 Workshop ทีละขั้น: เขียน Quality Attribute Scenario จากระบบงานจริง</a>
+<ul><li class="l3"><a href="ch3.html#h-f738fd4">เป้าหมายการเรียนรู้ของ Workshop</a></li><li class="l3"><a href="ch3.html#h-71c682b">ระบบตัวอย่าง: ระบบสั่งอาหารเดลิเวอรี่ของมหาวิทยาลัย</a></li><li class="l3"><a href="ch3.html#h-d101b05">ส่วนที่ 1 · Step 1: อ่านโจทย์ธุรกิจ (Business Pain Points)</a></li><li class="l3"><a href="ch3.html#h-9811071">ส่วนที่ 1 · Step 2: เขียน FR แบบสั้น (3–5 ข้อ)</a></li><li class="l3"><a href="ch3.html#h-76d7d00">ส่วนที่ 1 · Step 3: เขียน NFR แบบ “วัดได้”</a></li><li class="l3"><a href="ch3.html#h-ba9cc5a">ส่วนที่ 2 · Template มาตรฐานของ Quality Attribute Scenario</a></li><li class="l3"><a href="ch3.html#h-810ec29">ส่วนที่ 2 · Step 4: เลือก 1 Quality Attribute ก่อน (เริ่มจาก Scalability)</a></li><li class="l3"><a href="ch3.html#h-4b15eb5">ส่วนที่ 2 · Step 5: ทำ Performance ต่อ (ให้เห็นความต่างจาก Scalability)</a></li><li class="l3"><a href="ch3.html#h-aaf7b03">ส่วนที่ 2 · Step 6: ทำ Availability ต่อ (เหตุการณ์ระบบล่ม/เน็ตหลุด)</a></li><li class="l3"><a href="ch3.html#h-6e61aa0">ส่วนที่ 2 · Step 7: ทำ Security ต่อ (กรณีโดนขโมย session / ยิง API)</a></li><li class="l3"><a href="ch3.html#h-ac1cd3c">ส่วนที่ 2 · Step 8: ทำ Maintainability ต่อ (ระบบต้องเพิ่มฟีเจอร์เร็ว)</a></li><li class="l3"><a href="ch3.html#h-5f8d1bf">ส่วนที่ 3 · Step 9: เลือก Scenario 1 ข้อ แล้วแยก “ต้องมีอะไรในสถาปัตยกรรม”</a></li><li class="l3"><a href="ch3.html#h-d4a6abc">ส่วนที่ 3 · Step 10: เขียนเป็นข้อกำหนดสถาปัตยกรรมแบบสั้น (ตรวจได้)</a></li><li class="l3"><a href="ch3.html#h-c40eb24">ส่วนที่ 3 · Step 11: Mapping (Business → QA → Architecture) แบบตาราง</a></li></ul></li>
+<li class="l2"><a href="ch3.html#s3-11">3.11 แบบฝึกหัด: Workshop Quality Attribute Scenario ระบบ Smart Canteen Queue</a>
+<ul><li class="l3"><a href="ch3.html#h-6e72dcc">ใบงาน Workshop: วัตถุประสงค์และข้อมูลผู้ทำ</a></li><li class="l3"><a href="ch3.html#h-0635e92">ระบบจำลอง Smart Canteen Queue และปัญหาที่พบ</a></li><li class="l3"><a href="ch3.html#h-a9fdf76">ใบงานส่วนที่ 1: แยก FR และ NFR</a></li><li class="l3"><a href="ch3.html#h-c3e1dc4">ใบงานส่วนที่ 2: เขียน Quality Attribute Scenario 3 ข้อ</a></li><li class="l3"><a href="ch3.html#h-f3cff40">ใบงานส่วนที่ 3: จาก Scenario สู่ Architectural Requirement</a></li></ul></li>
+<li class="l2"><a href="ch3.html#h-ea45f62">สรุปบทที่ 3 และทบทวน</a>
+</li>
+</ul></section>
+<section class="toc-page"><h2 id="h-c0ab912"><a href="ch4.html" data-ch="ch4.html"><span class="tag">บทที่ 4</span>รูปแบบสถาปัตยกรรม · 4.1 Layered Architecture</a></h2>
+<ul>
+<li class="l2"><a href="ch4.html#s4-1-1">4.1.1 แนวคิดและความหมายของ Layered Architecture</a>
+<ul><li class="l3"><a href="ch4.html#h-f1db124">แนวคิดหลัก 3 ข้อของการแบ่งชั้น</a></li></ul></li>
+<li class="l2"><a href="ch4.html#s4-1-2">4.1.2 โครงสร้างและหลักการ: โครงสร้างพื้นฐาน 4 ชั้น</a>
+<ul><li class="l3"><a href="ch4.html#h-5a6a053">ชั้นที่ 1: Presentation Layer (UI Layer)</a></li><li class="l3"><a href="ch4.html#h-40c9967">ชั้นที่ 2: Business Logic Layer (Application Layer)</a></li><li class="l3"><a href="ch4.html#h-4947dd8">ชั้นที่ 3: Data Access Layer (DAL)</a></li><li class="l3"><a href="ch4.html#h-bc6e62f">ชั้นที่ 4: Database Layer</a></li><li class="l3"><a href="ch4.html#h-610957a">สรุป 4 ชั้นในตารางเดียว</a></li></ul></li>
+<li class="l2"><a href="ch4.html#s4-1-3">4.1.3 หลักการสำคัญของ Layered Architecture</a>
+<ul><li class="l3"><a href="ch4.html#h-1cb9228">หลักการที่ 1: Dependency Direction (ทิศทางการพึ่งพา)</a></li><li class="l3"><a href="ch4.html#h-ded29fe">หลักการที่ 2: Separation of Concerns (SoC)</a></li><li class="l3"><a href="ch4.html#h-b21dea1">หลักการที่ 3: Modularity</a></li></ul></li>
+<li class="l2"><a href="ch4.html#s4-1-4">4.1.4 ข้อดีของ Layered Architecture</a>
+</li>
+<li class="l2"><a href="ch4.html#s4-1-5">4.1.5 ข้อจำกัดของ Layered Architecture</a>
+</li>
+<li class="l2"><a href="ch4.html#s4-1-6">4.1.6 กรณีใช้งานที่เหมาะสม</a>
+</li>
+<li class="l2"><a href="ch4.html#s4-1-7">4.1.7 ตัวอย่างที่ 1: ระบบนับจำนวนผู้เข้าชมเว็บ (Web Counter) แบบ Layered</a>
+<ul><li class="l3"><a href="ch4.html#h-9ef6ca7">วัตถุประสงค์ของกรณีศึกษา Web Counter</a></li><li class="l3"><a href="ch4.html#h-c61793b">ภาพรวมระบบและโครงสร้างโฟลเดอร์ของ Web Counter</a></li><li class="l3"><a href="ch4.html#h-cc398bf">ภาพรวมการทำงานของระบบ Web Counter</a></li><li class="l3"><a href="ch4.html#h-221976e">Layer 1: Presentation Layer (presentation/index.php)</a></li><li class="l3"><a href="ch4.html#h-8fd66fa">Layer 2: Business Layer (business/CounterService.php)</a></li><li class="l3"><a href="ch4.html#h-e60f504">Layer 3: Data Access Layer (data/CounterRepository.php)</a></li><li class="l3"><a href="ch4.html#h-69c4079">Layer 4: Storage Layer (storage/counter.txt)</a></li><li class="l3"><a href="ch4.html#h-fe5df2c">ลำดับการทำงานของระบบ Web Counter 7 ขั้น</a></li><li class="l3"><a href="ch4.html#h-53bd5e2">ตัวอย่างผิด: Web Counter แบบไม่แยก Layer</a></li></ul></li>
+<li class="l2"><a href="ch4.html#s4-1-8">4.1.8 ตัวอย่างที่ 2: ระบบสั่งซื้อสินค้าออนไลน์ (แสดงรายการสินค้าพร้อมราคารวม VAT)</a>
+<ul><li class="l3"><a href="ch4.html#h-2d4f7b9">ปัญหาตั้งต้น: ถ้าเขียน SQL ไว้ในหน้า index.php เลย</a></li><li class="l3"><a href="ch4.html#h-033c2dc">โครงสร้างโฟลเดอร์ของระบบสั่งซื้อสินค้าออนไลน์</a></li><li class="l3"><a href="ch4.html#step-1">Step 1: Database Connection (config/db.php)</a></li><li class="l3"><a href="ch4.html#step-2">Step 2: Data Access Layer (data/productrepo.php)</a></li><li class="l3"><a href="ch4.html#step-3">Step 3: Business Layer (business/productservice.php)</a></li><li class="l3"><a href="ch4.html#step-4">Step 4: Presentation Layer (presentation/index.php ของระบบสั่งซื้อสินค้า)</a></li><li class="l3"><a href="ch4.html#h-588fbc8">วิเคราะห์โครงสร้าง: ไฟล์ใดอยู่ Layer ใด</a></li></ul></li>
+<li class="l2"><a href="ch4.html#s4-1-9">4.1.9 ภาพรวมการทำงานของระบบสั่งซื้อสินค้าออนไลน์</a>
+<ul><li class="l3"><a href="ch4.html#h-67069c5">ลำดับการทำงานของระบบสั่งซื้อสินค้าออนไลน์ 5 ขั้น</a></li><li class="l3"><a href="ch4.html#h-ac7a666">เปรียบเทียบกับระบบที่ไม่แยก Layer</a></li><li class="l3"><a href="ch4.html#h-4f05217">เทียบสองตัวอย่าง: Web Counter กับระบบสั่งซื้อสินค้าออนไลน์</a></li></ul></li>
+<li class="l2"><a href="ch4.html#h-1d1193a">สรุปและทบทวน 4.1</a>
+</li>
+</ul></section>
+<section class="toc-page"><h2 id="s4-1"><a href="ch4-layered-lab.html" data-ch="ch4-layered-lab.html"><span class="tag">4.1 ปฏิบัติ</span>กรณีศึกษา CatCare Shop แบบ Layered</a></h2>
+<ul>
+<li class="l2"><a href="ch4-layered-lab.html#s1">1. วัตถุประสงค์การเรียนรู้</a>
+</li>
+<li class="l2"><a href="ch4-layered-lab.html#s2">2. Layered Architecture คืออะไร</a>
+<ul><li class="l3"><a href="ch4-layered-lab.html#s2-1">2.1 กฎเหล็ก 3 ข้อ</a></li></ul></li>
+<li class="l2"><a href="ch4-layered-lab.html#s3">3. โจทย์ของกรณีศึกษา</a>
+<ul><li class="l3"><a href="ch4-layered-lab.html#s3-1">3.1 ความต้องการของระบบ (Requirement)</a></li><li class="l3"><a href="ch4-layered-lab.html#s3-2">3.2 โครงสร้างไฟล์และตารางข้อมูล</a></li><li class="l3"><a href="ch4-layered-lab.html#s3-3">3.3 ลำดับการทำงานเมื่อเปิดหน้าเว็บ</a></li></ul></li>
+<li class="l2"><a href="ch4-layered-lab.html#s4">4. โค้ดแต่ละชั้นพร้อมคำอธิบาย</a>
+<ul><li class="l3"><a href="ch4-layered-lab.html#s4-1">4.1 ชั้นที่ 1: Presentation Layer (1_presentation.php)</a></li><li class="l3"><a href="ch4-layered-lab.html#s4-2">4.2 ชั้นที่ 2: Business Logic Layer (2_business.php)</a></li><li class="l3"><a href="ch4-layered-lab.html#s4-3">4.3 ชั้นที่ 3: Data Access Layer (3_dataaccess.php)</a></li><li class="l3"><a href="ch4-layered-lab.html#s4-4">4.4 ชั้นที่ 4: Database Layer (4_database.php)</a></li><li class="l3"><a href="ch4-layered-lab.html#h-31d73e1">เบื้องหลังชั้นที่ 4: config.php และ inc/supabase.php ของระบบจริง</a></li><li class="l3"><a href="ch4-layered-lab.html#s4-5">4.5 ตารางสรุป: อะไรอยู่ชั้นไหน</a></li></ul></li>
+<li class="l2"><a href="ch4-layered-lab.html#s5">5. เปรียบเทียบกับโค้ดที่ไม่แบ่งชั้น</a>
+<ul><li class="l3"><a href="ch4-layered-lab.html#h-b86892f">โค้ดแบบไม่แบ่งชั้น: ทุกชั้นปนกันหมด</a></li><li class="l3"><a href="ch4-layered-lab.html#h-f1e8fa0">ปัญหา 5 ข้อของโค้ดที่ไม่แบ่งชั้น</a></li><li class="l3"><a href="ch4-layered-lab.html#h-87e80fd">แกะโค้ดที่ปนกัน: แต่ละส่วนควรอยู่ชั้นใด</a></li><li class="l3"><a href="ch4-layered-lab.html#h-52c97df">ตารางเปรียบเทียบ: แบบไม่แบ่งชั้น กับ แบบแบ่งชั้น (Layered)</a></li></ul></li>
+<li class="l2"><a href="ch4-layered-lab.html#s6">6. เชื่อมโยงกับระบบ CatCare Shop ของจริง</a>
+</li>
+<li class="l2"><a href="ch4-layered-lab.html#s7">7. วิธีทดลองใช้งาน</a>
+<ul><li class="l3"><a href="ch4-layered-lab.html#h-0eccd32">สถานการณ์ทดลอง 7 รายการและผลลัพธ์ที่ควรได้</a></li><li class="l3"><a href="ch4-layered-lab.html#h-8b4d2a5">สิ่งที่ README.md ของโฟลเดอร์ layered-demo บอกไว้</a></li></ul></li>
+<li class="l2"><a href="ch4-layered-lab.html#s8">8. คำถามท้ายบทและแบบฝึกหัด</a>
+<ul><li class="l3"><a href="ch4-layered-lab.html#s8-1">8.1 คำถามเพื่อความเข้าใจ</a></li><li class="l3"><a href="ch4-layered-lab.html#s8-2">8.2 แบบฝึกหัดปฏิบัติ</a></li><li class="l3"><a href="ch4-layered-lab.html#s8-3">8.3 เกณฑ์การประเมิน</a></li></ul></li>
+<li class="l2"><a href="ch4-layered-lab.html#s9">9. สรุปบทเรียน</a>
+<ul><li class="l3"><a href="ch4-layered-lab.html#h-ddd7818">ตรวจความเข้าใจก่อนไปหน้าถัดไป</a></li></ul></li>
+</ul></section>
+<section class="toc-page"><h2 id="h-3ad11bc"><a href="ch4-microservices.html" data-ch="ch4-microservices.html"><span class="tag">4.2</span>Microservices Architecture</a></h2>
+<ul>
+<li class="l2"><a href="ch4-microservices.html#s4-2-1">4.2.1 แนวคิดและหลักการของ Microservices</a>
+<ul><li class="l3"><a href="ch4-microservices.html#h-563dab8">Microservices คืออะไร</a></li><li class="l3"><a href="ch4-microservices.html#h-9c0f35a">ลักษณะสำคัญ 5 ประการของ Microservices</a></li><li class="l3"><a href="ch4-microservices.html#h-3b6ef2e">ตัวอย่างระบบจริง: Netflix</a></li></ul></li>
+<li class="l2"><a href="ch4-microservices.html#s4-2-2">4.2.2 โครงสร้างของ Microservices</a>
+<ul><li class="l3"><a href="ch4-microservices.html#h-49bd5e0">ตัวอย่างโครงสร้างระบบ E-Commerce</a></li><li class="l3"><a href="ch4-microservices.html#h-ca35b5c">ลักษณะโครงสร้าง: Application แยก database แยก และติดต่อกันผ่าน API</a></li></ul></li>
+<li class="l2"><a href="ch4-microservices.html#s4-2-3">4.2.3 องค์ประกอบของ Microservices</a>
+<ul><li class="l3"><a href="ch4-microservices.html#h-ddeabff">องค์ประกอบที่ 1: Services</a></li><li class="l3"><a href="ch4-microservices.html#h-14c316d">องค์ประกอบที่ 2: Database และหลัก Database per Service</a></li><li class="l3"><a href="ch4-microservices.html#h-a4a3d0f">องค์ประกอบที่ 3: API</a></li><li class="l3"><a href="ch4-microservices.html#h-0b1db6c">องค์ประกอบที่ 4: Service Discovery</a></li><li class="l3"><a href="ch4-microservices.html#h-bf4ee68">องค์ประกอบที่ 5: Load Balancer</a></li><li class="l3"><a href="ch4-microservices.html#h-71b2b89">ภาพสรุปโครงสร้างและองค์ประกอบของระบบ Microservices</a></li></ul></li>
+<li class="l2"><a href="ch4-microservices.html#s4-2-4">4.2.4 API คืออะไร (Application Programming Interface)</a>
+<ul><li class="l3"><a href="ch4-microservices.html#h-c9dc497">ความหมายของ API</a></li><li class="l3"><a href="ch4-microservices.html#h-0172f53">เปรียบเทียบ API กับร้านอาหาร</a></li><li class="l3"><a href="ch4-microservices.html#h-3d380df">ตัวอย่าง API ในระบบซอฟต์แวร์: ดึงข้อมูลสินค้า</a></li><li class="l3"><a href="ch4-microservices.html#h-f8e4fd8">โครงสร้างการทำงานของ API</a></li><li class="l3"><a href="ch4-microservices.html#h-2e7f4c5">ตัวอย่าง API ในชีวิตจริง: Google Maps, Payment และ Weather</a></li><li class="l3"><a href="ch4-microservices.html#h-30fbd04">ตัวอย่าง API ในระบบ Microservices</a></li><li class="l3"><a href="ch4-microservices.html#h-cfb09fb">รูปแบบ API ที่นิยม: REST API, GraphQL และ gRPC</a></li><li class="l3"><a href="ch4-microservices.html#h-9fa9269">ตัวอย่าง API จริงในระบบ E-Commerce</a></li><li class="l3"><a href="ch4-microservices.html#h-89ce35a">ข้อดีของ API</a></li><li class="l3"><a href="ch4-microservices.html#h-cca4689">สรุปเรื่อง API</a></li></ul></li>
+<li class="l2"><a href="ch4-microservices.html#s4-2-5">4.2.5 REST API</a>
+<ul><li class="l3"><a href="ch4-microservices.html#h-c779588">REST API คืออะไร</a></li><li class="l3"><a href="ch4-microservices.html#h-9603929">ตัวอย่าง REST API ของระบบร้านค้าออนไลน์: ดู เพิ่ม แก้ไข และลบสินค้า</a></li><li class="l3"><a href="ch4-microservices.html#s4">4 คำสั่งหลักของ REST API</a></li><li class="l3"><a href="ch4-microservices.html#h-6027b5d">ลำดับการทำงานของ REST API</a></li><li class="l3"><a href="ch4-microservices.html#h-e65b16d">ตัวอย่างจากชีวิตจริง: แอปสั่งอาหารเรียก REST API</a></li><li class="l3"><a href="ch4-microservices.html#h-1ee6b73">REST API ในระบบ Microservices</a></li><li class="l3"><a href="ch4-microservices.html#h-4b7acc2">จุดเด่นของ REST API</a></li><li class="l3"><a href="ch4-microservices.html#h-4573ff8">สรุปเรื่อง REST API</a></li></ul></li>
+<li class="l2"><a href="ch4-microservices.html#s4-2-6">4.2.6 API Gateway</a>
+<ul><li class="l3"><a href="ch4-microservices.html#h-12b7cd9">API Gateway คืออะไร</a></li><li class="l3"><a href="ch4-microservices.html#h-ac13db3">เปรียบเทียบ API Gateway กับห้างสรรพสินค้า</a></li><li class="l3"><a href="ch4-microservices.html#h-ee1aa73">โครงสร้างและขั้นตอนการทำงานของ API Gateway</a></li><li class="l3"><a href="ch4-microservices.html#h-a9a68f2">ตัวอย่าง API Gateway ในระบบ E-Commerce</a></li><li class="l3"><a href="ch4-microservices.html#h-88eedf4">หากไม่มี API Gateway เทียบกับเมื่อใช้ API Gateway</a></li><li class="l3"><a href="ch4-microservices.html#h-74737a9">หน้าที่หลัก 5 ประการของ API Gateway</a></li><li class="l3"><a href="ch4-microservices.html#h-0fb546c">ลำดับการทำงานของ API Gateway แบบละเอียด (Workflow)</a></li><li class="l3"><a href="ch4-microservices.html#h-ac3a32b">เครื่องมือ API Gateway ที่นิยมและบริษัทที่ใช้</a></li><li class="l3"><a href="ch4-microservices.html#h-10d066c">ข้อดีและความสำคัญของ API Gateway</a></li></ul></li>
+<li class="l2"><a href="ch4-microservices.html#s4-2-7">4.2.7 กระบวนการทำงานของ Microservices</a>
+<ul><li class="l3"><a href="ch4-microservices.html#h-f55095c">ลำดับการทำงาน 7 ขั้นเมื่อผู้ใช้ซื้อสินค้า</a></li></ul></li>
+<li class="l2"><a href="ch4-microservices.html#s4-2-8">4.2.8 Monolith vs Microservices</a>
+<ul><li class="l3"><a href="ch4-microservices.html#h-bc12f17">Monolithic Architecture: ทั้งระบบเป็น application เดียว</a></li><li class="l3"><a href="ch4-microservices.html#h-8b61052">Microservices Architecture: แบ่งระบบเป็นหลาย services</a></li><li class="l3"><a href="ch4-microservices.html#h-97ceafa">ข้อดีและข้อเสียของ Monolith และ Microservices</a></li><li class="l3"><a href="ch4-microservices.html#h-c1ee581">ตารางเปรียบเทียบ Monolith กับ Microservices</a></li></ul></li>
+<li class="l2"><a href="ch4-microservices.html#s4-2-9">4.2.9 Service Communication</a>
+<ul><li class="l3"><a href="ch4-microservices.html#h-72dccb9">Synchronous Communication: service เรียก API กันโดยตรง</a></li><li class="l3"><a href="ch4-microservices.html#h-ace8557">Asynchronous Communication: ส่งข้อความผ่าน Message Queue</a></li><li class="l3"><a href="ch4-microservices.html#h-85cd03c">เปรียบเทียบ Synchronous กับ Asynchronous</a></li></ul></li>
+<li class="l2"><a href="ch4-microservices.html#s4-2-10">4.2.10 Challenges ของ Microservices</a>
+<ul><li class="l3"><a href="ch4-microservices.html#s1">1. System Complexity: ระบบมี service จำนวนมาก</a></li><li class="l3"><a href="ch4-microservices.html#s2">2. Network Latency: ทุกการติดต่อต้องผ่าน network</a></li><li class="l3"><a href="ch4-microservices.html#s3">3. Data Consistency: ข้อมูลกระจายอยู่หลาย database</a></li><li class="l3"><a href="ch4-microservices.html#s4-2">4. Deployment Complexity: ต้องใช้เครื่องมือจัดการหลาย service</a></li><li class="l3"><a href="ch4-microservices.html#s5">5. Testing Complexity: ทดสอบยากกว่า Monolith</a></li><li class="l3"><a href="ch4-microservices.html#h-454a621">ตารางสรุปความท้าทาย 5 ด้านและวิธีรับมือ</a></li></ul></li>
+<li class="l2"><a href="ch4-microservices.html#h-cb2b2e0">สรุปและทบทวน 4.2</a>
+</li>
+</ul></section>
+<section class="toc-page"><h2 id="s4-2"><a href="ch4-microservices-lab.html" data-ch="ch4-microservices-lab.html"><span class="tag">4.2 ปฏิบัติ</span>ปฏิบัติการ CatCare Shop แบบ Microservices</a></h2>
+<ul>
+<li class="l2"><a href="ch4-microservices-lab.html#h-f662584">รู้จักปฏิบัติการ: CatCare Shop ที่แยกเป็น service ย่อยหลายตัว</a>
+<ul><li class="l3"><a href="ch4-microservices-lab.html#h-c189e8b">แผนภาพรวมสถาปัตยกรรม: จากเบราว์เซอร์ผ่านหน้าเว็บไปยัง service และ Supabase</a></li><li class="l3"><a href="ch4-microservices-lab.html#h-f70db1d">Service ทั้ง 5 ตัว: พอร์ต ตารางที่เป็นเจ้าของ และการเรียก service อื่น</a></li><li class="l3"><a href="ch4-microservices-lab.html#h-31c977e">กฎ 3 ข้อของ Microservices ในโปรเจกต์นี้</a></li></ul></li>
+<li class="l2"><a href="ch4-microservices-lab.html#h-00f61a2">โครงสร้างไฟล์ของโปรเจกต์ microservices</a>
+</li>
+<li class="l2"><a href="ch4-microservices-lab.html#h-84da85a">เตรียมและเปิดระบบ: ฐานข้อมูล config.php และการเปิด service ทั้ง 5 ตัว</a>
+<ul><li class="l3"><a href="ch4-microservices-lab.html#h-72a8bda">ขั้นที่ 1 เตรียมฐานข้อมูล: ใช้โปรเจกต์ Supabase และตารางเดิม</a></li><li class="l3"><a href="ch4-microservices-lab.html#h-4c6d141">ขั้นที่ 2 แก้ common/config.php และเก็บ Secret Key ให้ปลอดภัย</a></li><li class="l3"><a href="ch4-microservices-lab.html#h-78e79f8">ขั้นที่ 3 เปิด service ทั้งหมด (เลือกได้ 3 วิธี)</a></li><li class="l3"><a href="ch4-microservices-lab.html#h-e1fbe94">เข้าสู่ระบบครั้งแรก และสิ่งที่ควรเห็นบนหน้าเว็บ</a></li><li class="l3"><a href="ch4-microservices-lab.html#h-ae6e230">ปิดระบบ: ปิดทีละหน้าต่าง หรือใช้ stop-all.bat</a></li></ul></li>
+<li class="l2"><a href="ch4-microservices-lab.html#h-50f7012">API ของแต่ละ service: ตาราง endpoint การยิงด้วย curl และรหัสสถานะ</a>
+<ul><li class="l3"><a href="ch4-microservices-lab.html#h-892e983">ตาราง API ทั้งหมดของ 4 service</a></li><li class="l3"><a href="ch4-microservices-lab.html#h-b4b2f59">ทดลองยิง API ตรง ๆ ด้วย curl</a></li><li class="l3"><a href="ch4-microservices-lab.html#h-e188cf9">รหัสสถานะที่ service ตอบกลับ</a></li></ul></li>
+<li class="l2"><a href="ch4-microservices-lab.html#h-a469169">การทดลองในห้องเรียน 6 รายการ (ส่วนสำคัญที่สุดของปฏิบัติการ)</a>
+<ul><li class="l3"><a href="ch4-microservices-lab.html#h-b1d6578">การทดลองที่ 1 และ 2: ปิด product-service เพื่อดู Fault Isolation และ Dependency</a></li><li class="l3"><a href="ch4-microservices-lab.html#h-0e3ffac">การทดลองที่ 3 และ 4: ปิด customer-service และ auth-service เพื่อดู Graceful Degradation และ session ที่หน้าเว็บ</a></li><li class="l3"><a href="ch4-microservices-lab.html#h-f956ba9">การทดลองที่ 5 และ 6: การส่งต่อ error ข้าม service และ Independent Deployment</a></li></ul></li>
+<li class="l2"><a href="ch4-microservices-lab.html#h-7ac3dda">เปรียบเทียบกับเวอร์ชันเดิม (Monolith)</a>
+<ul><li class="l3"><a href="ch4-microservices-lab.html#h-32299dd">อ่านตารางเปรียบเทียบทีละแถวจากสิ่งที่เห็นในปฏิบัติการ</a></li></ul></li>
+<li class="l2"><a href="ch4-microservices-lab.html#h-6f0f441">ข้อจำกัดของตัวอย่างนี้ และสิ่งที่ระบบจริงต้องทำเพิ่ม</a>
+<ul><li class="l3"><a href="ch4-microservices-lab.html#h-fda27cd">ขยายความข้อจำกัดทั้ง 5 ข้อ</a></li><li class="l3"><a href="ch4-microservices-lab.html#h-67d803b">สรุปประเด็นความปลอดภัยที่พบในปฏิบัติการนี้</a></li></ul></li>
+<li class="l2"><a href="ch4-microservices-lab.html#h-11b7244">โจทย์ฝึกต่อยอด 6 ข้อ</a>
+</li>
+<li class="l2"><a href="ch4-microservices-lab.html#h-2ae04c9">อ่านโค้ดส่วนกลาง common/: ไฟล์ที่ทุกโปรแกรมใช้ร่วมกัน</a>
+<ul><li class="l3"><a href="ch4-microservices-lab.html#h-57c609d">ใคร include ไฟล์ใด: กฎ 3 ข้อที่มองเห็นได้จากบรรทัด require_once</a></li><li class="l3"><a href="ch4-microservices-lab.html#h-504ca26">common/service.php: ตัวช่วยเขียน API ที่ตอบเป็น JSON</a></li><li class="l3"><a href="ch4-microservices-lab.html#h-be2046b">common/http_client.php: call_service() ช่องทางเดียวในการเรียก service อื่น</a></li><li class="l3"><a href="ch4-microservices-lab.html#h-5d89096">common/supabase.php: ฟังก์ชันคุยกับ Supabase ที่ใช้ได้เฉพาะ service</a></li></ul></li>
+<li class="l2"><a href="ch4-microservices-lab.html#h-def0c9c">อ่านโค้ดของ service ทั้ง 4 ตัว: เจ้าของข้อมูลและกฎของตัวเอง</a>
+<ul><li class="l3"><a href="ch4-microservices-lab.html#h-336c88b">โครงร่างที่ service ทุกตัวใช้เหมือนกัน</a></li><li class="l3"><a href="ch4-microservices-lab.html#h-d268295">auth-service/index.php: หน้าที่เดียวคือตรวจชื่อผู้ใช้และรหัสผ่าน</a></li><li class="l3"><a href="ch4-microservices-lab.html#h-32b0e1a">product-service/index.php: จัดการสินค้าและกฎของสินค้า</a></li><li class="l3"><a href="ch4-microservices-lab.html#h-74bcd7a">customer-service/index.php: จัดการลูกค้าและกฎตรวจอีเมล</a></li><li class="l3"><a href="ch4-microservices-lab.html#h-4424ec9">order-service/index.php: หัวบิล และการถาม customer-service ก่อนสร้างบิล</a></li><li class="l3"><a href="ch4-microservices-lab.html#h-955a508">order-service/items.php: รายการสินค้าในบิล การขอราคา และการคำนวณยอดรวม</a></li></ul></li>
+<li class="l2"><a href="ch4-microservices-lab.html#h-0b2e181">อ่านโค้ดหน้าเว็บ web/: Frontend ที่ประกอบข้อมูลจากหลาย service</a>
+<ul><li class="l3"><a href="ch4-microservices-lab.html#h-6e8eb08">แผนที่การเรียก: หน้าเว็บแต่ละหน้าส่งคำขอไปที่ service ใดบ้าง</a></li><li class="l3"><a href="ch4-microservices-lab.html#h-6d7f677">web/inc/app.php: จุดเริ่มต้นของทุกหน้า การล็อกอิน session และการตรวจสถานะ service</a></li><li class="l3"><a href="ch4-microservices-lab.html#h-8361abd">web/inc/header.php และ footer.php: แถบเมนูและกล่องสีแดงที่แสดง error จาก service</a></li><li class="l3"><a href="ch4-microservices-lab.html#h-bb4d930">web/login.php และ logout.php: ส่งชื่อผู้ใช้และรหัสผ่านให้ auth-service ตรวจ</a></li><li class="l3"><a href="ch4-microservices-lab.html#h-3785e4c">web/index.php: หน้าหลักที่ขอข้อมูลจาก 3 service แล้วประกอบรวมกัน</a></li><li class="l3"><a href="ch4-microservices-lab.html#h-8481fd7">หน้าสินค้าและหน้าลูกค้า: รูปแบบ &quot;เรียก service ตรวจ error แล้วจึงเปลี่ยนหน้า&quot;</a></li><li class="l3"><a href="ch4-microservices-lab.html#h-508ca14">web/orders.php และ order_form.php: ประกอบบิลกับชื่อลูกค้าจาก 2 service</a></li><li class="l3"><a href="ch4-microservices-lab.html#h-8ffc727">web/order_items.php: หน้าที่ใช้ข้อมูลจาก 3 service</a></li><li class="l3"><a href="ch4-microservices-lab.html#h-ce1f7c5">โยงการทดลองทั้ง 6 รายการกลับไปที่โค้ด</a></li></ul></li>
+<li class="l2"><a href="ch4-microservices-lab.html#h-cfae34a">สรุปและทบทวนปฏิบัติการ</a>
+</li>
+</ul></section>
+<section class="toc-page"><h2 id="h-0c465fa"><a href="ch4-event.html" data-ch="ch4-event.html"><span class="tag">4.3</span>Event-Driven Architecture</a></h2>
+<ul>
+<li class="l2"><a href="ch4-event.html#s4-3-1">4.3.1 Event-Driven Architecture คืออะไร</a>
+<ul><li class="l3"><a href="ch4-event.html#h-bcef15c">ตัวอย่างแรก: ร้านค้าออนไลน์กับเหตุการณ์ OrderCreated</a></li><li class="l3"><a href="ch4-event.html#h-8dece72">แนวคิดสำคัญ 4 ข้อของ EDA</a></li><li class="l3"><a href="ch4-event.html#h-76ead34">มอง EDA จากชีวิตประจำวัน: การประกาศเสียงตามสาย</a></li></ul></li>
+<li class="l2"><a href="ch4-event.html#s4-3-2">4.3.2 องค์ประกอบของ Event-Driven Architecture</a>
+<ul><li class="l3"><a href="ch4-event.html#s4-3-2-1">4.3.2.1 Event: ข้อมูลที่บอกว่ามีบางอย่างเกิดขึ้นแล้ว</a></li><li class="l3"><a href="ch4-event.html#s4-3-2-2">4.3.2.2 Event Producer: ผู้สร้างและส่ง Event</a></li><li class="l3"><a href="ch4-event.html#s4-3-2-3">4.3.2.3 Event Consumer: ผู้รับ Event ไปประมวลผล</a></li><li class="l3"><a href="ch4-event.html#s4-3-2-4">4.3.2.4 Event Broker / Message Broker: ช่องทางกลาง</a></li><li class="l3"><a href="ch4-event.html#s4-3-2-5">4.3.2.5 Channel / Topic / Queue: กลไกจัดหมวดหมู่และเก็บ Event</a></li></ul></li>
+<li class="l2"><a href="ch4-event.html#s4-3-3">4.3.3 โครงสร้างของ Event-Driven Architecture</a>
+<ul><li class="l3"><a href="ch4-event.html#h-949ab59">โครงสร้างในระบบจริง: การสั่งซื้อสินค้าและ Consumer 3 บริการ</a></li><li class="l3"><a href="ch4-event.html#h-2c6e242">จุดเด่น 3 ข้อของโครงสร้างนี้</a></li><li class="l3"><a href="ch4-event.html#h-c5086b7">โครงสร้างแบบพื้นฐาน: 3 ชั้นหลัก</a></li><li class="l3"><a href="ch4-event.html#h-e000ec6">โครงสร้างแบบขยาย: ส่วนเสริมในระบบขนาดใหญ่</a></li></ul></li>
+<li class="l2"><a href="ch4-event.html#s4-3-4">4.3.4 กระบวนการของ Event-Driven Architecture</a>
+<ul><li class="l3"><a href="ch4-event.html#h-74788f2">ขั้นตอนที่ 1: มีเหตุการณ์เกิดขึ้นในระบบ</a></li><li class="l3"><a href="ch4-event.html#h-9160173">ขั้นตอนที่ 2: Producer สร้าง Event</a></li><li class="l3"><a href="ch4-event.html#h-cb897d5">ขั้นตอนที่ 3: ส่ง Event ไปยัง Broker</a></li><li class="l3"><a href="ch4-event.html#h-d53893f">ขั้นตอนที่ 4: Consumer รับ Event</a></li><li class="l3"><a href="ch4-event.html#h-f036bd8">ขั้นตอนที่ 5: Consumer ประมวลผลตามหน้าที่</a></li><li class="l3"><a href="ch4-event.html#h-43798c8">ขั้นตอนที่ 6: อาจเกิด Event ใหม่ต่อเนื่อง</a></li></ul></li>
+<li class="l2"><a href="ch4-event.html#s4-3-5">4.3.5 เจาะลึก Event, Producer และ Consumer</a>
+<ul><li class="l3"><a href="ch4-event.html#s4-3-5-1">4.3.5.1 Event คืออะไร และ Event ที่ดีเป็นอย่างไร</a></li><li class="l3"><a href="ch4-event.html#s4-3-5-2">4.3.5.2 Producer คืออะไร</a></li><li class="l3"><a href="ch4-event.html#s4-3-5-3">4.3.5.3 Consumer คืออะไร</a></li></ul></li>
+<li class="l2"><a href="ch4-event.html#s4-3-6">4.3.6 Asynchronous Communication: การสื่อสารแบบไม่ต้องรอคำตอบทันที</a>
+<ul><li class="l3"><a href="ch4-event.html#h-712cfc3">ข้อดี 4 ข้อของ Asynchronous Communication</a></li><li class="l3"><a href="ch4-event.html#h-7356b58">ข้อควรระวังของการสื่อสารแบบ asynchronous</a></li><li class="l3"><a href="ch4-event.html#h-101adec">ตัวอย่าง asynchronous ในระบบอีคอมเมิร์ซ</a></li></ul></li>
+<li class="l2"><a href="ch4-event.html#s4-3-7">4.3.7 Use Case ของ Event-Driven</a>
+<ul><li class="l3"><a href="ch4-event.html#s4-3-7-1">4.3.7.1 ระบบ E-Commerce</a></li><li class="l3"><a href="ch4-event.html#s4-3-7-2">4.3.7.2 ระบบแจ้งเตือน</a></li><li class="l3"><a href="ch4-event.html#s4-3-7-3">4.3.7.3 ระบบ IoT</a></li><li class="l3"><a href="ch4-event.html#s4-3-7-4">4.3.7.4 ระบบธนาคารหรือการเงิน</a></li><li class="l3"><a href="ch4-event.html#s4-3-7-5">4.3.7.5 ระบบมหาวิทยาลัย</a></li><li class="l3"><a href="ch4-event.html#h-3d88a4c">ข้อสรุปจาก Use Case: EDA เหมาะเมื่อใด</a></li></ul></li>
+<li class="l2"><a href="ch4-event.html#s4-3-8">4.3.8 เปรียบเทียบกับ Request-Response Model</a>
+<ul><li class="l3"><a href="ch4-event.html#s4-3-8-1">4.3.8.1 ลักษณะของ Request-Response</a></li><li class="l3"><a href="ch4-event.html#s4-3-8-2">4.3.8.2 ลักษณะของ Event-Driven</a></li><li class="l3"><a href="ch4-event.html#s4-3-8-3">4.3.8.3 ตารางเปรียบเทียบ Request-Response กับ Event-Driven</a></li><li class="l3"><a href="ch4-event.html#s4-3-8-4">4.3.8.4 ตัวอย่างเปรียบเทียบจากระบบเดียวกัน: ระบบสั่งซื้อสินค้า</a></li><li class="l3"><a href="ch4-event.html#h-b5c25e3">กรณีศึกษา: ระบบลงทะเบียนเรียนของมหาวิทยาลัย</a></li></ul></li>
+<li class="l2"><a href="ch4-event.html#s4-3-9">4.3.9 ข้อดีของ Event-Driven Architecture</a>
+</li>
+<li class="l2"><a href="ch4-event.html#s4-3-10">4.3.10 ข้อจำกัดของ Event-Driven Architecture</a>
+</li>
+<li class="l2"><a href="ch4-event.html#s4-3-11">4.3.11 แนวทางเลือกใช้ Event-Driven ให้เหมาะสม</a>
+</li>
+<li class="l2"><a href="ch4-event.html#s4-3-12">4.3.12 บทสรุปของ Event-Driven Architecture</a>
+</li>
+<li class="l2"><a href="ch4-event.html#s4-3-13">4.3.13 คำถามท้ายบท</a>
+</li>
+<li class="l2"><a href="ch4-event.html#s4-3-14">4.3.14 กิจกรรมในชั้นเรียน: วิเคราะห์ระบบจริงด้วยแนวคิด Event-Driven</a>
+</li>
+<li class="l2"><a href="ch4-event.html#s4-3-15">4.3.15 จากทฤษฎีสู่ระบบจริง: ภาพรวม CatCare Shop แบบ Event-Driven</a>
+<ul><li class="l3"><a href="ch4-event.html#h-dbe656a">อ่านภาพ CatCare Shop ทีละส่วนจากซ้ายไปขวา</a></li><li class="l3"><a href="ch4-event.html#h-2c6371c">เหตุการณ์ 7 ชนิดในระบบ CatCare Shop และ handler ที่รับไปทำงาน</a></li></ul></li>
+<li class="l2"><a href="ch4-event.html#h-3fc1bbc">สรุปและทบทวน 4.3</a>
+</li>
+</ul></section>
+<section class="toc-page"><h2 id="s4-3"><a href="ch4-event-lab.html" data-ch="ch4-event-lab.html"><span class="tag">4.3 ปฏิบัติ</span>ปฏิบัติการ CatCare Shop แบบ Event-Driven</a></h2>
+<ul>
+<li class="l2"><a href="ch4-event-lab.html#h-c56afe5">รู้จักปฏิบัติการ: CatCare Shop ที่เปลี่ยนวิธีคิดเป็นการประกาศเหตุการณ์</a>
+<ul><li class="l3"><a href="ch4-event-lab.html#h-feabe98">แผนภาพรวม: จาก Producer ผ่านตาราง events ไปถึง Consumer</a></li><li class="l3"><a href="ch4-event-lab.html#s3">3 บทบาทหลักของ EDA ในโปรเจกต์นี้</a></li><li class="l3"><a href="ch4-event-lab.html#h-4b5e8bf">เหตุการณ์ทั้ง 7 ชนิด: ใครประกาศ และ handler ใดรับฟัง</a></li><li class="l3"><a href="ch4-event-lab.html#h-113b46f">เวอร์ชันนี้ต่างจากเวอร์ชันเดิมตรงไหน</a></li></ul></li>
+<li class="l2"><a href="ch4-event-lab.html#h-00738b6">โครงสร้างไฟล์ของโปรเจกต์ event-driven</a>
+</li>
+<li class="l2"><a href="ch4-event-lab.html#h-8e76bcb">เตรียมระบบ: ฐานข้อมูล config.php และการเปิดเว็บกับ worker</a>
+<ul><li class="l3"><a href="ch4-event-lab.html#h-9731e71">ขั้นที่ 1 เตรียมฐานข้อมูล: เพิ่มตาราง events บน Supabase</a></li><li class="l3"><a href="ch4-event-lab.html#h-5751111">ขั้นที่ 2 แก้ config.php และเก็บ Secret Key ให้ปลอดภัย</a></li><li class="l3"><a href="ch4-event-lab.html#h-9103ffe">ขั้นที่ 3 เปิดเว็บและ worker (เลือกได้ 3 วิธี)</a></li></ul></li>
+<li class="l2"><a href="ch4-event-lab.html#h-510e330">ลองดูการทำงานทีละขั้น: ตามเหตุการณ์แรกจากหน้าเว็บถึง worker</a>
+<ul><li class="l3"><a href="ch4-event-lab.html#h-f26d2b6">จุดสังเกตบนหน้าจอที่บอกว่างานเบื้องหลังไปถึงไหนแล้ว</a></li></ul></li>
+<li class="l2"><a href="ch4-event-lab.html#h-727359c">การทดลองในห้องเรียน 9 รายการ (ส่วนสำคัญที่สุดของปฏิบัติการ)</a>
+<ul><li class="l3"><a href="ch4-event-lab.html#h-e8f102c">การทดลองที่ 1 ถึง 3: ปิด worker เปิด worker และจับเวลา</a></li><li class="l3"><a href="ch4-event-lab.html#h-640def4">การทดลองที่ 4 ถึง 6: เหตุการณ์ต่อเนื่อง ผู้รับหลายราย และการปิดเปิดความสามารถ</a></li><li class="l3"><a href="ch4-event-lab.html#h-ff870a5">การทดลองที่ 7 ถึง 9: ความล้มเหลว การลองใหม่ การทำซ้ำ และ worker หลายตัว</a></li></ul></li>
+<li class="l2"><a href="ch4-event-lab.html#h-4b678c4">อ่านโค้ด Event Bus: inc/event_bus.php ท่อส่งเหตุการณ์ของระบบ</a>
+<ul><li class="l3"><a href="ch4-event-lab.html#h-db47ef0">ฝั่ง Producer: publish() และ emit() ประกาศแล้วจบ</a></li><li class="l3"><a href="ch4-event-lab.html#h-fe3f795">ฝั่ง Consumer: หา handler ที่สมัครรับ และอ่านคิวทีละรอบ</a></li><li class="l3"><a href="ch4-event-lab.html#h-e7e035c">process_event(): จองงาน ส่งให้ handler ทีละตัว แล้วบันทึกผล</a></li><li class="l3"><a href="ch4-event-lab.html#h-c4e8111">วงจรสถานะของเหตุการณ์ และการลองใหม่ด้วย retry_event()</a></li><li class="l3"><a href="ch4-event-lab.html#h-dd68866">inc/supabase.php: เหมือนเวอร์ชันเดิม เพิ่มเพียง sb_clear_error()</a></li></ul></li>
+<li class="l2"><a href="ch4-event-lab.html#h-6790dc3">อ่านโค้ด worker.php: ผู้รับฟังที่รันแยกจากหน้าเว็บ</a>
+<ul><li class="l3"><a href="ch4-event-lab.html#h-6bebfda">ค่าคงที่ใน config.php ที่กำหนดจังหวะของ worker</a></li></ul></li>
+<li class="l2"><a href="ch4-event-lab.html#h-2967472">อ่านโค้ดตารางสมัครรับ: handlers/subscriptions.php ใครรับเหตุการณ์อะไร</a>
+<ul><li class="l3"><a href="ch4-event-lab.html#h-8677a19">มองกลับด้าน: handler แต่ละตัวรับเหตุการณ์อะไรบ้าง</a></li></ul></li>
+<li class="l2"><a href="ch4-event-lab.html#h-bdc2558">อ่านโค้ด handler ทั้ง 3 ไฟล์: สต็อก ยอดบิล และแจ้งเตือน</a>
+<ul><li class="l3"><a href="ch4-event-lab.html#h-e0220aa">handlers/stock.php: ตัดและคืนสต็อก แล้วประกาศ ProductStockLow ต่อ</a></li><li class="l3"><a href="ch4-event-lab.html#h-6c8d0c3">handlers/order_total.php: คำนวณยอดรวมของบิลใหม่ทั้งใบ</a></li><li class="l3"><a href="ch4-event-lab.html#h-6e8b918">handlers/notification.php: จำลองการส่งแจ้งเตือนด้วยการเขียนไฟล์</a></li></ul></li>
+<li class="l2"><a href="ch4-event-lab.html#h-208b4d5">อ่านโค้ดหน้าเว็บ: จุดที่ Producer ประกาศเหตุการณ์</a>
+<ul><li class="l3"><a href="ch4-event-lab.html#h-f247fb3">customer_form.php: ประกาศ CustomerRegistered เมื่อมีลูกค้าใหม่</a></li><li class="l3"><a href="ch4-event-lab.html#h-af74655">order_form.php: ประกาศ OrderCreated และ OrderStatusChanged</a></li><li class="l3"><a href="ch4-event-lab.html#h-51f616d">order_items.php: ประกาศ OrderItemAdded และ OrderItemRemoved</a></li><li class="l3"><a href="ch4-event-lab.html#h-60285b8">orders.php: ประกาศ OrderDeleted พร้อมแนบรายการสินค้า</a></li><li class="l3"><a href="ch4-event-lab.html#h-8cb6b8d">หน้าที่ไม่ประกาศเหตุการณ์: products.php และ product_form.php</a></li><li class="l3"><a href="ch4-event-lab.html#h-4302c92">ส่วนหัวและหน้าหลัก: นับเหตุการณ์ที่ค้างในคิว</a></li></ul></li>
+<li class="l2"><a href="ch4-event-lab.html#h-6ada890">อ่านโค้ดหน้า events.php: Event Monitor และ worker สำรองบนเว็บ</a>
+</li>
+<li class="l2"><a href="ch4-event-lab.html#h-ba8f0a0">ลองเพิ่มความสามารถใหม่โดยไม่แก้หน้าเว็บ: แต้มสะสมเมื่อบิลจัดส่งแล้ว</a>
+</li>
+<li class="l2"><a href="ch4-event-lab.html#h-88902ba">เปรียบเทียบ 3 สถาปัตยกรรมของ CatCare Shop</a>
+</li>
+<li class="l2"><a href="ch4-event-lab.html#h-6f0f441">ข้อจำกัดของตัวอย่างนี้ และสิ่งที่ระบบจริงต้องทำเพิ่ม</a>
+</li>
+<li class="l2"><a href="ch4-event-lab.html#h-296d1ef">โจทย์ฝึกต่อยอด 7 ข้อ</a>
+</li>
+<li class="l2"><a href="ch4-event-lab.html#h-cfae34a">สรุปและทบทวนปฏิบัติการ</a>
+</li>
+</ul></section>
+<section class="toc-page"><h2 id="h-aaa969d"><a href="ch4-compare.html" data-ch="ch4-compare.html"><span class="tag">4.4</span>เปรียบเทียบ 3 รูปแบบ และสรุปบทที่ 4</a></h2>
+<ul>
+<li class="l2"><a href="ch4-compare.html#s4-4-1">4.4.1 ตารางเปรียบเทียบ Layered, Microservices และ Event-Driven</a>
+</li>
+<li class="l2"><a href="ch4-compare.html#s4-4-2">4.4.2 ปฏิบัติการ CatCare Shop แสดงความแตกต่างอย่างไร</a>
+<ul><li class="l3"><a href="ch4-compare.html#h-8138483">ปฏิบัติการ Layered: แบ่งโค้ดเป็น 4 ชั้นในโปรแกรมเดียว</a></li><li class="l3"><a href="ch4-compare.html#h-1059054">ปฏิบัติการ Microservices: แยกเป็น 4 service กับหน้าเว็บ 1 ตัว</a></li><li class="l3"><a href="ch4-compare.html#h-dc00864">ปฏิบัติการ Event-Driven: ประกาศเหตุการณ์แล้วให้ worker รับไปทำ</a></li><li class="l3"><a href="ch4-compare.html#h-8453252">ตารางเทียบ CatCare Shop ทั้ง 3 เวอร์ชัน</a></li></ul></li>
+<li class="l2"><a href="ch4-compare.html#s4-4-3">4.4.3 เลือกรูปแบบสถาปัตยกรรมอย่างไร</a>
+</li>
+<li class="l2"><a href="ch4-compare.html#h-e25259f">สรุปบทที่ 4 และทบทวน</a>
+</li>
+</ul></section>
+<section class="toc-page"><h2 id="h-48580ee"><a href="ch5.html" data-ch="ch5.html"><span class="tag">บทที่ 5</span>Scalability, Resilience และ Flexibility</a></h2>
+<ul>
+<li class="l2"><a href="ch5.html#h-953c541">ทำไมระบบที่ใช้งานได้ยังไม่พอ: CatCare Shop ในวันที่คลิปไวรัล</a>
+<ul><li class="l3"><a href="ch5.html#s3">3 แนวคิดสำคัญของบท: Scalability, Resilience และ Flexibility</a></li><li class="l3"><a href="ch5.html#h-c7bec15">แผนที่การเรียนบทที่ 5</a></li></ul></li>
+<li class="l2"><a href="ch5.html#s5-1">5.1 การขยายระบบ: Horizontal vs Vertical Scaling</a>
+<ul><li class="l3"><a href="ch5.html#h-0c88e58">Vertical Scaling: ขยายเครื่องเดิม</a></li><li class="l3"><a href="ch5.html#h-3c57cfd">Horizontal Scaling: เพิ่มจำนวนเครื่อง</a></li><li class="l3"><a href="ch5.html#h-d26804d">เปรียบเทียบ Vertical กับ Horizontal Scaling ทีละประเด็น</a></li><li class="l3"><a href="ch5.html#h-275bf19">บทสรุปเชิงแนวคิดของหัวข้อ 5.1</a></li></ul></li>
+<li class="l2"><a href="ch5.html#s5-2">5.2 Fault Tolerance และ Resilience: ระบบต้องไม่พังง่าย</a>
+<ul><li class="l3"><a href="ch5.html#h-9b5107f">Fault Tolerance: ทนต่อความผิดพลาด</a></li><li class="l3"><a href="ch5.html#h-f0ada68">Resilience: ล้มแล้วลุกให้เร็ว</a></li><li class="l3"><a href="ch5.html#h-abb749b">เทียบ Fault Tolerance กับ Resilience ให้เห็นความต่าง</a></li></ul></li>
+<li class="l2"><a href="ch5.html#s5-3">5.3 เทคนิคสำคัญ: Retry, Circuit Breaker และ Failover</a>
+<ul><li class="l3"><a href="ch5.html#h-e72a1be">Retry: ลองใหม่เมื่อเกิดข้อผิดพลาด</a></li><li class="l3"><a href="ch5.html#h-246dd48">Circuit Breaker: ตัดการเชื่อมต่อเมื่อระบบมีปัญหา</a></li><li class="l3"><a href="ch5.html#h-3999dbe">Failover: สลับไปใช้ระบบสำรอง</a></li><li class="l3"><a href="ch5.html#h-50135f2">เปรียบเทียบ 3 เทคนิค: แนวคิด ตัวอย่าง และข้อควรระวัง</a></li></ul></li>
+<li class="l2"><a href="ch5.html#s5-4">5.4 Designing for Change: ออกแบบเพื่ออนาคต</a>
+<ul><li class="l3"><a href="ch5.html#h-ada2522">หลักการที่ 1: Loose Coupling (การเชื่อมต่อแบบหลวม)</a></li><li class="l3"><a href="ch5.html#h-5ce28e5">หลักการที่ 2: Modularity (การแยกเป็นส่วน ๆ)</a></li><li class="l3"><a href="ch5.html#h-74906ec">หลักการที่ 3: API-first Design</a></li><li class="l3"><a href="ch5.html#h-b182011">หลักการที่ 4: ออกแบบเพื่อการเติบโต (Future Growth)</a></li><li class="l3"><a href="ch5.html#h-f134b25">หลักการจากบทที่ 2 ที่อยู่เบื้องหลัง Designing for Change</a></li><li class="l3"><a href="ch5.html#h-3c2f921">ภาพสถาปัตยกรรม CatCare Shop ที่ใช้ทั้ง 3 แนวคิด</a></li></ul></li>
+<li class="l2"><a href="ch5.html#h-9602016">บทสรุปของบทนี้</a>
+<ul><li class="l3"><a href="ch5.html#h-5e14335">ภาพสรุปทั้งบทของผู้สอน: อ่านอินโฟกราฟิกทีละส่วน</a></li></ul></li>
+<li class="l2"><a href="ch5.html#s5-5">5.5 Workshop: ออกแบบสถาปัตยกรรมระบบ MegaShop Live (Scalability + Resilience)</a>
+<ul><li class="l3"><a href="ch5.html#h-8aa05c9">วัตถุประสงค์ของ Workshop</a></li><li class="l3"><a href="ch5.html#h-0744238">PART 1: ทำความเข้าใจโจทย์ระบบ MegaShop Live</a></li><li class="l3"><a href="ch5.html#h-6155694">PART 2: ออกแบบ Architecture ใหม่ และ Task 1 วาด Diagram</a></li><li class="l3"><a href="ch5.html#h-fce43d3">PART 3: ออกแบบ Scalability และ Task 2</a></li><li class="l3"><a href="ch5.html#h-ee3496f">PART 4: ออกแบบ Resilience และ Task 3</a></li><li class="l3"><a href="ch5.html#h-92c3fe4">PART 5: ออกแบบ Database และ Task 4</a></li></ul></li>
+<li class="l2"><a href="ch5.html#h-12e8085">สรุปบทที่ 5 และทบทวน</a>
+</li>
+</ul></section>
+<section class="toc-page"><h2 id="h-1f93eaa"><a href="ch6.html" data-ch="ch6.html"><span class="tag">บทที่ 6</span>การเลือกและออกแบบสถาปัตยกรรม · 6.1–6.2 หลักการ</a></h2>
+<ul>
+<li class="l2"><a href="ch6.html#s6-1">6.1 ความเข้าใจที่ถูกต้องก่อนตัดสินใจ</a>
+</li>
+<li class="l2"><a href="ch6.html#s6-2">6.2 กระบวนการตัดสินใจทีละขั้น</a>
+<ul><li class="l3"><a href="ch6.html#s6-2-1">6.2.1 ขั้นตอนที่ 1 วิเคราะห์ระบบและ Architecture Drivers</a></li><li class="l3"><a href="ch6.html#s6-2-2">6.2.2 ขั้นตอนที่ 2 พิจารณาสถาปัตยกรรมที่มีอยู่แล้ว</a></li><li class="l3"><a href="ch6.html#s6-2-3">6.2.3 ขั้นตอนที่ 3 ตรวจ Architectural Fit และ Architectural Gap</a></li><li class="l3"><a href="ch6.html#s6-2-4">6.2.4 ขั้นตอนที่ 4 เปรียบเทียบทางเลือกและ Trade-offs</a></li><li class="l3"><a href="ch6.html#s6-2-5">6.2.5 ขั้นตอนที่ 5 ทำ Prototype ก่อนตัดสินใจขั้นสุดท้าย</a></li><li class="l3"><a href="ch6.html#s6-2-6">6.2.6 ตัวอย่าง: แนวทางตัดสินใจของ CampusService Hub</a></li><li class="l3"><a href="ch6.html#s6-2-7">6.2.7 Architecture Decision Record (ADR) และหลักฐานประกอบ</a></li><li class="l3"><a href="ch6.html#s6-2-8">6.2.8 แบบตรวจสอบสำหรับผู้เรียน คำถามตัดสินใจ และข้อสรุป</a></li></ul></li>
+<li class="l2"><a href="ch6.html#h-e5f2747">สรุปและทบทวน 6.1–6.2</a>
+</li>
+</ul></section>
+<section class="toc-page"><h2 id="h-e397c72"><a href="ch6-roombook.html" data-ch="ch6-roombook.html"><span class="tag">6.3</span>กรณีศึกษา RoomBook Campus (Layered)</a></h2>
+<ul>
+<li class="l2"><a href="ch6-roombook.html#step-1">STEP 1 ทำความเข้าใจปัญหาและขอบเขตธุรกิจ</a>
+<ul><li class="l3"><a href="ch6-roombook.html#s1-1">1.1 ภูมิหลังของ RoomBook Campus</a></li><li class="l3"><a href="ch6-roombook.html#s1-2">1.2 เป้าหมายของรุ่นแรก (MVP)</a></li><li class="l3"><a href="ch6-roombook.html#s1-3">1.3 ขอบเขตของระบบ</a></li><li class="l3"><a href="ch6-roombook.html#s1-4">1.4 Stakeholders</a></li></ul></li>
+<li class="l2"><a href="ch6-roombook.html#step-2">STEP 2 ระบุ Functional Requirements</a>
+<ul><li class="l3"><a href="ch6-roombook.html#h-e51f670">ตัวอย่าง Acceptance Criteria สำหรับ FR-03 / FR-04</a></li></ul></li>
+<li class="l2"><a href="ch6-roombook.html#step-3">STEP 3 ระบุ NFR และข้อจำกัดโครงการ</a>
+<ul><li class="l3"><a href="ch6-roombook.html#h-08ad7cb">ข้อจำกัดที่มีผลต่อการตัดสินใจ</a></li></ul></li>
+<li class="l2"><a href="ch6-roombook.html#step-4">STEP 4 กำหนดทางเลือกและเกณฑ์ประเมิน</a>
+<ul><li class="l3"><a href="ch6-roombook.html#s4-1">4.1 ทางเลือกที่กำลังพิจารณา</a></li><li class="l3"><a href="ch6-roombook.html#s4-2">4.2 เกณฑ์และน้ำหนัก (100%)</a></li></ul></li>
+<li class="l2"><a href="ch6-roombook.html#step-5">STEP 5 เปรียบเทียบ Layered, Microservices และ Event-Driven</a>
+<ul><li class="l3"><a href="ch6-roombook.html#h-34277a9">ตารางเปรียบเทียบ 3 รูปแบบใน 7 ประเด็น</a></li><li class="l3"><a href="ch6-roombook.html#h-f513317">ตัวอย่างคะแนนตามสมมติฐาน (เต็ม 5)</a></li></ul></li>
+<li class="l2"><a href="ch6-roombook.html#step-6">STEP 6 ตัดสินใจเลือกสถาปัตยกรรม</a>
+<ul><li class="l3"><a href="ch6-roombook.html#h-a3ee5cd">Architecture Decision Record (ADR-001)</a></li><li class="l3"><a href="ch6-roombook.html#h-d79bc03">Modular Monolith หมายถึงอะไร</a></li><li class="l3"><a href="ch6-roombook.html#h-8a6b26b">กติกาการออกแบบของ RoomBook Campus</a></li></ul></li>
+<li class="l2"><a href="ch6-roombook.html#step-7">STEP 7 ออกแบบโครงสร้าง Layered Architecture</a>
+<ul><li class="l3"><a href="ch6-roombook.html#h-f8425be">ทิศทางการเรียกใช้งานระหว่างชั้น</a></li><li class="l3"><a href="ch6-roombook.html#h-a8106e7">องค์ประกอบตัวอย่างของแต่ละชั้น</a></li></ul></li>
+<li class="l2"><a href="ch6-roombook.html#step-8">STEP 8 ลำดับการทำงานของ Use Case จองห้อง</a>
+<ul><li class="l3"><a href="ch6-roombook.html#h-56d6cbd">อธิบายกรณีใช้งานการจองห้อง 5 ขั้น</a></li><li class="l3"><a href="ch6-roombook.html#h-0047281">ตรรกะสำคัญของ BookingService</a></li></ul></li>
+<li class="l2"><a href="ch6-roombook.html#step-9">STEP 9 โครงสร้างฐานข้อมูล การทดสอบ และ Deployment</a>
+<ul><li class="l3"><a href="ch6-roombook.html#h-77a90ff">ตารางข้อมูลหลัก (ตัวอย่าง)</a></li><li class="l3"><a href="ch6-roombook.html#h-fd091de">ตัวอย่าง Test Cases</a></li><li class="l3"><a href="ch6-roombook.html#h-6b4c50a">ภาพรวม Deployment</a></li></ul></li>
+<li class="l2"><a href="ch6-roombook.html#step-10">STEP 10 ทบทวนเมื่อระบบเติบโต และ Workshop</a>
+<ul><li class="l3"><a href="ch6-roombook.html#h-01371d9">สัญญาณที่ควรทบทวนสถาปัตยกรรม</a></li><li class="l3"><a href="ch6-roombook.html#h-9d121e0">เส้นทางการเติบโตที่เป็นไปได้</a></li><li class="l3"><a href="ch6-roombook.html#h-32bcea4">Workshop พร้อมแนวเฉลย</a></li><li class="l3"><a href="ch6-roombook.html#h-5a21c31">สรุปสำหรับนักศึกษา</a></li></ul></li>
+<li class="l2"><a href="ch6-roombook.html#h-add6fbc">สรุปและทบทวน 6.3</a>
+</li>
+</ul></section>
+<section class="toc-page"><h2 id="h-fca76df"><a href="ch6-foodflow.html" data-ch="ch6-foodflow.html"><span class="tag">6.4</span>กรณีศึกษา FoodFlow (Microservices)</a></h2>
+<ul>
+<li class="l2"><a href="ch6-foodflow.html#step-1">STEP 1 ทำความเข้าใจปัญหาทางธุรกิจ</a>
+<ul><li class="l3"><a href="ch6-foodflow.html#s1-1">1.1 ภูมิหลังของ FoodFlow</a></li><li class="l3"><a href="ch6-foodflow.html#s1-2">1.2 ลักษณะที่ทำให้ระบบนี้แตกต่างจากร้านค้าออนไลน์ขนาดเล็ก</a></li><li class="l3"><a href="ch6-foodflow.html#s1-3">1.3 เป้าหมายธุรกิจและสมมติฐาน</a></li><li class="l3"><a href="ch6-foodflow.html#s1-4">1.4 ขอบเขต MVP รอบใหม่</a></li></ul></li>
+<li class="l2"><a href="ch6-foodflow.html#step-2">STEP 2 ระบุ Functional Requirements</a>
+<ul><li class="l3"><a href="ch6-foodflow.html#h-0d1087a">ตัวอย่าง Acceptance Criteria สำหรับ FR-05</a></li></ul></li>
+<li class="l2"><a href="ch6-foodflow.html#step-3">STEP 3 ระบุ NFR, Quality Attribute Scenarios และข้อจำกัด</a>
+<ul><li class="l3"><a href="ch6-foodflow.html#s3-1">3.1 Non-Functional Requirements (เป้าหมายสมมติ)</a></li><li class="l3"><a href="ch6-foodflow.html#s3-2">3.2 Quality Attribute Scenario ตัวอย่าง</a></li><li class="l3"><a href="ch6-foodflow.html#s3-3">3.3 ข้อจำกัด</a></li></ul></li>
+<li class="l2"><a href="ch6-foodflow.html#step-4">STEP 4 สร้างเกณฑ์ในการตัดสินใจ</a>
+<ul><li class="l3"><a href="ch6-foodflow.html#s4-1">4.1 ทางเลือกที่ต้องเปรียบเทียบ</a></li><li class="l3"><a href="ch6-foodflow.html#s4-2">4.2 เกณฑ์ที่ใช้ในสถานการณ์สมมติ (รวม 100%)</a></li><li class="l3"><a href="ch6-foodflow.html#s4-3">4.3 วิธีคิดคะแนน</a></li><li class="l3"><a href="ch6-foodflow.html#s4-4">4.4 ข้อจำกัดในการประเมิน</a></li></ul></li>
+<li class="l2"><a href="ch6-foodflow.html#step-5">STEP 5 เปรียบเทียบสถาปัตยกรรม 3 รูปแบบ</a>
+<ul><li class="l3"><a href="ch6-foodflow.html#s5-1">5.1 เปรียบเทียบเชิงคุณลักษณะ</a></li><li class="l3"><a href="ch6-foodflow.html#s5-2">5.2 ตารางคะแนนตัวอย่าง</a></li></ul></li>
+<li class="l2"><a href="ch6-foodflow.html#step-6">STEP 6 ตัดสินใจด้วย Architecture Decision Record</a>
+<ul><li class="l3"><a href="ch6-foodflow.html#s6-1">6.1 ทำไมเลือก “บริการตามธุรกิจ” ไม่ใช่ “บริการตามเทคนิค”</a></li><li class="l3"><a href="ch6-foodflow.html#s6-2">6.2 แนวทาง Migration</a></li></ul></li>
+<li class="l2"><a href="ch6-foodflow.html#step-7">STEP 7 ออกแบบ Microservices Architecture</a>
+<ul><li class="l3"><a href="ch6-foodflow.html#s7-1">7.1 Service Boundaries และ Data Ownership</a></li><li class="l3"><a href="ch6-foodflow.html#s7-2">7.2 กติกาการสื่อสาร</a></li><li class="l3"><a href="ch6-foodflow.html#s7-3">7.3 สิ่งที่ต้องระวัง</a></li></ul></li>
+<li class="l2"><a href="ch6-foodflow.html#step-8">STEP 8 อธิบาย Use Case: การสั่งอาหารและชำระเงิน</a>
+<ul><li class="l3"><a href="ch6-foodflow.html#s8-1">8.1 Happy Path แบบ Step by Step</a></li><li class="l3"><a href="ch6-foodflow.html#s8-2">8.2 เมื่อเกิดความล้มเหลวระหว่างบริการ</a></li><li class="l3"><a href="ch6-foodflow.html#s8-3">8.3 Distributed Transaction และ Saga</a></li></ul></li>
+<li class="l2"><a href="ch6-foodflow.html#step-9">STEP 9 ข้อมูล การทดสอบ ความปลอดภัย และ Deployment</a>
+<ul><li class="l3"><a href="ch6-foodflow.html#s9-1">9.1 ชุดข้อมูลหลักแยกตามบริการ</a></li><li class="l3"><a href="ch6-foodflow.html#s9-2">9.2 แผนทดสอบ</a></li><li class="l3"><a href="ch6-foodflow.html#s9-3">9.3 Deployment และ Operations</a></li><li class="l3"><a href="ch6-foodflow.html#s9-4">9.4 ตัวอย่าง SLO</a></li></ul></li>
+<li class="l2"><a href="ch6-foodflow.html#step-10">STEP 10 วิเคราะห์การเติบโต Workshop และสรุป</a>
+<ul><li class="l3"><a href="ch6-foodflow.html#s10-1">10.1 สัญญาณที่บอกว่าการแบ่ง Microservices ยังไม่เหมาะ</a></li><li class="l3"><a href="ch6-foodflow.html#s10-2">10.2 Workshop สำหรับนักศึกษา</a></li><li class="l3"><a href="ch6-foodflow.html#s10-3">10.3 ข้อสรุป</a></li></ul></li>
+<li class="l2"><a href="ch6-foodflow.html#h-64d3332">ภาคผนวก: ตารางสรุปการตัดสินใจและขอบเขตบริการ</a>
+</li>
+<li class="l2"><a href="ch6-foodflow.html#h-c85598f">สรุปและทบทวน 6.4</a>
+</li>
+</ul></section>
+<section class="toc-page"><h2 id="h-eb10e32"><a href="ch6-smartcampus.html" data-ch="ch6-smartcampus.html"><span class="tag">6.5</span>กรณีศึกษา SmartCampus Alert (Event-Driven)</a></h2>
+<ul>
+<li class="l2"><a href="ch6-smartcampus.html#h-210dabb">ภาพรวมแนวคิด: แจ้งเหตุหนึ่งครั้ง หลายระบบทำงานต่อได้โดยอิสระ</a>
+</li>
+<li class="l2"><a href="ch6-smartcampus.html#step-1">STEP 1 ทำความเข้าใจปัญหาและขอบเขตธุรกิจ</a>
+<ul><li class="l3"><a href="ch6-smartcampus.html#s1-1">1.1 ภูมิหลังระบบ SmartCampus Alert</a></li><li class="l3"><a href="ch6-smartcampus.html#s1-2">1.2 ผู้เกี่ยวข้อง (Stakeholders)</a></li><li class="l3"><a href="ch6-smartcampus.html#s1-3">1.3 เป้าหมายสมมติ</a></li><li class="l3"><a href="ch6-smartcampus.html#s1-4">1.4 ขอบเขต MVP</a></li></ul></li>
+<li class="l2"><a href="ch6-smartcampus.html#step-2">STEP 2 ระบุ Functional Requirements</a>
+<ul><li class="l3"><a href="ch6-smartcampus.html#s2-1">2.1 ตัวอย่าง Acceptance Criteria สำหรับ FR-02–FR-04</a></li><li class="l3"><a href="ch6-smartcampus.html#s2-2">2.2 ทำไมข้อกำหนดนี้ชวนคิดถึง Event-Driven?</a></li></ul></li>
+<li class="l2"><a href="ch6-smartcampus.html#step-3">STEP 3 ระบุ NFR และข้อจำกัดโครงการ</a>
+<ul><li class="l3"><a href="ch6-smartcampus.html#s3-1">3.1 Non-Functional Requirements (เป้าหมายตัวอย่าง)</a></li><li class="l3"><a href="ch6-smartcampus.html#s3-2">3.2 Quality Attribute Scenario (ตัวอย่าง)</a></li><li class="l3"><a href="ch6-smartcampus.html#s3-3">3.3 ข้อจำกัดของโครงการ</a></li></ul></li>
+<li class="l2"><a href="ch6-smartcampus.html#step-4">STEP 4 กำหนดทางเลือกและเกณฑ์ประเมิน</a>
+<ul><li class="l3"><a href="ch6-smartcampus.html#s4-1">4.1 รูปแบบที่พิจารณา</a></li><li class="l3"><a href="ch6-smartcampus.html#s4-2">4.2 เกณฑ์การประเมิน น้ำหนักรวม 100%</a></li><li class="l3"><a href="ch6-smartcampus.html#s4-3">4.3 วิธีให้คะแนน</a></li><li class="l3"><a href="ch6-smartcampus.html#s4-4">4.4 หมายเหตุสำคัญ: สามรูปแบบนี้ไม่ใช่ตัวเลือกที่ผสมกันไม่ได้</a></li></ul></li>
+<li class="l2"><a href="ch6-smartcampus.html#step-5">STEP 5 เปรียบเทียบ Layered, Microservices และ Event-Driven</a>
+<ul><li class="l3"><a href="ch6-smartcampus.html#s5-1">5.1 ตารางเปรียบเทียบเชิงแนวคิด</a></li><li class="l3"><a href="ch6-smartcampus.html#s5-2">5.2 ตารางให้คะแนนตามสมมติฐาน (เต็ม 5)</a></li></ul></li>
+<li class="l2"><a href="ch6-smartcampus.html#step-6">STEP 6 ตัดสินใจเลือกสถาปัตยกรรม</a>
+<ul><li class="l3"><a href="ch6-smartcampus.html#h-5d11956">Architecture Decision Record (ADR-001) ของ SmartCampus Alert</a></li><li class="l3"><a href="ch6-smartcampus.html#s6-1">6.1 สิ่งที่ไม่ได้หมายถึง: ไม่ใช่ทุกการทำงานต้องเป็น Asynchronous</a></li><li class="l3"><a href="ch6-smartcampus.html#s6-2">6.2 กติกาการออกแบบ</a></li><li class="l3"><a href="ch6-smartcampus.html#s6-3">6.3 เหตุผลเลือกใช้ร่วมกับ Layered</a></li></ul></li>
+<li class="l2"><a href="ch6-smartcampus.html#step-7">STEP 7 ออกแบบ Event-Driven Architecture</a>
+<ul><li class="l3"><a href="ch6-smartcampus.html#h-aa8d17b">แผนภาพโครงสร้างเชิงตรรกะของ SmartCampus Alert</a></li><li class="l3"><a href="ch6-smartcampus.html#s7-1">7.1 องค์ประกอบและหน้าที่</a></li><li class="l3"><a href="ch6-smartcampus.html#s7-2">7.2 ตัวอย่าง Event Contract (ใช้คำอธิบายอ่านง่าย)</a></li><li class="l3"><a href="ch6-smartcampus.html#s7-3">7.3 ทิศทางเส้นเชื่อมที่ถูกต้อง</a></li></ul></li>
+<li class="l2"><a href="ch6-smartcampus.html#step-8">STEP 8 อธิบาย Use Case: แจ้งเหตุอุปกรณ์ชำรุด</a>
+<ul><li class="l3"><a href="ch6-smartcampus.html#s8-1">8.1 ลำดับการทำงานแบบ Step by Step</a></li><li class="l3"><a href="ch6-smartcampus.html#s8-2">8.2 เมื่อระบบปลายทางล้มเหลว</a></li><li class="l3"><a href="ch6-smartcampus.html#s8-3">8.3 สิ่งที่ผู้เรียนควรแยกให้ชัด: รับแจ้งเหตุสำเร็จ กับงานตามมาสำเร็จ</a></li></ul></li>
+<li class="l2"><a href="ch6-smartcampus.html#step-9">STEP 9 ออกแบบข้อมูล การทดสอบ และ Deployment</a>
+<ul><li class="l3"><a href="ch6-smartcampus.html#s9-1">9.1 ตัวอย่างตารางข้อมูลหลัก</a></li><li class="l3"><a href="ch6-smartcampus.html#s9-2">9.2 แผนการทดสอบ</a></li><li class="l3"><a href="ch6-smartcampus.html#s9-3">9.3 ภาพรวม Deployment</a></li><li class="l3"><a href="ch6-smartcampus.html#s9-4">9.4 ขอบเขตของการรับประกัน</a></li></ul></li>
+<li class="l2"><a href="ch6-smartcampus.html#step-10">STEP 10 ทบทวนการเติบโต Workshop และสรุป</a>
+<ul><li class="l3"><a href="ch6-smartcampus.html#s10-1">10.1 สิ่งที่ควรติดตามหลังใช้งาน</a></li><li class="l3"><a href="ch6-smartcampus.html#s10-2">10.2 Workshop พร้อมแนวเฉลย</a></li><li class="l3"><a href="ch6-smartcampus.html#s10-3">10.3 แนวทางเติบโต</a></li><li class="l3"><a href="ch6-smartcampus.html#h-df11b57">สรุปสำหรับนักศึกษา: เหตุใด SmartCampus Alert จึงเหมาะกับ Event-Driven</a></li></ul></li>
+<li class="l2"><a href="ch6-smartcampus.html#h-36ebe7f">สรุปและทบทวน 6.5</a>
+<ul><li class="l3"><a href="ch6-smartcampus.html#h-370742c">เปรียบเทียบสามกรณีศึกษา: อะไรทำให้คำตอบต่างกัน</a></li></ul></li>
+</ul></section>
+<section class="toc-page"><h2 id="h-b45f367"><a href="ch6-workshop.html" data-ch="ch6-workshop.html"><span class="tag">6.6</span>Workshop เลือกสถาปัตยกรรมให้ CampusService Hub</a></h2>
+<ul>
+<li class="l2"><a href="ch6-workshop.html#h-c87d2ab">ข้อมูลใบงาน คำชี้แจง และภาพรวม 7 STEP</a>
+<ul><li class="l3"><a href="ch6-workshop.html#h-ce6a92e">ข้อมูลใบงานและข้อมูลผู้ทำ</a></li><li class="l3"><a href="ch6-workshop.html#h-b9bab6e">คำชี้แจงสำคัญก่อนเริ่มทำ</a></li><li class="l3"><a href="ch6-workshop.html#h-d480482">แผนที่ 7 STEP และการแบ่งเวลา</a></li></ul></li>
+<li class="l2"><a href="ch6-workshop.html#h-54e3485">กรณีศึกษา CampusService Hub: โจทย์ของ Workshop</a>
+<ul><li class="l3"><a href="ch6-workshop.html#h-5b6c102">ระบบที่มหาวิทยาลัยต้องการและปัญหาปัจจุบัน</a></li><li class="l3"><a href="ch6-workshop.html#h-ed0e450">บริบทของระบบในระยะแรก (Phase A: MVP)</a></li><li class="l3"><a href="ch6-workshop.html#h-2c44944">แนวโน้มในปีถัดไป (Phase B: Expansion)</a></li><li class="l3"><a href="ch6-workshop.html#h-cd43a9c">โจทย์ออกแบบของ Workshop</a></li></ul></li>
+<li class="l2"><a href="ch6-workshop.html#step-1">STEP 1 วิเคราะห์ปัญหาและผู้เกี่ยวข้อง (15 นาที)</a>
+<ul><li class="l3"><a href="ch6-workshop.html#s1-1">1.1 ระบุปัญหาธุรกิจ 3 ข้อที่ต้องแก้ก่อน</a></li><li class="l3"><a href="ch6-workshop.html#s1-2">1.2 Stakeholders: เติมความต้องการหลักของแต่ละกลุ่ม</a></li><li class="l3"><a href="ch6-workshop.html#s1-3">1.3 ขอบเขต MVP: ระบุ 3 ฟีเจอร์ที่ต้องทำก่อน และ 2 ฟีเจอร์ที่เลื่อนไปได้</a></li></ul></li>
+<li class="l2"><a href="ch6-workshop.html#step-2">STEP 2 วิเคราะห์ Functional Requirements (20 นาที)</a>
+<ul><li class="l3"><a href="ch6-workshop.html#h-01c02a6">ตาราง Functional Requirements ที่ใบงานกำหนดให้: FR-01 ถึง FR-10</a></li><li class="l3"><a href="ch6-workshop.html#h-5545eb9">กิจกรรม ก เลือก FR 4 ข้อที่เป็น Core Transaction</a></li><li class="l3"><a href="ch6-workshop.html#h-3bf1019">กิจกรรม ข ระบุ FR ที่ทำภายหลังแบบ Asynchronous ได้</a></li><li class="l3"><a href="ch6-workshop.html#h-c8e392d">กิจกรรม ค เขียน Given / When / Then ของ FR หนึ่งข้อ</a></li></ul></li>
+<li class="l2"><a href="ch6-workshop.html#step-3">STEP 3 วิเคราะห์ NFR และข้อจำกัด (20 นาที)</a>
+<ul><li class="l3"><a href="ch6-workshop.html#h-fa42491">ตาราง NFR และข้อจำกัดที่ใบงานกำหนดให้: NFR-01 ถึง NFR-06 และ CON-01 ถึง CON-03</a></li><li class="l3"><a href="ch6-workshop.html#h-f799eed">คำถามวิเคราะห์ของ STEP 3 จำนวน 4 ข้อ</a></li></ul></li>
+<li class="l2"><a href="ch6-workshop.html#step-4">STEP 4 ตั้งเกณฑ์ตัดสินใจจากโจทย์ ไม่สร้างคะแนนขึ้นเอง (15 นาที)</a>
+<ul><li class="l3"><a href="ch6-workshop.html#h-4e19f4e">ตารางเกณฑ์ตัดสินใจ: เกณฑ์ ข้อกำหนดที่อ้างอิง เหตุผล และวิธีตรวจสอบ</a></li><li class="l3"><a href="ch6-workshop.html#h-61dd6ce">คำถามของ STEP 4: เกณฑ์ใดสำคัญต่างกันระหว่าง Phase A กับ Phase B</a></li></ul></li>
+<li class="l2"><a href="ch6-workshop.html#step-5">STEP 5 เปรียบเทียบสถาปัตยกรรมเชิงคุณภาพ (25 นาที)</a>
+<ul><li class="l3"><a href="ch6-workshop.html#h-b5ffdd6">คำอธิบายสั้นของ 3 รูปแบบสำหรับใช้พิจารณา</a></li><li class="l3"><a href="ch6-workshop.html#h-b8eb612">ตารางเปรียบเทียบ 8 ประเด็นของ Layered, Microservices และ Event-Driven</a></li><li class="l3"><a href="ch6-workshop.html#h-45a46f7">คำถามปลายเปิดของ STEP 5 จำนวน 3 ข้อ</a></li></ul></li>
+<li class="l2"><a href="ch6-workshop.html#step-6">STEP 6 ตัดสินใจและบันทึก ADR (15 นาที)</a>
+<ul><li class="l3"><a href="ch6-workshop.html#h-76b03ad">แบบฟอร์ม Architecture Decision Record (ADR-001)</a></li></ul></li>
+<li class="l2"><a href="ch6-workshop.html#step-7">STEP 7 ออกแบบ Architecture Diagram (25 นาที)</a>
+<ul><li class="l3"><a href="ch6-workshop.html#h-10d82a2">องค์ประกอบ 6 รายการที่แผนภาพต้องมี</a></li><li class="l3"><a href="ch6-workshop.html#h-3c24032">พื้นที่ออกแบบแผนภาพของ Phase A</a></li></ul></li>
+<li class="l2"><a href="ch6-workshop.html#h-59a6dba">สรุปและทบทวน: ก่อนส่งงาน ตรวจอะไรบ้าง</a>
+<ul><li class="l3"><a href="ch6-workshop.html#h-2ec27b0">ชิ้นงานที่ต้องมีครบในใบงาน STEP 1–7</a></li><li class="l3"><a href="ch6-workshop.html#h-18c10d1">แบบตรวจกติกาของใบงานก่อนส่ง</a></li></ul></li>
+</ul></section>
+<section class="toc-page"><h2 id="h-1cd2349"><a href="ch6-hub.html" data-ch="ch6-hub.html"><span class="tag">6.7</span>กรณีศึกษา CampusService Hub (ออกแบบเฉพาะโครงการ) และสรุปบทที่ 6</a></h2>
+<ul>
+<li class="l2"><a href="ch6-hub.html#h-60e0868">ภาพรวมกรณีศึกษาและเส้นทาง 10 STEP</a>
+<ul><li class="l3"><a href="ch6-hub.html#h-f488572">ขั้นตอนการสร้างสถาปัตยกรรมซอฟต์แวร์ 8 ขั้น</a></li><li class="l3"><a href="ch6-hub.html#h-932761d">แผนที่ 10 STEP ของกรณีศึกษา CampusService Hub</a></li></ul></li>
+<li class="l2"><a href="ch6-hub.html#step-1">STEP 1 เข้าใจปัญหา เป้าหมาย และขอบเขตของโครงการ</a>
+<ul><li class="l3"><a href="ch6-hub.html#h-8879751">ปัญหาปัจจุบันของบริการนักศึกษา</a></li><li class="l3"><a href="ch6-hub.html#h-d64dbe3">เป้าหมายการทำงานในระยะแรก (MVP)</a></li><li class="l3"><a href="ch6-hub.html#h-e035fc1">Stakeholders ของ CampusService Hub และสิ่งที่แต่ละกลุ่มต้องการ</a></li><li class="l3"><a href="ch6-hub.html#h-8e5083a">บริบทสมมติของโครงการและขอบเขตที่ไม่รวม</a></li></ul></li>
+<li class="l2"><a href="ch6-hub.html#step-2">STEP 2 เก็บ Functional Requirements และแยก Core Transaction</a>
+<ul><li class="l3"><a href="ch6-hub.html#h-da60d50">ตาราง Functional Requirements FR-01 ถึง FR-10</a></li><li class="l3"><a href="ch6-hub.html#h-2726d5e">ตัวอย่าง Acceptance Criteria ของการยืนยันคำร้อง</a></li><li class="l3"><a href="ch6-hub.html#h-178c7e7">การจำแนกงาน: Core Transaction กับ Background</a></li></ul></li>
+<li class="l2"><a href="ch6-hub.html#step-3">STEP 3 กำหนด Non-Functional Requirements และ Quality Attribute Scenario</a>
+<ul><li class="l3"><a href="ch6-hub.html#h-6b71547">ตาราง Non-Functional Requirements NFR-01 ถึง NFR-08</a></li><li class="l3"><a href="ch6-hub.html#h-c22f09e">Quality Attribute Scenario: ส่งคำร้องจำนวนมากขณะระบบอีเมลขัดข้อง</a></li></ul></li>
+<li class="l2"><a href="ch6-hub.html#step-4">STEP 4 วิเคราะห์ข้อจำกัดก่อนคิดแบบสถาปัตยกรรม</a>
+<ul><li class="l3"><a href="ch6-hub.html#h-94926a2">ข้อจำกัด 4 ด้านและความเสี่ยงที่คาดการณ์</a></li><li class="l3"><a href="ch6-hub.html#h-a373c06">คำถามสำหรับสถาปนิกซอฟต์แวร์</a></li></ul></li>
+<li class="l2"><a href="ch6-hub.html#step-5">STEP 5 เปรียบเทียบทางเลือก Layered, Microservices และ Event-Driven</a>
+<ul><li class="l3"><a href="ch6-hub.html#h-4a14f3a">วิเคราะห์ทีละรูปแบบ: ข้อดี ข้อจำกัด และความเกี่ยวข้องกับโครงการ</a></li><li class="l3"><a href="ch6-hub.html#h-05dd19a">ตารางสรุปจุดเด่น ข้อจำกัด และการนำมาใช้ในโครงการ</a></li><li class="l3"><a href="ch6-hub.html#step-5-2">STEP 5.2 เปรียบเทียบสถาปัตยกรรมที่ออกแบบขึ้นเองกับทางเลือกมาตรฐาน</a></li></ul></li>
+<li class="l2"><a href="ch6-hub.html#step-6">STEP 6 สังเคราะห์รูปแบบสำหรับโครงการ: Campus Modular–Async Architecture (CMAA)</a>
+<ul><li class="l3"><a href="ch6-hub.html#h-c3f0471">ขอบเขตโมดูลใน Core Application</a></li><li class="l3"><a href="ch6-hub.html#h-42d43e3">ส่วนประมวลผลเบื้องหลังของ CMAA</a></li><li class="l3"><a href="ch6-hub.html#h-88f9b4e">หลักสถาปัตยกรรม 5 ข้อของ CMAA</a></li><li class="l3"><a href="ch6-hub.html#h-506b6cc">ภาพสถาปัตยกรรมที่ออกแบบสำหรับ CampusService Hub</a></li></ul></li>
+<li class="l2"><a href="ch6-hub.html#step-7">STEP 7 รายละเอียดองค์ประกอบและทิศทางการสื่อสาร</a>
+<ul><li class="l3"><a href="ch6-hub.html#h-defdf9d">องค์ประกอบและทิศทางการเชื่อมต่อ 6 เส้น</a></li><li class="l3"><a href="ch6-hub.html#h-0441bbc">เส้นทาง Synchronous ที่ต้องตอบผู้ใช้ทันที</a></li><li class="l3"><a href="ch6-hub.html#h-70f9d2b">เส้นทาง Asynchronous ที่ขับด้วยเหตุการณ์</a></li><li class="l3"><a href="ch6-hub.html#h-9e511e1">ข้อจำกัดของแบบที่ต้องรักษาไว้</a></li></ul></li>
+<li class="l2"><a href="ch6-hub.html#step-8">STEP 8 เดินระบบตาม Use Case แบบ Step by Step</a>
+<ul><li class="l3"><a href="ch6-hub.html#h-c1d7960">สถานการณ์: นักศึกษายื่นคำร้องขอหนังสือรับรอง 8 ขั้น</a></li><li class="l3"><a href="ch6-hub.html#h-285b854">กรณีผิดพลาดและวิธีรับมือ</a></li></ul></li>
+<li class="l2"><a href="ch6-hub.html#step-9">STEP 9 ADR และแผนพิสูจน์สถาปัตยกรรม</a>
+<ul><li class="l3"><a href="ch6-hub.html#h-e6ab72b">Architecture Decision Record: ADR-001</a></li><li class="l3"><a href="ch6-hub.html#h-5927862">แผนการทดสอบ 7 ประเภทเพื่อพิสูจน์สถาปัตยกรรม</a></li></ul></li>
+<li class="l2"><a href="ch6-hub.html#step-10">STEP 10 แผนพัฒนาระบบและบทเรียนสำคัญ</a>
+<ul><li class="l3"><a href="ch6-hub.html#h-67635c4">แผนพัฒนาระบบ 4 ระยะ</a></li><li class="l3"><a href="ch6-hub.html#h-6deb794">คำถามทบทวนท้ายกรณีศึกษา CampusService Hub</a></li><li class="l3"><a href="ch6-hub.html#h-9c5237f">บทเรียนสำคัญของกรณีศึกษา CampusService Hub</a></li></ul></li>
+<li class="l2"><a href="ch6-hub.html#s6-8">6.8 สรุปบทที่ 6 และทบทวน</a>
+<ul><li class="l3"><a href="ch6-hub.html#h-a8b2142">ภาพรวมบทที่ 6: หลักการ กระบวนการ และกรณีศึกษา 4 ระบบ</a></li><li class="l3"><a href="ch6-hub.html#h-c0b845f">สี่กรณีศึกษา สี่คำตอบ: สิ่งที่ชี้ขาดการตัดสินใจของแต่ละระบบ</a></li><li class="l3"><a href="ch6-hub.html#h-076303a">ข้อสรุปของบทที่ 6 และหลักคิด 6 ข้อ</a></li><li class="l3"><a href="ch6-hub.html#h-6a24220">แบบตรวจสอบสำหรับผู้เรียน: คำถามตัดสินใจ 8 ข้อ</a></li><li class="l3"><a href="ch6-hub.html#h-cc53d80">คำถามทบทวนบทที่ 6</a></li></ul></li>
+</ul></section>
+<section class="toc-page"><h2 id="h-3cfeddd"><a href="ch7.html" data-ch="ch7.html"><span class="tag">บทที่ 7</span>การประเมินสถาปัตยกรรม</a></h2>
+<ul>
+<li class="l2"><a href="ch7.html#s7-1">7.1 ความหมายและประโยชน์ของการประเมิน</a>
+<ul><li class="l3"><a href="ch7.html#h-486cba0">ตัวอย่างที่ชวนคิด: ทีมสองคนกับ Microservices</a></li><li class="l3"><a href="ch7.html#h-ed382c3">คำถามที่ควรตอบให้ได้จากการประเมิน</a></li><li class="l3"><a href="ch7.html#h-69a5d6a">ตารางที่ 7.1 ประโยชน์ของการประเมิน</a></li></ul></li>
+<li class="l2"><a href="ch7.html#s7-2">7.2 ข้อมูลที่ต้องเตรียมก่อนประเมิน</a>
+<ul><li class="l3"><a href="ch7.html#s7-2-1">7.2.1 ความต้องการหลักของระบบ</a></li><li class="l3"><a href="ch7.html#s7-2-2">7.2.2 ความต้องการด้านคุณภาพ</a></li><li class="l3"><a href="ch7.html#s7-2-3">7.2.3 ข้อจำกัดของโครงการ</a></li></ul></li>
+<li class="l2"><a href="ch7.html#s7-3">7.3 เกณฑ์พื้นฐานในการประเมินสถาปัตยกรรม</a>
+<ul><li class="l3"><a href="ch7.html#h-2962a7b">ตารางที่ 7.2 เกณฑ์ประเมินและคำถามสำหรับผู้เริ่มต้น</a></li></ul></li>
+<li class="l2"><a href="ch7.html#s7-4">7.4 การประเมินด้วยสถานการณ์จำลอง</a>
+<ul><li class="l3"><a href="ch7.html#h-66d7b8c">สถานการณ์ที่ 1 ผู้ใช้ค้นหาพร้อมกัน</a></li><li class="l3"><a href="ch7.html#h-7857505">สถานการณ์ที่ 2 บริการส่งอีเมลขัดข้อง</a></li><li class="l3"><a href="ch7.html#h-0bb991d">สถานการณ์ที่ 3 เปลี่ยนระยะเวลายืม</a></li><li class="l3"><a href="ch7.html#h-5382873">ภาพรวมสามสถานการณ์และข้อควรจำเรื่องตัวเลข</a></li></ul></li>
+<li class="l2"><a href="ch7.html#s7-5">7.5 ขั้นตอนการประเมินแบบง่าย</a>
+<ul><li class="l3"><a href="ch7.html#h-216f4ef">ขั้นที่ 1 สรุปบริบท</a></li><li class="l3"><a href="ch7.html#h-355c58c">ขั้นที่ 2 เลือกเกณฑ์สำคัญ</a></li><li class="l3"><a href="ch7.html#h-900c88a">ขั้นที่ 3 สร้างสถานการณ์</a></li><li class="l3"><a href="ch7.html#h-4d319b1">ขั้นที่ 4 ไล่การทำงาน</a></li><li class="l3"><a href="ch7.html#h-6e603b9">ขั้นที่ 5 สรุปผลและหลักฐาน</a></li><li class="l3"><a href="ch7.html#h-2f5d8d1">ขั้นที่ 6 เสนอและจัดลำดับการปรับปรุง</a></li><li class="l3"><a href="ch7.html#h-c36fe1d">ตารางที่ 7.3 ระดับผลการประเมิน</a></li></ul></li>
+<li class="l2"><a href="ch7.html#s7-6">7.6 การวิเคราะห์ข้อแลกเปลี่ยน</a>
+<ul><li class="l3"><a href="ch7.html#h-f8d43e9">ตารางข้อแลกเปลี่ยนของการตัดสินใจ 5 แบบ</a></li><li class="l3"><a href="ch7.html#h-7f1ee55">ตัวอย่างเหตุผล: เลือกส่งอีเมลเบื้องหลัง</a></li></ul></li>
+<li class="l2"><a href="ch7.html#s7-7">7.7 กรณีศึกษาระบบยืมอุปกรณ์มหาวิทยาลัย</a>
+<ul><li class="l3"><a href="ch7.html#s7-7-1">7.7.1 บริบทและข้อจำกัด</a></li><li class="l3"><a href="ch7.html#s7-7-2">7.7.2 สถาปัตยกรรมเริ่มต้น</a></li><li class="l3"><a href="ch7.html#s7-7-3">7.7.3 ประเมินการเปลี่ยนกฎระยะเวลายืม</a></li><li class="l3"><a href="ch7.html#s7-7-4">7.7.4 ประเมินเมื่อบริการอีเมลขัดข้อง</a></li><li class="l3"><a href="ch7.html#s7-7-5">7.7.5 ประเมินผู้ใช้ค้นหาพร้อมกัน 200 คน</a></li><li class="l3"><a href="ch7.html#s7-7-6">7.7.6 ประเมินสิทธิ์อนุมัติคำขอ</a></li><li class="l3"><a href="ch7.html#h-a13d142">สรุปผลกรณีศึกษาระบบยืมอุปกรณ์ (ตารางที่ 7.4)</a></li></ul></li>
+<li class="l2"><a href="ch7.html#s7-8">7.8 การเปรียบเทียบทางเลือกทางสถาปัตยกรรม</a>
+<ul><li class="l3"><a href="ch7.html#h-b423255">ข้อผิดพลาดที่ควรหลีกเลี่ยงเมื่อประเมินและเปรียบเทียบ</a></li></ul></li>
+<li class="l2"><a href="ch7.html#s7-9">7.9 Workshop ระบบจองห้องประชุม</a>
+<ul><li class="l3"><a href="ch7.html#h-13b1b71">สถานการณ์เริ่มต้นของระบบจองห้องประชุม</a></li><li class="l3"><a href="ch7.html#h-dd7dbd2">ความต้องการสำคัญของระบบจองห้องประชุม</a></li><li class="l3"><a href="ch7.html#h-3a99dba">งานที่ต้องส่งใน Workshop</a></li><li class="l3"><a href="ch7.html#h-0a30610">คำถามช่วยวิเคราะห์ระบบจองห้องประชุม</a></li></ul></li>
+<li class="l2"><a href="ch7.html#s7-10">7.10 แนวคำตอบ Workshop และประเด็นอภิปราย</a>
+<ul><li class="l3"><a href="ch7.html#h-ee217c9">ภาพสรุป Workshop และการนำไปใช้กับโครงงาน</a></li></ul></li>
+<li class="l2"><a href="ch7.html#s7-11">7.11 แบบบันทึกผลการประเมินสำหรับโครงงาน</a>
+<ul><li class="l3"><a href="ch7.html#h-0ba73ac">แบบบันทึก 6 ส่วน (คัดลอกไปใช้ได้)</a></li><li class="l3"><a href="ch7.html#h-1296d01">วิธีกรอกแบบบันทึกทีละส่วน</a></li></ul></li>
+<li class="l2"><a href="ch7.html#s7-12">7.12 แผนการเรียนรู้และการประเมินผล</a>
+<ul><li class="l3"><a href="ch7.html#h-b90195f">ตารางที่ 7.5 แผนกิจกรรม 3 ชั่วโมง</a></li><li class="l3"><a href="ch7.html#h-26b35ec">ตารางที่ 7.6 เกณฑ์ประเมินชิ้นงาน 20 คะแนน</a></li><li class="l3"><a href="ch7.html#h-82c56ae">แนวให้คะแนนแต่ละรายการ (0–4 คะแนน)</a></li></ul></li>
+<li class="l2"><a href="ch7.html#s7-13">7.13 คำถามทบทวน</a>
+<ul><li class="l3"><a href="ch7.html#h-29f6b9b">งานเชื่อมต่อสู่โครงงาน</a></li></ul></li>
+<li class="l2"><a href="ch7.html#s7-14">7.14 สาระสำคัญของบท</a>
+</li>
+</ul></section>
+<section class="toc-page"><h2 id="h-567fe58"><a href="ch8.html" data-ch="ch8.html"><span class="tag">บทที่ 8</span>การจัดทำเอกสารสถาปัตยกรรม · 8.1–8.4 เอกสาร มุมมอง และแผนภาพ</a></h2>
+<ul>
+<li class="l2"><a href="ch8.html#s8-1">8.1 ความสำคัญของ Architecture Documentation</a>
+<ul><li class="l3"><a href="ch8.html#s8-1-1">8.1.1 เอกสารสถาปัตยกรรมคืออะไร</a></li><li class="l3"><a href="ch8.html#s8-1-2">8.1.2 เอกสารช่วยสร้างความเข้าใจร่วมกัน</a></li><li class="l3"><a href="ch8.html#s8-1-3">8.1.3 เอกสารช่วยส่งต่องานและวิเคราะห์ผลกระทบ</a></li><li class="l3"><a href="ch8.html#s8-1-4">8.1.4 เอกสารช่วยตรวจสอบคุณภาพและเหตุผล</a></li><li class="l3"><a href="ch8.html#s8-1-5">8.1.5 ความสัมพันธ์กับเอกสารประเภทอื่น</a></li><li class="l3"><a href="ch8.html#s8-1-6">8.1.6 ชุดเอกสารเริ่มต้นและการดูแลให้ทันสมัย</a></li></ul></li>
+<li class="l2"><a href="ch8.html#s8-2">8.2 ระบบตัวอย่างสำหรับเรียนรู้ทั้งบท</a>
+<ul><li class="l3"><a href="ch8.html#s8-2-1">8.2.1 สถานการณ์ระบบจองห้องประชุมมหาวิทยาลัย</a></li><li class="l3"><a href="ch8.html#s8-2-2">8.2.2 ส่วนประกอบและเทคโนโลยีที่ใช้</a></li></ul></li>
+<li class="l2"><a href="ch8.html#s8-3">8.3 Architectural Views</a>
+<ul><li class="l3"><a href="ch8.html#s8-3-1">8.3.1 ทำไมระบบเดียวจึงต้องมีหลายมุมมอง</a></li><li class="l3"><a href="ch8.html#s8-3-2">8.3.2 Logical View มองหน้าที่และความสัมพันธ์</a></li><li class="l3"><a href="ch8.html#s8-3-3">8.3.3 เลือกระดับรายละเอียดใน Logical View</a></li><li class="l3"><a href="ch8.html#s8-3-4">8.3.4 Deployment View มองตำแหน่งที่ซอฟต์แวร์ทำงาน</a></li><li class="l3"><a href="ch8.html#s8-3-5">8.3.5 Deployment View ช่วยมองข้อจำกัด</a></li><li class="l3"><a href="ch8.html#s8-3-6">8.3.6 Process View มองการทำงานจริง</a></li><li class="l3"><a href="ch8.html#s8-3-7">8.3.7 เหตุใดต้องอธิบายการจองพร้อมกัน</a></li><li class="l3"><a href="ch8.html#s8-3-8">8.3.8 เส้นทางผิดปกติและความสอดคล้องของมุมมอง</a></li></ul></li>
+<li class="l2"><a href="ch8.html#s8-4">8.4 Diagram พื้นฐานสำหรับสื่อสารสถาปัตยกรรม</a>
+<ul><li class="l3"><a href="ch8.html#s8-4-1">8.4.1 เลือกชนิดภาพก่อนเลือกเครื่องมือ</a></li><li class="l3"><a href="ch8.html#s8-4-2">8.4.2 Component Diagram คืออะไร</a></li><li class="l3"><a href="ch8.html#s8-4-3">8.4.3 Interface และสัญญาการใช้ส่วนประกอบ</a></li><li class="l3"><a href="ch8.html#s8-4-4">8.4.4 วิธีวาด Component Diagram ทีละขั้น</a></li><li class="l3"><a href="ch8.html#s8-4-5">8.4.5 Deployment Diagram คืออะไร</a></li><li class="l3"><a href="ch8.html#s8-4-6">8.4.6 วิธีวาด Deployment Diagram ทีละขั้น</a></li><li class="l3"><a href="ch8.html#s8-4-7">8.4.7 เปรียบเทียบแผนภาพทั้งสอง</a></li><li class="l3"><a href="ch8.html#s8-4-8">8.4.8 ภาพลำดับการทำงานประกอบ Process View</a></li><li class="l3"><a href="ch8.html#s8-4-9">8.4.9 หลักทำให้ภาพอ่านง่ายและข้อผิดพลาดที่ควรแก้</a></li></ul></li>
+<li class="l2"><a href="ch8.html#h-3aefb5f">สรุปและทบทวน 8.1–8.4</a>
+<ul><li class="l3"><a href="ch8.html#h-a0b8e99">คำถามทบทวนตนเองท้ายหน้า 8.1–8.4</a></li></ul></li>
+</ul></section>
+<section class="toc-page"><h2 id="h-61d89e2"><a href="ch8-present.html" data-ch="ch8-present.html"><span class="tag">8.5–8.10</span>การนำเสนอ เอกสารฉบับย่อ Workshop และสรุปบทที่ 8</a></h2>
+<ul>
+<li class="l2"><a href="ch8-present.html#s8-5">8.5 การนำเสนอ Architecture ให้ Stakeholder เข้าใจ</a>
+<ul><li class="l3"><a href="ch8-present.html#s8-5-1">8.5.1 Stakeholder คือใครและสนใจอะไร</a></li><li class="l3"><a href="ch8-present.html#s8-5-2">8.5.2 เริ่มจากปัญหาแล้วเล่าสถานการณ์</a></li><li class="l3"><a href="ch8-present.html#s8-5-3">8.5.3 แปลภาษาทางเทคนิคเป็นผลต่อผู้ฟัง</a></li><li class="l3"><a href="ch8-present.html#s8-5-4">8.5.4 อธิบายทางเลือกและข้อแลกเปลี่ยน</a></li><li class="l3"><a href="ch8-present.html#s8-5-5">8.5.5 ตัวอย่างบทพูดประมาณห้านาที</a></li><li class="l3"><a href="ch8-present.html#s8-5-6">8.5.6 รับคำถามและบันทึกข้อตกลง</a></li></ul></li>
+<li class="l2"><a href="ch8-present.html#s8-6">8.6 ตัวอย่างเอกสารสถาปัตยกรรมฉบับย่อ</a>
+<ul><li class="l3"><a href="ch8-present.html#s8-6-1">8.6.1 ข้อมูลกำกับและขอบเขต</a></li><li class="l3"><a href="ch8-present.html#s8-6-2">8.6.2 บันทึกการตัดสินใจสถาปัตยกรรม</a></li><li class="l3"><a href="ch8-present.html#s8-6-3">8.6.3 เชื่อมความต้องการกับวิธีตรวจสอบ</a></li></ul></li>
+<li class="l2"><a href="ch8-present.html#s8-7">8.7 Workshop วาด Architecture Diagram จากโจทย์ระบบ</a>
+<ul><li class="l3"><a href="ch8-present.html#s8-7-1">8.7.1 เป้าหมายและโจทย์ระบบยืมคืนอุปกรณ์</a></li><li class="l3"><a href="ch8-present.html#s8-7-2">8.7.2 ผลงานที่ต้องส่ง</a></li><li class="l3"><a href="ch8-present.html#s8-7-3">8.7.3 ขั้นตอนกิจกรรม 90 นาที</a></li><li class="l3"><a href="ch8-present.html#s8-7-4">8.7.4 ใบงานสำหรับนักศึกษา</a></li><li class="l3"><a href="ch8-present.html#s8-7-5">8.7.5 เกณฑ์ประเมิน 20 คะแนน</a></li></ul></li>
+<li class="l2"><a href="ch8-present.html#s8-8">8.8 แนวคำตอบ Workshop สำหรับผู้สอน</a>
+<ul><li class="l3"><a href="ch8-present.html#s8-8-1">8.8.1 โครงสร้างที่เป็นไปได้</a></li><li class="l3"><a href="ch8-present.html#s8-8-2">8.8.2 Process และการเปลี่ยนสถานะ</a></li><li class="l3"><a href="ch8-present.html#s8-8-3">8.8.3 กรณีล้มเหลวและประเด็นอภิปราย</a></li></ul></li>
+<li class="l2"><a href="ch8-present.html#s8-9">8.9 คำถามทบทวนและแนวอภิปราย</a>
+</li>
+<li class="l2"><a href="ch8-present.html#s8-10">8.10 สรุปบทเรียน</a>
+</li>
+<li class="l2"><a href="ch8-present.html#h-dcc2219">คำศัพท์สำคัญของบทที่ 8</a>
+</li>
+<li class="l2"><a href="ch8-present.html#h-47c19fd">เอกสารอ้างอิงและแหล่งศึกษาเพิ่มเติมของบทที่ 8</a>
+</li>
+</ul></section>
+<section class="toc-page"><h2 id="h-5c82418"><a href="ch8-case.html" data-ch="ch8-case.html"><span class="tag">กรณีศึกษา 8ก</span>CampusAsset ฉบับเบื้องต้น: เขียนเอกสารสถาปัตยกรรมทีละขั้น</a></h2>
+<ul>
+<li class="l2"><a href="ch8-case.html#h-365f5e4">เริ่มจากเรื่องใกล้ตัว: หน่วยบริการอุปกรณ์ที่ยังใช้สมุดจด</a>
+</li>
+<li class="l2"><a href="ch8-case.html#h-81167c2">เอกสารสถาปัตยกรรมคืออะไรในกรณีศึกษานี้</a>
+</li>
+<li class="l2"><a href="ch8-case.html#h-e4f28a9">วิธีเรียนจากเล่มนี้: เส้นทาง 10 ขั้นและขอบเขตของกรณีสมมติ</a>
+</li>
+<li class="l2"><a href="ch8-case.html#h-3d8f55a">ขั้นที่ 1 เขียนให้ได้ว่าระบบแก้ปัญหาอะไร</a>
+<ul><li class="l3"><a href="ch8-case.html#h-0d7d8dd">ขั้นที่ 1: เริ่มจากปัญหาก่อนคิดถึงเทคโนโลยี</a></li><li class="l3"><a href="ch8-case.html#h-b3591fe">ขั้นที่ 1: ทำอย่างไร</a></li><li class="l3"><a href="ch8-case.html#h-195c9fb">ขั้นที่ 1: ตัวอย่างที่เขียนลงเอกสารได้</a></li><li class="l3"><a href="ch8-case.html#h-dbf7d2a">ขั้นที่ 1: ข้อมูลพื้นฐานของกรณีศึกษา</a></li><li class="l3"><a href="ch8-case.html#h-6ecfda4">ขั้นที่ 1: ตรวจว่าทำขั้นนี้เสร็จหรือยัง</a></li></ul></li>
+<li class="l2"><a href="ch8-case.html#h-7b06a77">ขั้นที่ 2 รู้จักผู้ใช้และสิ่งที่แต่ละคนต้องการ</a>
+<ul><li class="l3"><a href="ch8-case.html#h-101bd44">ขั้นที่ 2: ใครจะใช้หรือได้รับผลจากระบบ</a></li><li class="l3"><a href="ch8-case.html#h-29c7d18">ขั้นที่ 2: ทำอย่างไร</a></li><li class="l3"><a href="ch8-case.html#h-9d00aa3">ขั้นที่ 2: ตัวอย่างที่เขียนลงเอกสารได้</a></li><li class="l3"><a href="ch8-case.html#h-36193fe">ขั้นที่ 2: ตรวจว่าทำขั้นนี้เสร็จหรือยัง</a></li></ul></li>
+<li class="l2"><a href="ch8-case.html#h-6e85b50">ขั้นที่ 3 กำหนดขอบเขตและกติกาการยืมคืน</a>
+<ul><li class="l3"><a href="ch8-case.html#h-834831f">ขั้นที่ 3: ขอบเขตช่วยให้ทุกคนเข้าใจงานตรงกัน</a></li><li class="l3"><a href="ch8-case.html#h-d40abf2">ขั้นที่ 3: ตัวอย่างที่เขียนลงเอกสารได้</a></li><li class="l3"><a href="ch8-case.html#h-33479b6">ขั้นที่ 3: ตกลงกติกาก่อนออกแบบ</a></li><li class="l3"><a href="ch8-case.html#h-f1c82e9">ขั้นที่ 3: เรื่องราวที่ใช้ตรวจความเข้าใจ</a></li></ul></li>
+<li class="l2"><a href="ch8-case.html#h-71eeb73">ขั้นที่ 4 บอกให้ชัดว่าระบบต้องดีแค่ไหน</a>
+<ul><li class="l3"><a href="ch8-case.html#h-3b4ddb3">ขั้นที่ 4: เปลี่ยนคำกว้างให้เป็นสิ่งที่ตรวจได้</a></li><li class="l3"><a href="ch8-case.html#h-60cbb92">ขั้นที่ 4: ทำอย่างไร</a></li><li class="l3"><a href="ch8-case.html#h-92b435e">ขั้นที่ 4: ต้องบอกข้อจำกัดด้วย</a></li><li class="l3"><a href="ch8-case.html#h-3b73e0b">ขั้นที่ 4: ตรวจว่าทำขั้นนี้เสร็จหรือยัง</a></li></ul></li>
+<li class="l2"><a href="ch8-case.html#h-8356e53">ขั้นที่ 5 วาดภาพว่าส่วนใดทำหน้าที่อะไร</a>
+<ul><li class="l3"><a href="ch8-case.html#h-8db8600">ขั้นที่ 5: มองระบบตามหน้าที่ด้วย Logical View</a></li><li class="l3"><a href="ch8-case.html#h-ac9daba">ขั้นที่ 5: อ่านภาพทีละส่วน</a></li><li class="l3"><a href="ch8-case.html#h-e577ad3">ขั้นที่ 5: ตัวอย่างที่เขียนลงเอกสารได้</a></li><li class="l3"><a href="ch8-case.html#h-1899970">ขั้นที่ 5: ตรวจว่าทำขั้นนี้เสร็จหรือยัง</a></li></ul></li>
+<li class="l2"><a href="ch8-case.html#h-a0ca308">ขั้นที่ 6 วาดภาพว่าโปรแกรมติดตั้งที่ไหน</a>
+<ul><li class="l3"><a href="ch8-case.html#h-cfb7935">ขั้นที่ 6: เปลี่ยนจากหน้าที่ของโปรแกรมมาดูเครื่องที่ใช้งาน</a></li><li class="l3"><a href="ch8-case.html#h-5fde196">ขั้นที่ 6: ตัวอย่างที่เขียนลงเอกสารได้</a></li><li class="l3"><a href="ch8-case.html#h-cc2859a">ขั้นที่ 6: อธิบายสิ่งที่แบบนี้ยังทำไม่ได้</a></li><li class="l3"><a href="ch8-case.html#h-1700166">ขั้นที่ 6: ตรวจว่าทำขั้นนี้เสร็จหรือยัง</a></li></ul></li>
+<li class="l2"><a href="ch8-case.html#h-e645848">ขั้นที่ 7 เล่าว่าเกิดอะไรขึ้นเมื่อมีการยืม</a>
+<ul><li class="l3"><a href="ch8-case.html#h-eb9e0bc">ขั้นที่ 7: มองระบบตามลำดับเหตุการณ์ด้วย Process View</a></li><li class="l3"><a href="ch8-case.html#h-b89c767">ขั้นที่ 7: ถ้าเจ้าหน้าที่สองคนกดพร้อมกัน</a></li><li class="l3"><a href="ch8-case.html#h-fe53d82">ขั้นที่ 7: ถ้าไม่เห็นผลสำเร็จ</a></li><li class="l3"><a href="ch8-case.html#h-e53c693">ขั้นที่ 7: การคืนใช้กติกาเดียวกัน</a></li></ul></li>
+<li class="l2"><a href="ch8-case.html#h-17e34a1">ขั้นที่ 8 บันทึกเหตุผลและข้อจำกัดของแบบที่เลือก</a>
+<ul><li class="l3"><a href="ch8-case.html#h-5ede1f5">ขั้นที่ 8: ทำไมต้องบันทึกเหตุผล</a></li><li class="l3"><a href="ch8-case.html#h-201da83">ขั้นที่ 8: ตัวอย่างบันทึกการตัดสินใจ</a></li><li class="l3"><a href="ch8-case.html#h-fe8e294">ขั้นที่ 8: เขียนความเสี่ยงคู่กับแนวทางรับมือ</a></li><li class="l3"><a href="ch8-case.html#h-d726d8b">ขั้นที่ 8: เรื่องใดที่ยังต้องถามก่อนใช้งานจริง</a></li><li class="l3"><a href="ch8-case.html#h-e60a2af">ขั้นที่ 8: ตรวจว่าทำขั้นนี้เสร็จหรือยัง</a></li></ul></li>
+<li class="l2"><a href="ch8-case.html#h-881a655">ขั้นที่ 9 รวมผลงานเป็นเอกสารฉบับเดียว</a>
+<ul><li class="l3"><a href="ch8-case.html#h-af70816">ขั้นที่ 9: เรียงให้ผู้อ่านตามเรื่องทัน</a></li><li class="l3"><a href="ch8-case.html#h-0c56f97">ขั้นที่ 9: ใช้ชื่อให้ตรงกันทั้งเล่ม</a></li></ul></li>
+<li class="l2"><a href="ch8-case.html#h-26812a7">ขั้นที่ 10 ให้คนอื่นลองอ่านและแก้เอกสาร</a>
+<ul><li class="l3"><a href="ch8-case.html#h-f94e542">ขั้นที่ 10: ลองนำเสนอให้เหมาะกับคนฟัง</a></li><li class="l3"><a href="ch8-case.html#h-3b973e6">ขั้นที่ 10: ตัวอย่างการทบทวนที่ทำให้เอกสารดีขึ้น</a></li><li class="l3"><a href="ch8-case.html#h-3e1ac78">ขั้นที่ 10: คำถามตรวจครั้งสุดท้าย</a></li></ul></li>
+<li class="l2"><a href="ch8-case.html#h-14055d4">ตัวอย่างเอกสารสถาปัตยกรรม: ระบบยืมคืนอุปกรณ์ของคณะ</a>
+<ul><li class="l3"><a href="ch8-case.html#h-5b5fd60">ข้อมูลเอกสาร: รุ่น วันที่ ผู้จัดทำ และสถานะ</a></li><li class="l3"><a href="ch8-case.html#h-9523a51">แผนที่การอ่าน: แต่ละส่วนของเอกสารมาจากขั้นใด</a></li></ul></li>
+<li class="l2"><a href="ch8-case.html#h-ea438f7">ตัวอย่างเอกสาร: ภาพรวม ผู้เกี่ยวข้อง และขอบเขต</a>
+<ul><li class="l3"><a href="ch8-case.html#h-8ab6f2e">ภาพรวมและวัตถุประสงค์</a></li><li class="l3"><a href="ch8-case.html#h-4fce538">ผู้เกี่ยวข้องและสิ่งที่ต้องตอบให้ได้</a></li><li class="l3"><a href="ch8-case.html#h-9c52cd3">ขอบเขตของรุ่นแรก</a></li></ul></li>
+<li class="l2"><a href="ch8-case.html#h-6dbcca2">ตัวอย่างเอกสาร: กติกา ข้อมูล และเป้าหมายคุณภาพ</a>
+<ul><li class="l3"><a href="ch8-case.html#h-03a10d5">กติกาการทำงาน</a></li><li class="l3"><a href="ch8-case.html#h-26733d8">ข้อมูลหลักที่ระบบต้องเก็บ</a></li><li class="l3"><a href="ch8-case.html#h-2aa036d">เป้าหมายคุณภาพที่ต้องทดสอบ</a></li></ul></li>
+<li class="l2"><a href="ch8-case.html#h-2a78cf4">ตัวอย่างเอกสาร: โครงสร้างระบบและการติดตั้ง</a>
+<ul><li class="l3"><a href="ch8-case.html#h-2cd3554">มุมมองตามหน้าที่</a></li><li class="l3"><a href="ch8-case.html#h-ec1864f">มุมมองการติดตั้ง</a></li></ul></li>
+<li class="l2"><a href="ch8-case.html#h-6b2bf48">ตัวอย่างเอกสาร: การทำงาน เหตุผล และความเสี่ยง</a>
+<ul><li class="l3"><a href="ch8-case.html#h-f0905df">ลำดับการยืมที่เคาน์เตอร์</a></li><li class="l3"><a href="ch8-case.html#h-bc0b82b">ลำดับการคืน</a></li><li class="l3"><a href="ch8-case.html#h-bc8e76f">เหตุผลของแบบที่เลือก</a></li><li class="l3"><a href="ch8-case.html#h-eddcadd">ความเสี่ยงและข้อจำกัด</a></li></ul></li>
+<li class="l2"><a href="ch8-case.html#h-26e1d98">ตัวอย่างเอกสาร: การทดสอบ การดูแล และการปรับปรุงเอกสาร</a>
+<ul><li class="l3"><a href="ch8-case.html#h-8ba90ba">ตัวอย่างแผนทดสอบก่อนเปิดใช้งาน</a></li><li class="l3"><a href="ch8-case.html#h-740bcf4">การดูแลและกรณีเครื่องเสีย</a></li><li class="l3"><a href="ch8-case.html#h-64f1550">การทบทวนและปรับเอกสาร</a></li></ul></li>
+<li class="l2"><a href="ch8-case.html#h-e45f4a0">ตัวอย่างเอกสาร: คำศัพท์ที่จำเป็นและแนวทางศึกษาต่อ</a>
+<ul><li class="l3"><a href="ch8-case.html#h-96cc1e8">คำศัพท์ที่ใช้ในเล่ม</a></li><li class="l3"><a href="ch8-case.html#h-921ee70">เชื่อมกับแนวทางสากลอย่างพอดีกับผู้เริ่มต้น</a></li><li class="l3"><a href="ch8-case.html#h-69f903a">แหล่งศึกษาต่อ</a></li></ul></li>
+<li class="l2"><a href="ch8-case.html#h-00d652b">สรุปและทบทวนกรณีศึกษา 8ก</a>
+</li>
+</ul></section>
+<section class="toc-page"><h2 id="h-97c498c"><a href="ch8-full-1.html" data-ch="ch8-full-1.html"><span class="tag">กรณีศึกษา 8ข (1/3)</span>CampusAsset ฉบับเต็ม: กระบวนการ 12 ขั้น และเอกสารส่วน ข0–ข4</a></h2>
+<ul>
+<li class="l2"><a href="ch8-full-1.html#h-6b41b5e">กรณีศึกษาฉบับเต็มต่างจากฉบับเบื้องต้นอย่างไร</a>
+<ul><li class="l3"><a href="ch8-full-1.html#h-41a04ea">แผนที่ 3 หน้าของกรณีศึกษา 8ข</a></li></ul></li>
+<li class="l2"><a href="ch8-full-1.html#h-e88956d">กรณีศึกษานี้คืออะไร และมีสถานะอย่างไร</a>
+</li>
+<li class="l2"><a href="ch8-full-1.html#h-b56b692">แนวทางมาตรฐานและขอบเขตของตัวอย่าง</a>
+</li>
+<li class="l2"><a href="ch8-full-1.html#h-08eb061">แผนที่การอ่านเอกสารทั้งเล่ม</a>
+<ul><li class="l3"><a href="ch8-full-1.html#h-ca9a3fd">รหัสอ้างอิงที่จะพบในหน้านี้</a></li></ul></li>
+<li class="l2"><a href="ch8-full-1.html#h-93b3dbc">ส่วน ก กระบวนการสร้างเอกสารทีละขั้น</a>
+<ul><li class="l3"><a href="ch8-full-1.html#h-49f1bfc">ขั้นที่ 1 เปลี่ยนคำขอเริ่มต้นให้เป็นปัญหาที่ตรวจสอบได้</a></li><li class="l3"><a href="ch8-full-1.html#h-7edac7f">ขั้นที่ 2 ระบุผู้เกี่ยวข้องและสิ่งที่แต่ละฝ่ายกังวล</a></li><li class="l3"><a href="ch8-full-1.html#h-31318f3">ขั้นที่ 3 ตกลงขอบเขตและกฎธุรกิจที่มีผลต่อโครงสร้าง</a></li><li class="l3"><a href="ch8-full-1.html#h-f8b94e9">ขั้นที่ 4 เปลี่ยนคำคุณภาพกว้างให้เป็นสถานการณ์วัดได้</a></li><li class="l3"><a href="ch8-full-1.html#h-f656daa">ขั้นที่ 5 เลือกมุมมองและกำหนดกติกาการอ่าน</a></li><li class="l3"><a href="ch8-full-1.html#h-ae09398">ขั้นที่ 6 เปรียบเทียบทางเลือกก่อนสรุปสถาปัตยกรรม</a></li><li class="l3"><a href="ch8-full-1.html#h-2430fdd">ขั้นที่ 7 วางข้อมูลและกติกาที่ต้องเป็นจริงเสมอ</a></li><li class="l3"><a href="ch8-full-1.html#h-bc93308">ขั้นที่ 8 ไล่เหตุการณ์ปกติ พร้อมกัน และล้มเหลว</a></li><li class="l3"><a href="ch8-full-1.html#h-909d2d8">ขั้นที่ 9 จับคู่ซอฟต์แวร์กับเครื่องและวางการดูแล</a></li><li class="l3"><a href="ch8-full-1.html#h-c187081">ขั้นที่ 10 เขียนตัวอย่างเอกสารฉบับเต็มและทำรหัสเชื่อมโยง</a></li><li class="l3"><a href="ch8-full-1.html#h-a92a871">ขั้นที่ 11 ทบทวนกับผู้ฟังหลายกลุ่มและเก็บสิ่งที่ยังไม่ปิด</a></li><li class="l3"><a href="ch8-full-1.html#h-16a41ba">ขั้นที่ 12 กำหนดเงื่อนไขรับรองแบบและรักษาเอกสารหลังเปลี่ยนระบบ</a></li></ul></li>
+<li class="l2"><a href="ch8-full-1.html#h-d8de463">ส่วน ข ตัวอย่างเอกสารสถาปัตยกรรมฉบับเต็ม CampusAsset Architecture Description</a>
+</li>
+<li class="l2"><a href="ch8-full-1.html#h-0e58c43">ข0 การควบคุมเอกสารและแนวทางการอ่าน</a>
+<ul><li class="l3"><a href="ch8-full-1.html#h-7efee6d">ข0.1 คำอธิบายมุมมองที่เลือก</a></li><li class="l3"><a href="ch8-full-1.html#h-a0f729c">ข0.2 กติกาความสอดคล้องระหว่างมุมมอง</a></li></ul></li>
+<li class="l2"><a href="ch8-full-1.html#h-c3bf8a7">ข1 บทนำ เป้าหมาย และผู้เกี่ยวข้อง</a>
+<ul><li class="l3"><a href="ch8-full-1.html#h-f17f106">ข1.1 บริบทและเป้าหมายของระบบ</a></li><li class="l3"><a href="ch8-full-1.html#h-0820537">ข1.2 สมมติฐานปริมาณงาน</a></li><li class="l3"><a href="ch8-full-1.html#h-7b0270e">ข1.3 ผู้เกี่ยวข้องและ Concern</a></li><li class="l3"><a href="ch8-full-1.html#h-145e51f">ข1.4 ข้อกำหนดเชิงหน้าที่ที่สำคัญ</a></li></ul></li>
+<li class="l2"><a href="ch8-full-1.html#h-910aaaf">ข2 ข้อจำกัด สมมติฐาน และกฎธุรกิจ</a>
+<ul><li class="l3"><a href="ch8-full-1.html#h-c7e8129">ข2.1 ข้อจำกัดที่ใช้ตั้งแบบ</a></li><li class="l3"><a href="ch8-full-1.html#h-556e952">ข2.2 กฎธุรกิจที่ต้องใช้เหมือนกันทุกช่องทาง</a></li><li class="l3"><a href="ch8-full-1.html#h-dec31bd">ข2.3 สมมติฐานและสิ่งที่ยังต้องยืนยัน</a></li></ul></li>
+<li class="l2"><a href="ch8-full-1.html#h-8da8f05">ข3 บริบทและขอบเขต</a>
+<ul><li class="l3"><a href="ch8-full-1.html#h-a70e7a1">ข3.1 สิ่งที่ระบบรับผิดชอบ</a></li><li class="l3"><a href="ch8-full-1.html#h-6ea603b">ข3.2 สัญญาการเชื่อมกับระบบภายนอก</a></li></ul></li>
+<li class="l2"><a href="ch8-full-1.html#h-d690d25">ข4 กลยุทธ์การออกแบบ</a>
+<ul><li class="l3"><a href="ch8-full-1.html#h-ef545bc">ข4.1 โครงสร้างที่เลือก</a></li><li class="l3"><a href="ch8-full-1.html#h-43d7d75">ข4.2 ทางเลือกและเหตุผล</a></li></ul></li>
+<li class="l2"><a href="ch8-full-1.html#h-3a5d28e">ทบทวนตอนที่ 1</a>
+</li>
+</ul></section>
+<section class="toc-page"><h2 id="h-41c6d4a"><a href="ch8-full-2.html" data-ch="ch8-full-2.html"><span class="tag">กรณีศึกษา 8ข (2/3)</span>CampusAsset ฉบับเต็ม: มุมมองโครงสร้าง ขณะทำงาน การติดตั้ง ข5–ข8</a></h2>
+<ul>
+<li class="l2"><a href="ch8-full-2.html#h-9c18b57">แผนที่ของตอนที่ 2 และรหัสที่อ้างถึง</a>
+</li>
+<li class="l2"><a href="ch8-full-2.html#h-6b780d7">ข5 มุมมองโครงสร้างและข้อมูล</a>
+<ul><li class="l3"><a href="ch8-full-2.html#h-83748ee">ข5.1 โมดูลภายในแอปพลิเคชัน</a></li><li class="l3"><a href="ch8-full-2.html#h-9c00c26">ข5.2 แบบจำลองข้อมูลและแหล่งความจริง</a></li><li class="l3"><a href="ch8-full-2.html#h-659595e">ข5.3 Invariant ที่ต้องคงอยู่</a></li><li class="l3"><a href="ch8-full-2.html#h-2362d94">ข5.4 สถานะและการเปลี่ยนผ่าน</a></li></ul></li>
+<li class="l2"><a href="ch8-full-2.html#h-e3d52a2">ข6 มุมมองขณะทำงาน</a>
+<ul><li class="l3"><a href="ch8-full-2.html#h-c79c92c">ข6.1 SC-01 เข้าสู่ระบบและเปิดหน้ารายการ</a></li><li class="l3"><a href="ch8-full-2.html#h-0f307f6">ข6.2 SC-02 อนุมัติคำขอปกติ</a></li><li class="l3"><a href="ch8-full-2.html#h-5bcbf08">ข6.3 SC-03 เจ้าหน้าที่อนุมัติของชิ้นเดียวกันพร้อมกัน</a></li><li class="l3"><a href="ch8-full-2.html#h-93d3494">ข6.4 SC-04 โควตาต่อคน คำขอซ้ำ และการหมดอายุแข่งขันกับการรับของ</a></li><li class="l3"><a href="ch8-full-2.html#h-82009d9">ข6.5 SC-05 ส่งอีเมลจาก Outbox และรับมือเครื่องล่ม</a></li><li class="l3"><a href="ch8-full-2.html#h-056f37b">ข6.6 SC-06 คืนอุปกรณ์และฐานข้อมูลขัดข้อง</a></li></ul></li>
+<li class="l2"><a href="ch8-full-2.html#h-f90057c">ข7 มุมมองการติดตั้งและการปฏิบัติงาน</a>
+<ul><li class="l3"><a href="ch8-full-2.html#h-1e64d1c">ข7.1 Production ที่เสนอ</a></li><li class="l3"><a href="ch8-full-2.html#h-ba268ca">ข7.2 การจับคู่ซอฟต์แวร์กับตำแหน่งติดตั้ง</a></li><li class="l3"><a href="ch8-full-2.html#h-e0ed1f2">ข7.3 สภาพแวดล้อมและการส่งมอบ</a></li><li class="l3"><a href="ch8-full-2.html#h-a710f87">ข7.4 การติดตามและกู้คืน</a></li></ul></li>
+<li class="l2"><a href="ch8-full-2.html#h-f620047">ข8 แนวคิดที่ใช้ข้ามส่วน</a>
+<ul><li class="l3"><a href="ch8-full-2.html#h-8835ea5">ข8.1 ตัวตน สิทธิ์ และข้อมูลส่วนบุคคล</a></li><li class="l3"><a href="ch8-full-2.html#h-b0406d4">ข8.2 สัญญา API และข้อผิดพลาด</a></li><li class="l3"><a href="ch8-full-2.html#h-a5caf95">ข8.3 ธุรกรรมและลำดับล็อก</a></li><li class="l3"><a href="ch8-full-2.html#h-60a5c6d">ข8.4 งานเบื้องหลัง เวลา และการสังเกตระบบ</a></li></ul></li>
+<li class="l2"><a href="ch8-full-2.html#h-5301b4b">ทบทวนตอนที่ 2</a>
+</li>
+</ul></section>
+<section class="toc-page"><h2 id="h-a557c3d"><a href="ch8-full-3.html" data-ch="ch8-full-3.html"><span class="tag">กรณีศึกษา 8ข (3/3)</span>CampusAsset ฉบับเต็ม: ADR คุณภาพ ความเสี่ยง การทบทวน และแบบฝึก ข9–ง</a></h2>
+<ul>
+<li class="l2"><a href="ch8-full-3.html#h-dc6673a">รหัสอ้างอิงจากตอนก่อนที่ใช้ในหน้านี้</a>
+</li>
+<li class="l2"><a href="ch8-full-3.html#h-a34553c">ข9 บันทึกการตัดสินใจสถาปัตยกรรม</a>
+<ul><li class="l3"><a href="ch8-full-3.html#adr-01">ADR-01 แอปแบ่งโมดูลและ Worker ที่ใช้ชุดโค้ดเดียวกัน</a></li><li class="l3"><a href="ch8-full-3.html#adr-02">ADR-02 Allocation กลางและลำดับล็อกเพื่อรักษาความถูกต้อง</a></li><li class="l3"><a href="ch8-full-3.html#adr-03">ADR-03 Transactional Outbox และการส่งซ้ำอย่างควบคุม</a></li><li class="l3"><a href="ch8-full-3.html#adr-04">ADR-04 ใช้ IdP และ session กลางพร้อมสิทธิ์ภายใน</a></li><li class="l3"><a href="ch8-full-3.html#adr-05">ADR-05 ฐานข้อมูล Primary เดียวพร้อมการกู้คืนที่ต้องซ้อม</a></li></ul></li>
+<li class="l2"><a href="ch8-full-3.html#h-854cfd8">ข10 ความต้องการคุณภาพและแผนพิสูจน์</a>
+<ul><li class="l3"><a href="ch8-full-3.html#h-5294310">ข10.1 สถานการณ์คุณภาพที่วัดได้</a></li><li class="l3"><a href="ch8-full-3.html#h-e7d4265">ข10.2 รายการทดสอบที่ต้องมีหลักฐาน</a></li></ul></li>
+<li class="l2"><a href="ch8-full-3.html#h-4f24568">ข11 ความเสี่ยง หนี้ทางเทคนิค และประเด็นเปิด</a>
+<ul><li class="l3"><a href="ch8-full-3.html#h-61af436">ข11.1 ทะเบียนความเสี่ยง</a></li><li class="l3"><a href="ch8-full-3.html#h-520360e">ข11.2 ประเด็นรอตัดสินใจและหนี้ทางเทคนิค</a></li></ul></li>
+<li class="l2"><a href="ch8-full-3.html#h-68c5ee7">ข12 อภิธานศัพท์</a>
+</li>
+<li class="l2"><a href="ch8-full-3.html#h-35f81d0">ส่วน ค การทบทวน ความสอดคล้อง และการส่งมอบ</a>
+</li>
+<li class="l2"><a href="ch8-full-3.html#h-c60a090">ค1 ตัวอย่างข้อมูลและวิธีเดินตรวจแบบ</a>
+<ul><li class="l3"><a href="ch8-full-3.html#h-18719d5">ค1.1 ชุดข้อมูลจำลองที่ใช้ร่วมกัน</a></li><li class="l3"><a href="ch8-full-3.html#h-cb15928">ค1.2 สิ่งที่คาดหมายจากการจำลองหนึ่งรอบ</a></li></ul></li>
+<li class="l2"><a href="ch8-full-3.html#h-ecdcbc2">ค2 ตารางตรวจสอบย้อนกลับ TM-01</a>
+</li>
+<li class="l2"><a href="ch8-full-3.html#h-56b123b">ค3 ตาราง Correspondence และความสอดคล้อง CM-01</a>
+</li>
+<li class="l2"><a href="ch8-full-3.html#h-dcb05bd">ค4 ตัวอย่างบันทึกการทบทวนแบบ</a>
+<ul><li class="l3"><a href="ch8-full-3.html#h-ac221ec">ค4.1 ตัวอย่างคำอธิบายให้เจ้าของงานตัดสินใจ</a></li></ul></li>
+<li class="l2"><a href="ch8-full-3.html#h-eb78a9d">ค5 Runbook ตัวอย่างเมื่อฐานข้อมูลเสียและต้องกู้คืน</a>
+<ul><li class="l3"><a href="ch8-full-3.html#h-1e562d1">ค5.1 ประกาศเหตุและจำกัดผลกระทบ</a></li><li class="l3"><a href="ch8-full-3.html#h-169d084">ค5.2 เลือกจุดกู้และเปิดโหนดใหม่</a></li><li class="l3"><a href="ch8-full-3.html#h-1fe10da">ค5.3 กระทบยอดกับการครอบครองจริง</a></li><li class="l3"><a href="ch8-full-3.html#h-f52bcee">ค5.4 คืนบริการและปิดเหตุ</a></li></ul></li>
+<li class="l2"><a href="ch8-full-3.html#h-388d6fb">ค6 เกณฑ์ก่อนเลื่อนเป็นฉบับพร้อมใช้งาน</a>
+<ul><li class="l3"><a href="ch8-full-3.html#h-2de1899">สถานะอนุมัติสองระดับที่ห้ามใช้แทนกัน</a></li><li class="l3"><a href="ch8-full-3.html#h-4e4d953">ชุดส่งมอบของเอกสารและข้อกำหนดสำหรับงานนักศึกษา</a></li></ul></li>
+<li class="l2"><a href="ch8-full-3.html#h-9eb8668">ส่วน ง แบบฝึกและแนวทางนำไปใช้สอน</a>
+</li>
+<li class="l2"><a href="ch8-full-3.html#h-cc45443">ง1 ทดลองเปลี่ยนข้อกำหนดแล้วตามผลกระทบ</a>
+<ul><li class="l3"><a href="ch8-full-3.html#h-4e59087">กิจกรรมที่ 1 เพิ่มการจองอุปกรณ์ล่วงหน้าเป็นช่วงเวลา</a></li><li class="l3"><a href="ch8-full-3.html#h-5644780">กิจกรรมที่ 2 เพิ่มจุดบริการเป็นห้าแห่งและอนุญาตคืนต่างจุด</a></li><li class="l3"><a href="ch8-full-3.html#h-260af45">กิจกรรมที่ 3 เจ้าของงานขอ availability 99.9 เปอร์เซ็นต์และ RTO 30 นาที</a></li><li class="l3"><a href="ch8-full-3.html#h-635ca10">กิจกรรมที่ 4 รับโจทย์ห้ามส่งอีเมลซ้ำทุกกรณี</a></li></ul></li>
+<li class="l2"><a href="ch8-full-3.html#h-6dd8592">ง2 คำถามสำหรับการอภิปราย</a>
+</li>
+<li class="l2"><a href="ch8-full-3.html#h-29e778e">ง3 เกณฑ์ประเมินเอกสารกรณีศึกษา 30 คะแนน</a>
+</li>
+<li class="l2"><a href="ch8-full-3.html#h-19b8293">ง4 ตารางเชื่อมแนวทางสากลกับตัวอย่างในเล่ม</a>
+</li>
+<li class="l2"><a href="ch8-full-3.html#h-da9a876">เอกสารอ้างอิงและแหล่งศึกษาเพิ่มเติม</a>
+</li>
+<li class="l2"><a href="ch8-full-3.html#h-a7eab28">ทบทวนกรณีศึกษา 8ข</a>
+<ul><li class="l3"><a href="ch8-full-3.html#h-1c77f75">สิ่งที่ฉบับเต็มเพิ่มจากฉบับเบื้องต้น</a></li></ul></li>
+</ul></section>
+<section class="toc-page"><h2 id="h-561f6e6"><a href="ex1.html" data-ch="ex1.html"><span class="tag">แบบฝึกหัด 1</span>วิเคราะห์สถาปัตยกรรมระบบสั่งอาหารออนไลน์ (บทที่ 1)</a></h2>
+<ul>
+<li class="l2"><a href="ex1.html#h-f43bdfb">โจทย์: ระบบสั่งอาหารออนไลน์ (Food Delivery Platform)</a>
+</li>
+<li class="l2"><a href="ex1.html#h-38b135b">ตารางที่ 1: วิเคราะห์ภาพรวมของระบบ (System Overview)</a>
+</li>
+<li class="l2"><a href="ex1.html#h-0b5f3df">ตารางที่ 2: วิเคราะห์ Stakeholders และ Architectural Concerns</a>
+</li>
+<li class="l2"><a href="ex1.html#h-443b969">ตารางที่ 3: การแบ่งส่วนของระบบ (High-Level Components)</a>
+</li>
+<li class="l2"><a href="ex1.html#h-f78e5b1">ตารางที่ 4: วิเคราะห์คุณภาพซอฟต์แวร์ (Quality Attributes)</a>
+</li>
+<li class="l2"><a href="ex1.html#h-d940988">ตารางที่ 5: การตัดสินใจเชิงสถาปัตยกรรม</a>
+</li>
+<li class="l2"><a href="ex1.html#h-8948b9e">ตารางที่ 6: คำถามเชิงวิเคราะห์ (Critical Thinking)</a>
+</li>
+<li class="l2"><a href="ex1.html#h-4490764">สรุปทักษะที่ได้ฝึกจากแบบฝึกหัดนี้</a>
+</li>
+</ul></section>
+<section class="toc-page"><h2 id="h-5add030"><a href="ex2.html" data-ch="ex2.html"><span class="tag">แบบฝึกหัด 2</span>Quiz 1: Requirements, Quality Attribute Scenario และหลักการออกแบบ</a></h2>
+<ul>
+<li class="l2"><a href="ex2.html#h-34629f0">ใบ Quiz: ข้อมูลผู้ทำและคำชี้แจง</a>
+</li>
+<li class="l2"><a href="ex2.html#h-1ecc8f3">ข้อ 1 ระบบลงทะเบียนเรียนออนไลน์: แยก FR/NFR และเขียนข้อกำหนดให้วัดได้</a>
+</li>
+<li class="l2"><a href="ex2.html#h-39d1b6e">ข้อ 2 ระบบสอบออนไลน์: เขียน Quality Attribute Scenario และ Architectural Requirements</a>
+</li>
+<li class="l2"><a href="ex2.html#h-195e089">ข้อ 3 วิเคราะห์โค้ด Python OrderManager ตามหลักการออกแบบ</a>
+</li>
+<li class="l2"><a href="ex2.html#h-75ed1eb">สรุปทักษะที่ฝึกใน Quiz 1</a>
+</li>
+</ul></section>
+<section class="toc-page"><h2 id="h-5a716d4"><a href="ex3.html" data-ch="ex3.html"><span class="tag">แบบฝึกหัด 3</span>Workshop Quality Attribute Scenario: Smart Canteen Queue (บทที่ 3)</a></h2>
+<ul>
+<li class="l2"><a href="ex3.html#h-80de081">ใบงาน Workshop: ข้อมูลผู้ทำและวัตถุประสงค์</a>
+</li>
+<li class="l2"><a href="ex3.html#h-32150b7">ระบบจำลอง: Smart Canteen Queue</a>
+</li>
+<li class="l2"><a href="ex3.html#h-fc8d931">ส่วนที่ 1: แยก FR และ NFR (ข้อ 1 ถึง 5)</a>
+</li>
+<li class="l2"><a href="ex3.html#h-911d412">ส่วนที่ 2: Quality Attribute Scenario (Scenario #1 ถึง #3)</a>
+<ul><li class="l3"><a href="ex3.html#h-966e56a">ตัวอย่างก่อนเริ่มทำ: Scenario ด้าน Performance</a></li><li class="l3"><a href="ex3.html#h-ab47a6d">แบบฟอร์ม Scenario #1 ของ Smart Canteen Queue</a></li><li class="l3"><a href="ex3.html#h-a6093d7">แบบฟอร์ม Scenario #2 ของ Smart Canteen Queue</a></li><li class="l3"><a href="ex3.html#h-e558ad7">แบบฟอร์ม Scenario #3 ของ Smart Canteen Queue</a></li></ul></li>
+<li class="l2"><a href="ex3.html#h-07135a8">ส่วนที่ 3: จาก Scenario สู่ Architectural Requirement (ข้อ 9)</a>
+</li>
+<li class="l2"><a href="ex3.html#h-4eea398">สรุปทักษะที่ฝึกใน Workshop Smart Canteen Queue</a>
+</li>
+</ul></section>
+<section class="toc-page"><h2 id="h-142c1e6"><a href="ex4.html" data-ch="ex4.html"><span class="tag">แบบฝึกหัด 4</span>คำถามท้ายบท Event-Driven Architecture (บทที่ 4)</a></h2>
+<ul>
+<li class="l2"><a href="ex4.html#h-3b97767">คำถามท้ายบท (เลือกทำ 3 จาก 5 ข้อ)</a>
+</li>
+<li class="l2"><a href="ex4.html#h-6c6be14">ข้อ 1: EDA แตกต่างจาก Request-Response อย่างไร</a>
+</li>
+<li class="l2"><a href="ex4.html#h-f38c923">ข้อ 2: บทบาทของ Producer และ Consumer</a>
+</li>
+<li class="l2"><a href="ex4.html#h-5d9e250">ข้อ 3: เหตุใด Asynchronous Communication จึงเหมาะกับ EDA</a>
+</li>
+<li class="l2"><a href="ex4.html#h-247df8f">ข้อ 4: ตัวอย่างระบบจริงที่เหมาะกับ EDA</a>
+</li>
+<li class="l2"><a href="ex4.html#h-6791f3b">ข้อ 5: EDA ช่วยเมื่อหลายบริการตอบสนองต่อเหตุการณ์เดียวกัน</a>
+</li>
+<li class="l2"><a href="ex4.html#h-256f65e">สรุปทักษะที่ได้ฝึกจากคำถามท้ายบท EDA</a>
+</li>
+</ul></section>
+<section class="toc-page"><h2 id="h-fceb926"><a href="ex5.html" data-ch="ex5.html"><span class="tag">แบบฝึกหัด 5</span>งานเดี่ยว: Scalability, Resilience, Flexibility และ API-first (บทที่ 5)</a></h2>
+<ul>
+<li class="l2"><a href="ex5.html#h-fc5b166">โจทย์งานเดี่ยว 2 ข้อ</a>
+</li>
+<li class="l2"><a href="ex5.html#h-1cd7d70">ข้อ 1: ความสำคัญของ Scalability, Resilience และ Flexibility</a>
+</li>
+<li class="l2"><a href="ex5.html#h-6a2bffa">ข้อ 2: ตัวอย่าง API-first Design ในสถาปัตยกรรมซอฟต์แวร์</a>
+</li>
+<li class="l2"><a href="ex5.html#h-2e3477d">สรุปทักษะที่ได้ฝึกจากงานเดี่ยวบทที่ 5</a>
+</li>
+</ul></section>
+<section class="toc-page"><h2 id="h-fe34521"><a href="ex6.html" data-ch="ex6.html"><span class="tag">แบบฝึกหัด 6</span>ข้อสอบกลางภาค (Midterm)</a></h2>
+<ul>
+<li class="l2"><a href="ex6.html#h-67830dc">คำชี้แจงและภาพรวมข้อสอบกลางภาค</a>
+</li>
+<li class="l2"><a href="ex6.html#h-abff5ec">ข้อ 1: หลักการพื้นฐานข้อใดสำคัญที่สุด (5 คะแนน)</a>
+</li>
+<li class="l2"><a href="ex6.html#h-fd38f95">ข้อ 2: วิเคราะห์ปัญหาระบบร้านอาหารด้วย SoC และ Modularity (7 คะแนน)</a>
+</li>
+<li class="l2"><a href="ex6.html#h-e90850b">ข้อ 3: ข้อดีและข้อเสียของ Monolithic และ Microservices (5 คะแนน)</a>
+</li>
+<li class="l2"><a href="ex6.html#h-4843a3c">ข้อ 4: วาดแผนภาพสถาปัตยกรรม Cat Care Shop ที่รองรับ Scalability และ Flexibility (8 คะแนน)</a>
+</li>
+<li class="l2"><a href="ex6.html#h-a0dacfe">สรุปทักษะที่ฝึกในข้อสอบกลางภาค</a>
+</li>
+</ul></section>
+<section class="toc-page"><h2 id="h-d83a8b9"><a href="ex7.html" data-ch="ex7.html"><span class="tag">แบบฝึกหัด 7</span>Workshop เลือกสถาปัตยกรรม CampusService Hub: แนวคำตอบ (บทที่ 6)</a></h2>
+<ul>
+<li class="l2"><a href="ex7.html#h-6a3a141">ข้อมูลใบงานและโจทย์ CampusService Hub โดยย่อ</a>
+</li>
+<li class="l2"><a href="ex7.html#step-1">STEP 1 วิเคราะห์ปัญหาและผู้เกี่ยวข้อง (15 นาที)</a>
+</li>
+<li class="l2"><a href="ex7.html#step-2">STEP 2 วิเคราะห์ Functional Requirements (20 นาที)</a>
+</li>
+<li class="l2"><a href="ex7.html#step-3">STEP 3 วิเคราะห์ NFR และข้อจำกัด (20 นาที)</a>
+</li>
+<li class="l2"><a href="ex7.html#step-4">STEP 4 ตั้งเกณฑ์ตัดสินใจจากโจทย์ ไม่สร้างคะแนนขึ้นเอง (15 นาที)</a>
+</li>
+<li class="l2"><a href="ex7.html#step-5">STEP 5 เปรียบเทียบสถาปัตยกรรมเชิงคุณภาพ (25 นาที)</a>
+</li>
+<li class="l2"><a href="ex7.html#step-6">STEP 6 ตัดสินใจและบันทึก ADR (15 นาที)</a>
+</li>
+<li class="l2"><a href="ex7.html#step-7">STEP 7 ออกแบบ Architecture Diagram (25 นาที)</a>
+</li>
+<li class="l2"><a href="ex7.html#h-22353a8">สรุปทักษะที่ได้ฝึกจาก Workshop CampusService Hub</a>
+</li>
+</ul></section>
+<section class="toc-page"><h2 id="h-f26c000"><a href="ex8.html" data-ch="ex8.html"><span class="tag">แบบฝึกหัด 8</span>Workshop ParcelTrack Campus พร้อมเฉลย (บทที่ 6)</a></h2>
+<ul>
+<li class="l2"><a href="ex8.html#h-e187e53">คำชี้แจงและเป้าหมายของใบงาน ParcelTrack Campus</a>
+</li>
+<li class="l2"><a href="ex8.html#h-a313842">ส่วน A สถานการณ์จำลองของโครงการ ParcelTrack Campus</a>
+</li>
+<li class="l2"><a href="ex8.html#h-d840f96">ส่วน B Functional Requirements และข้อมูลสำคัญของ ParcelTrack Campus</a>
+<ul><li class="l3"><a href="ex8.html#h-1526db6">ข้อมูลสำคัญและข้อจำกัดของข้อมูลพัสดุ</a></li></ul></li>
+<li class="l2"><a href="ex8.html#h-bb86a2c">ส่วน C Non-Functional Requirements และ Quality Attribute Scenario</a>
+</li>
+<li class="l2"><a href="ex8.html#h-541f5c4">ส่วน D ข้อจำกัด สมมติฐาน และขอบเขต MVP</a>
+</li>
+<li class="l2"><a href="ex8.html#step-1">STEP 1 วิเคราะห์ปัญหาธุรกิจและ Stakeholders ของ ParcelTrack Campus</a>
+</li>
+<li class="l2"><a href="ex8.html#step-2">STEP 2 จัดประเภท FR และ Data Consistency</a>
+</li>
+<li class="l2"><a href="ex8.html#step-3">STEP 3 หา Architecture Drivers ของ ParcelTrack Campus</a>
+</li>
+<li class="l2"><a href="ex8.html#step-4">STEP 4 ตรวจทางเลือกเริ่มต้น Layered/Modular Monolith</a>
+</li>
+<li class="l2"><a href="ex8.html#step-5">STEP 5 ตรวจ Architectural Gap: แยก Gap จริงออกจากปัญหา Implementation</a>
+</li>
+<li class="l2"><a href="ex8.html#step-6">STEP 6 เปรียบเทียบ Layered, Microservices, Event-Driven และแบบเฉพาะโครงการ</a>
+</li>
+<li class="l2"><a href="ex8.html#step-7">STEP 7 เสนอแบบสถาปัตยกรรมระยะ A</a>
+</li>
+<li class="l2"><a href="ex8.html#step-8">STEP 8 Architecture Decision Record ADR-001</a>
+</li>
+<li class="l2"><a href="ex8.html#step-9">STEP 9 แผน Prototype และ Validation</a>
+</li>
+<li class="l2"><a href="ex8.html#step-10">STEP 10 สรุปเพื่อเสนอผู้ว่าจ้าง</a>
+</li>
+<li class="l2"><a href="ex8.html#h-930c6fe">สรุปทักษะที่ฝึกจาก Workshop ParcelTrack Campus</a>
+</li>
+</ul></section>
+<section class="toc-page"><h2 id="h-632aa50"><a href="template.html" data-ch="template.html"><span class="tag">ภาคผนวก ก</span>เทมเพลตเอกสารสถาปัตยกรรมสำหรับนักศึกษา</a></h2>
+<ul>
+<li class="l2"><a href="template.html#h-9734c8d">รู้จักเทมเพลตก่อนเริ่มกรอก</a>
+<ul><li class="l3"><a href="template.html#h-e80c3f4">เทมเพลตนี้ใช้ทำอะไร และใช้เมื่อใด</a></li><li class="l3"><a href="template.html#h-b81c1d1">โครงของเทมเพลต: หน้าปก วิธีใช้ และ 9 หัวข้อหลัก</a></li><li class="l3"><a href="template.html#h-0f599e7">วิธีอ่านหน้านี้: คำแนะนำ ช่องกรอก ตาราง และพื้นที่แทรกภาพ</a></li></ul></li>
+<li class="l2"><a href="template.html#h-42ea801">หน้าปกและข้อมูลกำกับเอกสาร</a>
+</li>
+<li class="l2"><a href="template.html#h-c0451d1">วิธีใช้เทมเพลต</a>
+</li>
+<li class="l2"><a href="template.html#s1">1 ภาพรวมและเป้าหมายของระบบ</a>
+<ul><li class="l3"><a href="template.html#h-ffde9e8">ปัญหาที่ต้องการแก้</a></li><li class="l3"><a href="template.html#h-91138b0">เป้าหมายของระบบ</a></li><li class="l3"><a href="template.html#h-bfe2389">ข้อมูลพื้นฐานและข้อจำกัด</a></li></ul></li>
+<li class="l2"><a href="template.html#s2">2 ผู้เกี่ยวข้อง ขอบเขต และกติกา</a>
+<ul><li class="l3"><a href="template.html#h-497de79">ผู้เกี่ยวข้องกับระบบ</a></li><li class="l3"><a href="template.html#h-e0db484">สิ่งที่ระบบรุ่นนี้ทำ</a></li><li class="l3"><a href="template.html#h-52ea2ca">สิ่งที่ยังไม่ทำในรุ่นนี้</a></li><li class="l3"><a href="template.html#h-f2c14e5">กติกาการทำงานที่สำคัญ</a></li></ul></li>
+<li class="l2"><a href="template.html#s3">3 เป้าหมายคุณภาพและข้อมูลหลัก</a>
+<ul><li class="l3"><a href="template.html#h-675f5b1">ระบบต้องทำงานได้ดีแค่ไหน</a></li><li class="l3"><a href="template.html#h-1cdce88">ข้อมูลสำคัญที่ระบบต้องเก็บ</a></li><li class="l3"><a href="template.html#h-930f0f6">ข้อมูลแต่ละชุดสัมพันธ์กันอย่างไร</a></li></ul></li>
+<li class="l2"><a href="template.html#s4">4 โครงสร้างระบบตามหน้าที่</a>
+<ul><li class="l3"><a href="template.html#h-0f05587">ภาพส่วนประกอบของระบบ</a></li><li class="l3"><a href="template.html#h-8aa8f36">อธิบายภาพ</a></li><li class="l3"><a href="template.html#h-fdae603">หน้าที่ของแต่ละส่วน</a></li><li class="l3"><a href="template.html#h-143a06f">การแบ่งโปรแกรม</a></li></ul></li>
+<li class="l2"><a href="template.html#s5">5 การติดตั้งและการเชื่อมต่อ</a>
+<ul><li class="l3"><a href="template.html#h-32db2cb">ภาพการติดตั้งระบบ</a></li><li class="l3"><a href="template.html#h-91a432f">เครื่องและโปรแกรมที่ใช้</a></li><li class="l3"><a href="template.html#h-1e15c9b">เส้นทางการเชื่อมต่อ</a></li><li class="l3"><a href="template.html#h-0bbedc9">ข้อจำกัดของการติดตั้งแบบนี้</a></li></ul></li>
+<li class="l2"><a href="template.html#s6">6 ลำดับการทำงานของระบบ</a>
+<ul><li class="l3"><a href="template.html#h-27dc3bb">เหตุการณ์หลักที่เลือกอธิบาย</a></li><li class="l3"><a href="template.html#h-3a65411">ถ้าไม่ผ่านเงื่อนไข</a></li><li class="l3"><a href="template.html#h-a704150">ถ้าบันทึกไม่สำเร็จหรือไม่เห็นผลบนหน้าจอ</a></li><li class="l3"><a href="template.html#h-161c80b">ถ้ามีคนทำรายการเดียวกันพร้อมกัน</a></li></ul></li>
+<li class="l2"><a href="template.html#s7">7 เหตุผล ความเสี่ยง และเรื่องที่ยังไม่สรุป</a>
+<ul><li class="l3"><a href="template.html#h-9ea0353">บันทึกการตัดสินใจสำคัญ</a></li><li class="l3"><a href="template.html#h-d205d73">ความเสี่ยงและแนวทางรับมือ</a></li><li class="l3"><a href="template.html#h-bbde2e7">เรื่องที่ยังรอข้อสรุป</a></li></ul></li>
+<li class="l2"><a href="template.html#s8">8 การทดสอบและการดูแลระบบ</a>
+<ul><li class="l3"><a href="template.html#h-e96babc">แผนตรวจสอบก่อนเปิดใช้งาน</a></li><li class="l3"><a href="template.html#h-f41479d">ผู้ดูแลและงานประจำ</a></li><li class="l3"><a href="template.html#h-a116cc0">การสำรองและกู้คืนข้อมูล</a></li><li class="l3"><a href="template.html#h-021f92b">เมื่อระบบใช้งานไม่ได้</a></li></ul></li>
+<li class="l2"><a href="template.html#s9">9 การทบทวนและประวัติการปรับปรุง</a>
+<ul><li class="l3"><a href="template.html#h-a597513">บันทึกการทบทวนเอกสาร</a></li><li class="l3"><a href="template.html#h-e1d526b">ประวัติการปรับปรุงเอกสาร</a></li><li class="l3"><a href="template.html#h-697d30b">ตรวจความสอดคล้องก่อนส่ง</a></li><li class="l3"><a href="template.html#h-8d5dab4">แหล่งข้อมูลที่ใช้ประกอบการออกแบบ</a></li></ul></li>
+<li class="l2"><a href="template.html#h-fb764c8">สรุปและทบทวน: ตรวจก่อนส่งเอกสาร</a>
+</li>
+</ul></section>
+<section class="toc-page"><h2 id="h-cd6fe81"><a href="resources.html" data-ch="resources.html"><span class="tag">ภาคผนวก ข</span>แหล่งเรียนรู้เพิ่มเติม 38 รายการ</a></h2>
+<ul>
+<li class="l2"><a href="resources.html#h-2a0fd2f">ภาพรวมของคู่มือแหล่งเรียนรู้</a>
+<ul><li class="l3"><a href="resources.html#h-4489746">แต่ละกลุ่มช่วยต่อยอดบทใดของรายวิชา</a></li></ul></li>
+<li class="l2"><a href="resources.html#h-51b54a0">วิธีเลือกแหล่งให้เหมาะกับตนเอง</a>
+<ul><li class="l3"><a href="resources.html#h-aee6c59">ตารางค้นหาเร็ว: ทั้ง 38 รายการ</a></li><li class="l3"><a href="resources.html#h-0431f2f">วิธีอ่านข้อมูลของแต่ละรายการ</a></li></ul></li>
+<li class="l2"><a href="resources.html#h-488585c">หนังสือและ eBook (รายการ 1–6)</a>
+<ul><li class="l3"><a href="resources.html#s1">1 ASP.NET Core Architecture eBook</a></li><li class="l3"><a href="resources.html#s2">2 Microservices Architecture eBook</a></li><li class="l3"><a href="resources.html#s3">3 Cloud Native eBook</a></li><li class="l3"><a href="resources.html#s4">4 The Architecture of Open Source Applications</a></li><li class="l3"><a href="resources.html#s5">5 Architecture Patterns with Python</a></li><li class="l3"><a href="resources.html#s6">6 Site Reliability Engineering</a></li></ul></li>
+<li class="l2"><a href="resources.html#h-76d910a">Repositories โค้ด เครื่องมือ และแม่แบบ (รายการ 7–18)</a>
+<ul><li class="l3"><a href="resources.html#s7">7 500 Lines or Less</a></li><li class="l3"><a href="resources.html#s8">8 Spring PetClinic</a></li><li class="l3"><a href="resources.html#s9">9 Spring PetClinic Microservices</a></li><li class="l3"><a href="resources.html#s10">10 Cosmic Python Code</a></li><li class="l3"><a href="resources.html#s11">11 eShop</a></li><li class="l3"><a href="resources.html#s12">12 Ardalis Clean Architecture</a></li><li class="l3"><a href="resources.html#s13">13 Modular Monolith with DDD</a></li><li class="l3"><a href="resources.html#s14">14 System Design Primer</a></li><li class="l3"><a href="resources.html#s15">15 C4 PlantUML</a></li><li class="l3"><a href="resources.html#s16">16 Structurizr</a></li><li class="l3"><a href="resources.html#s17">17 arc42 Template</a></li><li class="l3"><a href="resources.html#s18">18 Architecture Decision Record</a></li></ul></li>
+<li class="l2"><a href="resources.html#h-0fa4b76">เว็บไซต์และเอกสารประกอบ (รายการ 19–24)</a>
+<ul><li class="l3"><a href="resources.html#s19">19 C4 Model</a></li><li class="l3"><a href="resources.html#s20">20 arc42 Examples</a></li><li class="l3"><a href="resources.html#s21">21 Microservices Patterns</a></li><li class="l3"><a href="resources.html#s22">22 Azure Cloud Design Patterns</a></li><li class="l3"><a href="resources.html#s23">23 Software Architecture Guide</a></li><li class="l3"><a href="resources.html#s24">24 Structurizr Documentation and Pattern Catalog</a></li></ul></li>
+<li class="l2"><a href="resources.html#h-4f259f4">ลำดับการศึกษาและกิจกรรมฝึก</a>
+<ul><li class="l3"><a href="resources.html#h-2c4e045">ส่วนที่ 1 แผนการอ่านตามเส้นทาง</a></li><li class="l3"><a href="resources.html#h-31dc88e">ส่วนที่ 2 งานฝึกจากแต่ละรายการ</a></li></ul></li>
+<li class="l2"><a href="resources.html#h-800362b">MVC และรูปแบบใกล้เคียง (รายการ 25–30)</a>
+<ul><li class="l3"><a href="resources.html#s25">25 CodeIgniter 4 MVC Tutorial</a></li><li class="l3"><a href="resources.html#s26">26 Laravel</a></li><li class="l3"><a href="resources.html#s27">27 ASP.NET Core MVC</a></li><li class="l3"><a href="resources.html#s28">28 Spring MVC ตัวอย่างขนาดเล็ก</a></li><li class="l3"><a href="resources.html#s29">29 Django MTV</a></li><li class="l3"><a href="resources.html#s30">30 MVVM และหนังสือประกอบจาก Microsoft</a></li></ul></li>
+<li class="l2"><a href="resources.html#h-c1c3167">REST API สำหรับฝึกปฏิบัติ (รายการ 31–38)</a>
+<ul><li class="l3"><a href="resources.html#s31">31 CodeIgniter 4 REST API Tutorial</a></li><li class="l3"><a href="resources.html#s32">32 Laravel API Routing และ Sanctum</a></li><li class="l3"><a href="resources.html#s33">33 FastAPI Tutorial</a></li><li class="l3"><a href="resources.html#s34">34 FastAPI Tutorial ใน Visual Studio Code</a></li><li class="l3"><a href="resources.html#s35">35 Django REST Framework Quickstart</a></li><li class="l3"><a href="resources.html#s36">36 Spring RESTful Web Service</a></li><li class="l3"><a href="resources.html#s37">37 ASP.NET Core Web API</a></li><li class="l3"><a href="resources.html#s38">38 Supabase Data REST API</a></li></ul></li>
+<li class="l2"><a href="resources.html#h-4e576ad">สรุปและทบทวน</a>
+</li>
+</ul></section>
+<section class="toc-page"><h2 id="h-8fbca0c"><a href="glossary.html" data-ch="glossary.html"><span class="tag">ภาคผนวก ค</span>อภิธานศัพท์</a></h2>
+<ul>
+<li class="l2"><a href="glossary.html#h-02505a4">วิธีใช้อภิธานศัพท์</a>
+</li>
+<li class="l2"><a href="glossary.html#h-beb9882">หมวดอักษร A</a>
+</li>
+<li class="l2"><a href="glossary.html#h-f9c7843">หมวดอักษร B</a>
+</li>
+<li class="l2"><a href="glossary.html#h-c50a001">หมวดอักษร C</a>
+</li>
+<li class="l2"><a href="glossary.html#h-dcf287d">หมวดอักษร D</a>
+</li>
+<li class="l2"><a href="glossary.html#h-598a106">หมวดอักษร E</a>
+</li>
+<li class="l2"><a href="glossary.html#h-ec8d4b7">หมวดอักษร F</a>
+</li>
+<li class="l2"><a href="glossary.html#h-cf618ae">หมวดอักษร G</a>
+</li>
+<li class="l2"><a href="glossary.html#h-842b5fd">หมวดอักษร H</a>
+</li>
+<li class="l2"><a href="glossary.html#h-7b13156">หมวดอักษร I</a>
+</li>
+<li class="l2"><a href="glossary.html#h-79e2ccd">หมวดอักษร L</a>
+</li>
+<li class="l2"><a href="glossary.html#h-add044d">หมวดอักษร M</a>
+</li>
+<li class="l2"><a href="glossary.html#h-deb6f63">หมวดอักษร N</a>
+</li>
+<li class="l2"><a href="glossary.html#h-6dfe9da">หมวดอักษร P</a>
+</li>
+<li class="l2"><a href="glossary.html#h-cae1e69">หมวดอักษร Q</a>
+</li>
+<li class="l2"><a href="glossary.html#h-acb5383">หมวดอักษร R</a>
+</li>
+<li class="l2"><a href="glossary.html#h-ef8357c">หมวดอักษร S</a>
+</li>
+<li class="l2"><a href="glossary.html#h-ffd591a">หมวดอักษร T</a>
+</li>
+<li class="l2"><a href="glossary.html#h-b7e1cf0">หมวดอักษร U</a>
+</li>
+<li class="l2"><a href="glossary.html#h-fd619d4">หมวดอักษร V</a>
+</li>
+<li class="l2"><a href="glossary.html#h-9a0fcb1">สรุปและทบทวน: คู่คำที่มักสับสน</a>
+</li>
+</ul></section>
+</div>
+
+</article></main>
+</body>
+</html>

@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>แบบฝึกหัด 6 ข้อสอบกลางภาค (Midterm) · สถาปัตยกรรมซอฟต์แวร์ 819710</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/toc.js"></script>
+<script src="assets/site.js"></script>
+</head>
+<body>
+<main><article class="content">
+
+<div class="chapter-kicker">แบบฝึกหัดและแบบทดสอบ · แบบฝึกหัด 6</div>
+<h1>ข้อสอบกลางภาค (Midterm)</h1>
+<p class="lead">ข้อสอบกลางภาค 4 ข้อ รวม 25 คะแนน ครอบคลุมหลักการพื้นฐานในบทที่ 2 การวิเคราะห์โค้ดที่ออกแบบไม่ดี การเปรียบเทียบ Monolithic กับ Microservices และการวาดแผนภาพสถาปัตยกรรม CatCare Shop ให้รองรับ Scalability และ Flexibility หน้านี้ให้ทั้งโจทย์ฉบับเต็มและตัวอย่างคำตอบที่ตรงกับเนื้อหาในบทเรียน</p>
+
+<div class="box bridge"><span class="box-title">🔗 เชื่อมจากหน้าก่อน</span>ในแบบฝึกหัด 5 ผู้เรียนได้ฝึกใช้แนวคิด Scalability, Resilience, Flexibility และ API-first กับระบบจริงมาแล้ว ข้อสอบกลางภาคชุดนี้ย้อนกลับไปรวบยอดตั้งแต่หลักการพื้นฐานในบทที่ 2 รูปแบบสถาปัตยกรรมในบทที่ 4 จนถึงการออกแบบเพื่อการขยายตัวและการเปลี่ยนแปลงในบทที่ 5 จึงเหมาะใช้ตรวจว่าความรู้ครึ่งแรกของรายวิชาเชื่อมกันครบหรือยัง</div>
+
+<div class="box objectives"><span class="box-title">🎯 เมื่อจบหน้านี้ ผู้เรียนจะสามารถ</span>
+<ul>
+<li>เลือกหลักการพื้นฐานที่สำคัญที่สุดในมุมมองของตนเอง และให้เหตุผลเชิงสถาปัตยกรรมที่มีน้ำหนักได้</li>
+<li>วิเคราะห์ปัญหาของโค้ดที่รวมทุกอย่างไว้ในไฟล์เดียวด้วยหลัก Separation of Concerns และ Modularity พร้อมเสนอแนวทางแก้</li>
+<li>อธิบายข้อดีและข้อเสียของ Monolithic และ Microservices Architecture ได้ครบและเปรียบเทียบกันได้</li>
+<li>วาดแผนภาพสถาปัตยกรรม CatCare Shop ที่รองรับผู้ใช้จำนวนมากและเพิ่ม feature ใหม่ได้ง่าย พร้อมอธิบายหน้าที่ของแต่ละส่วน</li>
+</ul></div>
+
+<div class="box task"><span class="box-title">✍️ วิธีใช้แบบฝึกหัดชุดนี้</span>
+<ol class="steps">
+<li><b>ลองทำเองก่อน</b> จับเวลาและเขียนคำตอบทุกข้อให้เสร็จเหมือนสอบจริง ข้อ 4 ให้วาดแผนภาพจริงก่อนดูตัวอย่าง</li>
+<li><b>จากนั้นจึงเปิดเฉลย</b> ใต้แต่ละข้อมีกล่อง "เฉลย / ตัวอย่างคำตอบ" ให้เทียบเนื้อหาและดูรายการ "จุดที่ผู้ตรวจมองหา" เพื่อประเมินคะแนนตนเอง</li>
+<li><b>ทบทวนส่วนที่ยังอ่อน</b> ข้อ 1 และ 2 ทบทวน <a href="ch2.html#s2-1">2.1 Separation of Concerns</a>, <a href="ch2.html#s2-2">2.2 Modularity และ Loose Coupling</a> และ <a href="ch2.html#s2-3">2.3 High Cohesion</a> ข้อ 3 ทบทวน <a href="ch4-microservices.html#s4-2-8">4.2.8 Monolith vs Microservices</a> และ <a href="ch4-compare.html#s4-4-1">4.4.1 ตารางเปรียบเทียบ</a> ข้อ 4 ทบทวน <a href="ch5.html#s5-1">5.1 Horizontal vs Vertical Scaling</a> และ <a href="ch5.html#s5-4">5.4 Designing for Change</a></li>
+</ol>
+</div>
+
+<h2 id="h-67830dc">คำชี้แจงและภาพรวมข้อสอบกลางภาค</h2>
+<div class="box warn"><span class="box-title">⚠️ หมายเหตุจากผู้สอน</span>
+<p>พิมพ์คำตอบลงในไฟล์ word หรือ pdf (ไม่ต้องเขียนลงกระดาษ) โดยข้อ 4 สามารถใช้เครื่องมือช่วยวาดแผนภาพได้ เช่น <a href="https://app.diagrams.net" target="_blank" rel="noopener">https://app.diagrams.net</a> จากนั้นอัปโหลดขึ้น Ms Team</p></div>
+
+<div class="table-wrap"><table>
+<thead><tr><th>ข้อ</th><th>เรื่องที่ถาม</th><th>คะแนน</th><th>บทที่เกี่ยวข้อง</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>หลักการพื้นฐานข้อใดสำคัญที่สุด</td><td>5 คะแนน</td><td><a href="ch2.html">บทที่ 2</a></td></tr>
+<tr><td>2</td><td>วิเคราะห์ปัญหาระบบร้านอาหารด้วย SoC และ Modularity</td><td>7 คะแนน</td><td><a href="ch2.html">บทที่ 2</a>, <a href="ch4.html">4.1</a></td></tr>
+<tr><td>3</td><td>ข้อดีและข้อเสียของ Monolithic และ Microservices</td><td>5 คะแนน</td><td><a href="ch4-microservices.html">4.2</a>, <a href="ch4-compare.html">4.4</a></td></tr>
+<tr><td>4</td><td>วาดแผนภาพสถาปัตยกรรม Cat Care Shop (Scalability, Flexibility)</td><td>8 คะแนน</td><td><a href="ch5.html">บทที่ 5</a>, <a href="ch4-microservices.html">4.2</a></td></tr>
+<tr><td colspan="2"><b>รวม</b></td><td><b>25 คะแนน</b></td><td></td></tr>
+</tbody></table></div>
+
+<h2 id="h-abff5ec">ข้อ 1: หลักการพื้นฐานข้อใดสำคัญที่สุด (5 คะแนน)</h2>
+<div class="box task"><span class="box-title">✍️ โจทย์ข้อ 1 (5 คะแนน)</span>
+<p>จากหลักการพื้นฐานของสถาปัตยกรรมซอฟต์แวร์ด้านล่าง นักศึกษาคิดว่าหลักการข้อใดสำคัญที่สุด อธิบายและให้เหตุผลโดยละเอียด</p>
+<ul>
+<li>Separation of Concerns</li>
+<li>Modularity และ Loose Coupling</li>
+<li>High Cohesion</li>
+</ul></div>
+
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ข้อ 1</summary>
+<p>ข้อนี้เป็นข้อสอบแสดงความคิดเห็น <b>ไม่มีตัวเลือกที่ผิด</b> คะแนนขึ้นกับว่าอธิบายหลักการที่เลือกได้ถูกต้อง ให้เหตุผลเชิงสถาปัตยกรรมได้หนักแน่น และเชื่อมโยงกับอีก 2 หลักการได้หรือไม่ ตัวอย่างคำตอบด้านล่างเลือก Separation of Concerns</p>
+
+<div class="box sample"><span class="box-title">📄 ตัวอย่างคำตอบ: เลือก Separation of Concerns</span>
+<p><b>คำตอบ:</b> ข้าพเจ้าเห็นว่า <b>Separation of Concerns (SoC)</b> สำคัญที่สุด</p>
+<p><b>ความหมาย:</b> Separation of Concerns คือการแยกความรับผิดชอบของระบบออกเป็นส่วน ๆ โดยแต่ละส่วนดูแลเรื่องเดียว ในระบบทั่วไปมี 3 ความรับผิดชอบหลักที่ไม่ควรนำมาปนกัน ได้แก่ Presentation/UI Concern (แสดงผลและรับอินพุต) Business Logic Concern (กติกาทางธุรกิจ เช่น คิดส่วนลด ตรวจสต็อก) และ Data/Storage Concern (อ่านและเก็บข้อมูล)</p>
+<p><b>เหตุผลข้อที่ 1: SoC เป็นจุดเริ่มต้นของหลักการอื่น</b> ก่อนจะแบ่งระบบเป็นโมดูล (Modularity) ได้ ผู้ออกแบบต้องตอบให้ได้ก่อนว่าระบบมี "เรื่อง" อะไรบ้าง และเรื่องใดควรแยกจากกัน คำถามนี้คือ SoC เมื่อแยกเรื่องได้ชัด โมดูลที่ได้จะมีหน้าที่เดียวโดยธรรมชาติ ซึ่งก็คือ High Cohesion และเมื่อแต่ละส่วนรู้เฉพาะเรื่องของตน การพึ่งพากันก็ลดลง ซึ่งก็คือ Loose Coupling กล่าวได้ว่าอีก 2 หลักการเป็นผลต่อเนื่องจาก SoC</p>
+<p><b>เหตุผลข้อที่ 2: SoC เป็นฐานของรูปแบบสถาปัตยกรรมที่ใช้จริง</b> Layered Architecture แยกระบบเป็น Presentation, Business Logic, Data Access และ Database ตามความรับผิดชอบ MVC แยก Model, View, Controller และ Microservices แยกระบบเป็น service ตามขอบเขตทางธุรกิจ ทั้งหมดล้วนเริ่มจากแนวคิดเดียวกันคือแยกความรับผิดชอบ</p>
+<p><b>เหตุผลข้อที่ 3: SoC ส่งผลโดยตรงต่อคุณภาพของระบบ</b> เมื่อแยกความรับผิดชอบแล้ว แก้ไขส่วนหนึ่งได้โดยไม่กระทบส่วนอื่น (Maintainability) ทดสอบแต่ละส่วนแยกกันได้ (Testability) ทีมหลายคนทำงานคู่ขนานได้โดยไม่ชนกัน และเปลี่ยนเทคโนโลยีของบางส่วนได้ เช่น เปลี่ยนหน้าเว็บเป็นแอปมือถือโดยไม่ต้องเขียนกติกาธุรกิจใหม่</p>
+<p><b>ตัวอย่าง:</b> ในระบบสั่งอาหารในมหาวิทยาลัย หากหน้า Checkout เขียน HTML คำนวณราคาและส่วนลด และเขียน SQL บันทึกคำสั่งซื้อไว้ในไฟล์เดียว เมื่อร้านต้องการเปลี่ยนเงื่อนไขส่วนลด นักพัฒนาต้องเข้าไปแก้ในไฟล์ที่ปนทั้งหน้าจอและฐานข้อมูล เสี่ยงทำให้ส่วนอื่นพัง แต่หากแยกเป็นส่วนแสดงผล ส่วนคำนวณ (เช่น OrderService) และส่วนเข้าถึงข้อมูล (เช่น OrderRepository) การเปลี่ยนส่วนลดจะแก้เพียงส่วนคำนวณเท่านั้น</p>
+<p><b>สรุป:</b> ทั้ง 3 หลักการต้องใช้ร่วมกัน แต่ SoC เป็นคำถามแรกที่ต้องตอบก่อนเสมอ หากแยกความรับผิดชอบไม่ได้ ก็ไม่สามารถสร้างโมดูลที่ดี ลดการพึ่งพา หรือทำให้แต่ละส่วนมี Cohesion สูงได้ ข้าพเจ้าจึงเห็นว่า SoC สำคัญที่สุด อย่างไรก็ตาม การแยกส่วนมากเกินไปก็เพิ่มความซับซ้อน จึงต้องชั่งน้ำหนัก (Trade-off) ให้เหมาะกับขนาดของระบบ</p>
+</div>
+
+<div class="box key"><span class="box-title">📌 ถ้าเลือกหลักการอื่น ควรให้เหตุผลแนวใด</span>
+<ul>
+<li><b>Modularity และ Loose Coupling:</b> ชี้ว่าเป็นหลักที่ทำให้ระบบ "เปลี่ยนได้" จริง แต่ละโมดูลพัฒนา ทดสอบ และแก้ไขได้อิสระ และเมื่อสื่อสารผ่าน Interface หรือ API เช่น <code>pay(amount, method)</code> การเปลี่ยนวิธีชำระเงินจะไม่กระทบส่วนสั่งซื้อ อีกทั้งเป็นฐานของ Flexibility ในบทที่ 5 และของ Microservices</li>
+<li><b>High Cohesion:</b> ชี้ว่าเป็นตัววัดคุณภาพภายในของแต่ละโมดูล โมดูลที่ทำงานเรื่องเดียวและจบในตัวเองจะเข้าใจง่าย แก้ไขง่าย ทดสอบง่าย และนำกลับมาใช้ซ้ำได้ ยกตัวอย่าง OrderManager ที่ทำทุกอย่างปนกัน (Low Cohesion) เทียบกับการแยกเป็นคลาสที่มีหน้าที่เดียว</li>
+</ul></div>
+
+<p><b>จุดที่ผู้ตรวจมองหา</b></p>
+<ul class="checklist">
+<li>ระบุชัดว่าเลือกหลักการใด และให้ความหมายถูกต้องตาม <a href="ch2.html#s2-1">หัวข้อ 2.1</a>, <a href="ch2.html#s2-2">2.2</a> หรือ <a href="ch2.html#s2-3">2.3</a></li>
+<li>มีเหตุผลอย่างน้อย 2 ถึง 3 ข้อที่เป็นเหตุผลเชิงสถาปัตยกรรม (แก้ไขง่าย ทดสอบง่าย ทีมทำงานคู่ขนาน รองรับการเปลี่ยนแปลง) ไม่ใช่แค่ "เพราะสำคัญ"</li>
+<li>มีตัวอย่างประกอบ เช่น ระบบสั่งอาหารในมหาวิทยาลัย</li>
+<li>อธิบายความเชื่อมโยงกับอีก 2 หลักการ และยอมรับว่ามี Trade-off ตาม <a href="ch2.html#s2-4">หัวข้อ 2.4</a></li>
+</ul>
+</details>
+
+<h2 id="h-fd38f95">ข้อ 2: วิเคราะห์ปัญหาระบบร้านอาหารด้วย SoC และ Modularity (7 คะแนน)</h2>
+<div class="box task"><span class="box-title">✍️ โจทย์ข้อ 2 (7 คะแนน)</span>
+<p>ระบบร้านอาหารแห่งหนึ่ง มีลักษณะการเขียนชุดคำสั่ง ดังนี้</p>
+<ul>
+<li>ไฟล์เดียวทำทุกอย่าง (จองโต๊ะ + ชำระเงิน และอื่น ๆ)</li>
+<li>ฟังก์ชันเดียวจัดการทั้ง จองโต๊ะ, ชำระเงิน, และการให้คะแนน rating</li>
+<li>เรียกใช้ฐานข้อมูล โดยเขียน SQL ตรง ๆ ในทุกไฟล์</li>
+</ul>
+<p>ตอบคำถามต่อไปนี้</p>
+<p>2.1 วิเคราะห์ปัญหาของระบบนี้โดยวิเคราะห์แต่ละแนวคิด ดังนี้</p>
+<ul>
+<li>Separation of Concerns</li>
+<li>Modularity</li>
+</ul></div>
+
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ข้อ 2</summary>
+<div class="box sample"><span class="box-title">📄 ตัวอย่างคำตอบ: มุมมอง Separation of Concerns</span>
+<p>Separation of Concerns กำหนดให้แยกความรับผิดชอบหลัก 3 เรื่อง คือ การแสดงผล (Presentation) กติกาทางธุรกิจ (Business Logic) และการเข้าถึงข้อมูล (Data Access) ระบบร้านอาหารนี้ละเมิดหลักการดังกล่าวทั้ง 3 ลักษณะ</p>
+<ol>
+<li><b>ไฟล์เดียวทำทุกอย่าง:</b> หน้าจอ กติกาการจองโต๊ะ กติกาการชำระเงิน และคำสั่งฐานข้อมูลอยู่ปนกันในไฟล์เดียว เมื่อต้องการเปลี่ยนหน้าตาของหน้าจอ ผู้พัฒนาต้องเข้าไปแก้ไฟล์ที่มีตรรกะการชำระเงินอยู่ด้วย จึงเสี่ยงทำให้ส่วนที่ไม่เกี่ยวข้องพัง และอ่านโค้ดเข้าใจได้ยาก</li>
+<li><b>ฟังก์ชันเดียวจัดการทั้งจองโต๊ะ ชำระเงิน และ rating:</b> ทั้งสามเรื่องเป็นคนละ concern ที่มีเหตุผลในการเปลี่ยนแปลงต่างกัน (เช่น ร้านเปลี่ยนนโยบายการจองโต๊ะ ร้านเพิ่มช่องทางชำระเงิน ร้านเปลี่ยนเกณฑ์การให้คะแนน) แต่ทุกการเปลี่ยนต้องแก้ฟังก์ชันเดียวกัน ฟังก์ชันจึงยาวขึ้นเรื่อย ๆ ทดสอบเฉพาะเรื่องไม่ได้ และหากการคำนวณ rating ผิดพลาด อาจทำให้การจองโต๊ะหรือการชำระเงินล้มเหลวไปด้วย</li>
+<li><b>เขียน SQL ตรง ๆ ในทุกไฟล์:</b> งานด้านข้อมูล (Data Access) ถูกกระจายไปปนกับทุกส่วน เมื่อเปลี่ยนโครงสร้างตาราง เช่น เปลี่ยนชื่อคอลัมน์ในตารางการจอง ต้องไล่แก้ SQL ทุกไฟล์ เสี่ยงลืมแก้บางจุด และยังเปิดโอกาสให้เกิดช่องโหว่ เช่น SQL Injection ในหลายจุดพร้อมกัน</li>
+</ol>
+<p><b>สรุปมุมมอง SoC:</b> ระบบนี้ไม่มีขอบเขตความรับผิดชอบ การแก้ไขเรื่องหนึ่งกระทบเรื่องอื่นเสมอ จึงดูแลรักษายาก (Maintainability ต่ำ) และทดสอบยาก (Testability ต่ำ)</p>
+</div>
+
+<div class="box sample"><span class="box-title">📄 ตัวอย่างคำตอบ: มุมมอง Modularity</span>
+<p>Modularity คือการแบ่งระบบเป็นโมดูลย่อยที่มีหน้าที่ชัดเจน แต่ละโมดูลพัฒนา ทดสอบ และแก้ไขได้อย่างอิสระ และควรเชื่อมกันแบบหลวม (Loose Coupling) ผ่าน Interface หรือ API ระบบร้านอาหารนี้มีปัญหาด้าน Modularity ดังนี้</p>
+<ol>
+<li><b>ไม่มีโมดูลเลย:</b> ทั้งระบบเป็นก้อนเดียว จึงแบ่งงานให้นักพัฒนาหลายคนได้ยาก ทุกคนต้องแก้ไฟล์เดียวกันจนเกิดโค้ดชนกัน และไม่สามารถนำส่วนใดไปใช้ซ้ำ เช่น นำส่วนชำระเงินไปใช้กับระบบสั่งอาหารกลับบ้านได้</li>
+<li><b>ฟังก์ชันเดียวทำหลายเรื่อง (Low Cohesion):</b> ฟังก์ชันที่รวมการจองโต๊ะ การชำระเงิน และ rating ทำให้ไม่มีขอบเขตของโมดูล ต้องเข้าใจทั้งฟังก์ชันก่อนจึงจะแก้จุดเล็ก ๆ ได้</li>
+<li><b>ผูกกับฐานข้อมูลแน่น (Tight Coupling):</b> เมื่อทุกไฟล์เขียน SQL ตรง ทุกส่วนจึงพึ่งพาโครงสร้างตารางโดยตรง หากเปลี่ยนฐานข้อมูลหรือโครงสร้างตาราง จะกระทบทั้งระบบ แทนที่จะกระทบเพียงชั้นเข้าถึงข้อมูลชั้นเดียว</li>
+<li><b>เพิ่ม feature ใหม่ยาก:</b> หากร้านต้องการเพิ่มระบบสั่งอาหารล่วงหน้าหรือสะสมแต้ม ต้องแทรกโค้ดลงในไฟล์และฟังก์ชันเดิม ทำให้ระบบใหญ่และเปราะบางขึ้นเรื่อย ๆ</li>
+</ol>
+</div>
+
+<div class="table-wrap compact"><table>
+<thead><tr><th>ลักษณะของโค้ด</th><th>ละเมิด SoC อย่างไร</th><th>ละเมิด Modularity อย่างไร</th><th>ผลกระทบ</th></tr></thead>
+<tbody>
+<tr><td>ไฟล์เดียวทำทุกอย่าง</td><td>UI, Business Logic และ Data ปนกัน</td><td>ไม่มีโมดูล แบ่งงานและใช้ซ้ำไม่ได้</td><td>แก้ยาก ทีมทำงานชนกัน</td></tr>
+<tr><td>ฟังก์ชันเดียวจัดการ 3 เรื่อง</td><td>จองโต๊ะ ชำระเงิน rating เป็นคนละ concern</td><td>Low Cohesion ไม่มีขอบเขตหน้าที่</td><td>แก้เรื่องหนึ่งกระทบอีกเรื่อง ทดสอบแยกไม่ได้</td></tr>
+<tr><td>SQL ตรง ๆ ในทุกไฟล์</td><td>Data Access กระจายไปทุกส่วน</td><td>Tight Coupling กับโครงสร้างตาราง</td><td>เปลี่ยน schema ต้องแก้ทุกไฟล์ เสี่ยง SQL Injection</td></tr>
+</tbody></table></div>
+
+<p><b>แนวทางแก้ (ส่วนที่ทำให้คำตอบสมบูรณ์):</b> แยกระบบเป็นชั้นตามแนวคิด <a href="ch4.html#s4-1-2">Layered Architecture</a> และแบ่งโมดูลตามเรื่องทางธุรกิจ 3 โมดูล คือ Reservation (จองโต๊ะ) Payment (ชำระเงิน) และ Rating (ให้คะแนน) แต่ละโมดูลมี Service สำหรับกติกาธุรกิจ และ Repository สำหรับ SQL ทั้งหมดของโมดูลนั้น ตัวอย่างโครงสร้าง</p>
+<div class="code-title">ตัวอย่างโครงสร้างโฟลเดอร์หลังปรับปรุง (ระบบร้านอาหาร)</div>
+<pre><code>restaurant/
+├── presentation/          ← หน้าจอ รับอินพุตและแสดงผลเท่านั้น
+│   ├── reservation.php
+│   ├── payment.php
+│   └── rating.php
+├── business/              ← กติกาธุรกิจ แยกเป็นโมดูลละเรื่อง
+│   ├── ReservationService.php   (ตรวจโต๊ะว่าง จองโต๊ะ ยกเลิก)
+│   ├── PaymentService.php       (คำนวณยอด ชำระเงิน)
+│   └── RatingService.php        (บันทึกและคำนวณคะแนน)
+├── data/                  ← SQL อยู่ที่ชั้นนี้ที่เดียว
+│   ├── ReservationRepository.php
+│   ├── PaymentRepository.php
+│   └── RatingRepository.php
+└── config/db.php          ← การเชื่อมต่อฐานข้อมูลจุดเดียว</code></pre>
+<p>ผลที่ได้คือ เปลี่ยนเกณฑ์ rating ก็แก้เพียง RatingService เปลี่ยนโครงสร้างตารางการจองก็แก้เพียง ReservationRepository และหน้า payment.php เรียก <code>PaymentService</code> ผ่านฟังก์ชันที่กำหนดไว้ โดยไม่ต้องรู้ว่าข้างในเขียน SQL อย่างไร</p>
+
+<p><b>จุดที่ผู้ตรวจมองหา</b></p>
+<ul class="checklist">
+<li>วิเคราะห์ครบทั้ง 2 แนวคิด แยกหัวข้อ SoC และ Modularity ชัดเจน</li>
+<li>วิเคราะห์ครบทั้ง 3 ลักษณะของโค้ด (ไฟล์เดียว ฟังก์ชันเดียว SQL ทุกไฟล์) ไม่ข้ามข้อใด</li>
+<li>บอก "ผลกระทบ" ที่เป็นรูปธรรม เช่น แก้ไขยาก ทดสอบยาก ทีมชนกัน เปลี่ยนฐานข้อมูลแล้วกระทบทั้งระบบ ตามกรณีศึกษาใน <a href="ch2.html#s2-1">หัวข้อ 2.1</a> และ <a href="ch2.html#s2-2">2.2</a></li>
+<li>ใช้ศัพท์ที่เกี่ยวข้องได้ถูกต้อง เช่น Tight Coupling, Low Cohesion, Data Access Layer</li>
+<li>เสนอแนวทางแก้ไขที่สอดคล้องกับปัญหา (แยกชั้น แยกโมดูล รวม SQL ไว้ใน Repository)</li>
+</ul>
+</details>
+
+<h2 id="h-e90850b">ข้อ 3: ข้อดีและข้อเสียของ Monolithic และ Microservices (5 คะแนน)</h2>
+<div class="box task"><span class="box-title">✍️ โจทย์ข้อ 3 (5 คะแนน)</span>
+<p>อธิบาย ดังต่อไปนี้ให้ชัดเจน</p>
+<ol>
+<li>ข้อดีและข้อเสียของ Monolithic</li>
+<li>ข้อดีและข้อเสียของ Microservices Architecture</li>
+</ol></div>
+
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ข้อ 3</summary>
+<div class="box sample"><span class="box-title">📄 ตัวอย่างคำตอบ 3.1: Monolithic</span>
+<p><b>ความหมาย:</b> Monolithic Architecture คือการสร้างทั้งระบบเป็น application เดียว เช่น ระบบ E-Commerce ที่มี User Module, Product Module, Order Module และ Payment Module อยู่ในโปรแกรมเดียวและมักใช้ database เดียว</p>
+<p><b>ข้อดี</b></p>
+<ul>
+<li><b>พัฒนาเริ่มต้นง่าย:</b> มีโครงการเดียว ไม่ต้องออกแบบการสื่อสารระหว่าง service เหมาะกับทีมเล็กและระบบที่ยังไม่ใหญ่</li>
+<li><b>deploy ง่าย:</b> นำโปรแกรมก้อนเดียวขึ้นเซิร์ฟเวอร์ได้ทันที</li>
+<li><b>ความซับซ้อนต่ำ:</b> ทุกโมดูลเรียกกันภายในโปรแกรม ไม่มีปัญหา network latency และใช้ transaction ของ database เดียวรักษาความถูกต้องของข้อมูลได้ง่าย ทดสอบและไล่หาข้อผิดพลาดในที่เดียวได้</li>
+</ul>
+<p><b>ข้อเสีย</b></p>
+<ul>
+<li><b>ระบบใหญ่ขึ้นเร็วและแก้ไขโค้ดยาก:</b> เมื่อเพิ่ม feature โค้ดทั้งหมดรวมกันจนเข้าใจยาก แก้จุดหนึ่งอาจกระทบอีกจุด</li>
+<li><b>ต้อง deploy ทั้งก้อน:</b> แก้เพียงเล็กน้อยก็ต้อง deploy ทั้งระบบใหม่ หากมีข้อผิดพลาดอาจทำให้ทั้งระบบหยุด</li>
+<li><b>scale ยาก:</b> หากมีผู้ใช้หน้าสินค้ามากเพียงส่วนเดียว ก็ต้อง scale ทั้งระบบ สิ้นเปลืองทรัพยากร</li>
+<li><b>ทีมทำงานชนกัน:</b> ทุกทีมแก้โค้ดในโปรแกรมเดียวกัน จึงต้องประสานงานมาก</li>
+</ul>
+</div>
+
+<div class="box sample"><span class="box-title">📄 ตัวอย่างคำตอบ 3.2: Microservices Architecture</span>
+<p><b>ความหมาย:</b> Microservices Architecture คือการแบ่งระบบออกเป็น service ขนาดเล็กหลายตัว เช่น User Service, Product Service, Order Service และ Payment Service แต่ละ service ทำงานเฉพาะด้าน มี database ของตัวเอง (Database per Service) deploy ได้อิสระ และสื่อสารกันผ่าน API</p>
+<p><b>ข้อดี</b></p>
+<ul>
+<li><b>scale ได้ดี:</b> scale เฉพาะ service ที่มีภาระมาก เช่น เพิ่มเฉพาะ Product Service ช่วงที่มีคนดูสินค้ามาก</li>
+<li><b>deploy แยกได้:</b> แก้ service หนึ่งแล้ว deploy เฉพาะ service นั้น ไม่กระทบส่วนอื่น</li>
+<li><b>ทีมทำงานแยกได้:</b> แต่ละทีมดูแล service ของตนเอง พัฒนาคู่ขนานได้ และเลือกเทคโนโลยีให้เหมาะกับงานได้</li>
+<li><b>แยกความเสียหาย:</b> service หนึ่งล่ม ส่วนอื่นยังให้บริการต่อได้ (เมื่อออกแบบร่วมกับเทคนิคด้าน Resilience)</li>
+</ul>
+<p><b>ข้อเสีย</b></p>
+<ul>
+<li><b>ระบบซับซ้อน:</b> มี service จำนวนมาก ต้องมี monitoring, logging และ tracing</li>
+<li><b>ต้องจัดการ network:</b> service คุยกันผ่าน network จึงมี latency และ network failure</li>
+<li><b>Data Consistency ทำได้ยาก:</b> ข้อมูลกระจายหลาย database การทำ transaction ข้าม service ต้องใช้เทคนิคอย่าง Saga Pattern หรือ Eventual Consistency</li>
+<li><b>Deployment ซับซ้อน:</b> ต้องใช้เครื่องมือ เช่น Docker, Kubernetes และ CI/CD Pipeline</li>
+</ul>
+</div>
+
+<div class="table-wrap"><table>
+<thead><tr><th>Feature</th><th>Monolith</th><th>Microservices</th></tr></thead>
+<tbody>
+<tr><td>Deployment</td><td>Deploy ทั้งระบบ</td><td>Deploy แยก</td></tr>
+<tr><td>Scaling</td><td>scale ทั้งระบบ</td><td>scale เฉพาะ service</td></tr>
+<tr><td>Database</td><td>database เดียว</td><td>หลาย database</td></tr>
+<tr><td>Complexity</td><td>ต่ำ</td><td>สูง</td></tr>
+</tbody></table></div>
+<p><b>ข้อสรุปที่ควรเขียนปิดท้าย:</b> ไม่มีแบบใดดีกว่าเสมอ Monolithic เหมาะกับระบบเล็กหรือเริ่มต้นที่ทีมเล็ก ส่วน Microservices เหมาะกับระบบขนาดใหญ่ ผู้ใช้มาก และหลายทีม แต่ต้องพร้อมรับความซับซ้อนที่เพิ่มขึ้น ซึ่งเป็น Trade-off ที่ต้องชั่งน้ำหนักตามบริบทของระบบ</p>
+
+<p><b>จุดที่ผู้ตรวจมองหา</b></p>
+<ul class="checklist">
+<li>ให้ความหมายสั้น ๆ ของทั้ง 2 แบบก่อนบอกข้อดีข้อเสีย</li>
+<li>มีข้อดีและข้อเสียฝั่งละอย่างน้อย 2 ข้อ ที่ตรงกับ <a href="ch4-microservices.html#s4-2-8">หัวข้อ 4.2.8</a> และ <a href="ch4-microservices.html#s4-2-10">Challenges ในหัวข้อ 4.2.10</a></li>
+<li>อธิบายเหตุผลของแต่ละข้อ ไม่ใช่เพียงเขียนคำสั้น ๆ เช่น บอกว่า "scale ยาก เพราะต้อง scale ทั้งระบบ"</li>
+<li>ข้อเสียของ Microservices ต้องไม่ลืมเรื่องความซับซ้อน network และ monitoring ซึ่งเป็นราคาที่ต้องจ่าย</li>
+</ul>
+</details>
+
+<h2 id="h-4843a3c">ข้อ 4: วาดแผนภาพสถาปัตยกรรม Cat Care Shop ที่รองรับ Scalability และ Flexibility (8 คะแนน)</h2>
+<div class="box task"><span class="box-title">✍️ โจทย์ข้อ 4 (8 คะแนน)</span>
+<p>วาดแผนภาพสถาปัตยกรรมระบบ “ร้านขายสินค้าแมวออนไลน์ Cat Care Shop” โดยสถาปัตยกรรมนี้ต้องรองรับคุณสมบัติของระบบ ดังต่อไปนี้</p>
+<ul>
+<li>สามารถรองรับผู้ใช้จำนวนมาก (Scalability)</li>
+<li>สามารถเพิ่ม feature ใหม่ได้ง่าย (Flexibility)</li>
+</ul></div>
+
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ข้อ 4</summary>
+<p>คำตอบที่ดีมี 2 ส่วน คือ <b>แผนภาพ</b> และ <b>คำอธิบายว่าแต่ละส่วนของแผนภาพตอบ Scalability และ Flexibility อย่างไร</b> ตัวอย่างนี้ต่อยอดจากภาพ CatCare Shop ใน <a href="ch5.html#s5-4">บทที่ 5</a> และ service ในปฏิบัติการ <a href="ch4-microservices-lab.html">CatCare Shop แบบ Microservices</a></p>
+
+<figure>
+<svg viewBox="0 0 900 640" width="900" height="640" role="img" aria-label="แผนภาพสถาปัตยกรรม Cat Care Shop ที่รองรับ Scalability และ Flexibility" style="max-width:100%;height:auto;background:#fff;border:1px solid #dde2ec;border-radius:10px" font-family="Sarabun, Tahoma, sans-serif" font-size="15">
+<title>แผนภาพสถาปัตยกรรม Cat Care Shop</title>
+<desc>ผู้ใช้ส่งคำขอไปยัง Load Balancer ซึ่งกระจายไปยัง App Server หลายเครื่อง ผ่าน API Gateway ไปยัง User, Product, Order, Payment Service และ Review Service ที่เพิ่มใหม่ แต่ละ service มีฐานข้อมูลของตัวเอง Order และ Payment ส่ง event ผ่าน Message Broker ไปยัง Notification Service</desc>
+<defs><marker id="ex6-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker></defs>
+<g stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#ex6-arr)">
+<line x1="450" y1="60" x2="450" y2="93"/>
+<line x1="400" y1="141" x2="262" y2="178"/><line x1="450" y1="141" x2="450" y2="178"/><line x1="500" y1="141" x2="638" y2="178"/>
+<line x1="260" y1="230" x2="380" y2="268"/><line x1="450" y1="230" x2="450" y2="268"/><line x1="640" y1="230" x2="520" y2="268"/>
+<line x1="330" y1="316" x2="92" y2="348"/><line x1="400" y1="316" x2="270" y2="348"/><line x1="450" y1="316" x2="450" y2="348"/><line x1="500" y1="316" x2="630" y2="348"/><line x1="570" y1="316" x2="808" y2="348"/>
+<line x1="90" y1="406" x2="90" y2="438"/><line x1="270" y1="406" x2="270" y2="438"/><line x1="450" y1="406" x2="450" y2="438"/><line x1="630" y1="406" x2="630" y2="438"/><line x1="810" y1="406" x2="810" y2="438"/>
+<line x1="380" y1="406" x2="380" y2="528"/><line x1="565" y1="406" x2="565" y2="528"/>
+<line x1="710" y1="553" x2="728" y2="553"/>
+</g>
+<g stroke-width="1.6">
+<rect x="300" y="10" width="300" height="50" rx="10" fill="#e6edff" stroke="#2f5bd3"/>
+<rect x="300" y="95" width="300" height="46" rx="10" fill="#fff3dc" stroke="#b26a00"/>
+<rect x="180" y="180" width="160" height="50" rx="10" fill="#fff3dc" stroke="#b26a00"/>
+<rect x="370" y="180" width="160" height="50" rx="10" fill="#fff3dc" stroke="#b26a00"/>
+<rect x="560" y="180" width="160" height="50" rx="10" fill="#fff3dc" stroke="#b26a00" stroke-dasharray="6 4"/>
+<rect x="250" y="270" width="400" height="46" rx="10" fill="#efe8ff" stroke="#7048c8"/>
+<rect x="10" y="350" width="160" height="56" rx="10" fill="#e3f5ec" stroke="#1f8a5b"/>
+<rect x="190" y="350" width="160" height="56" rx="10" fill="#e3f5ec" stroke="#1f8a5b"/>
+<rect x="370" y="350" width="160" height="56" rx="10" fill="#e3f5ec" stroke="#1f8a5b"/>
+<rect x="550" y="350" width="160" height="56" rx="10" fill="#e3f5ec" stroke="#1f8a5b"/>
+<rect x="730" y="350" width="160" height="56" rx="10" fill="#e3f5ec" stroke="#1f8a5b" stroke-dasharray="6 4"/>
+<rect x="35" y="440" width="110" height="48" rx="14" fill="#eef1f7" stroke="#5b6477"/>
+<rect x="215" y="440" width="110" height="48" rx="14" fill="#eef1f7" stroke="#5b6477"/>
+<rect x="395" y="440" width="110" height="48" rx="14" fill="#eef1f7" stroke="#5b6477"/>
+<rect x="575" y="440" width="110" height="48" rx="14" fill="#eef1f7" stroke="#5b6477"/>
+<rect x="755" y="440" width="110" height="48" rx="14" fill="#eef1f7" stroke="#5b6477" stroke-dasharray="6 4"/>
+<rect x="180" y="530" width="530" height="46" rx="10" fill="#fde8e6" stroke="#c0392b"/>
+<rect x="730" y="530" width="160" height="46" rx="10" fill="#e3f5ec" stroke="#1f8a5b"/>
+</g>
+<g fill="#1d2433" text-anchor="middle">
+<text x="450" y="32" font-weight="700">ผู้ใช้ (Client)</text><text x="450" y="51" font-size="13">Web Browser / Mobile App</text>
+<text x="450" y="124" font-weight="700">Load Balancer</text>
+<text x="260" y="202" font-weight="700">App Server 1</text><text x="260" y="221" font-size="13">Web / Frontend</text>
+<text x="450" y="202" font-weight="700">App Server 2</text><text x="450" y="221" font-size="13">Web / Frontend</text>
+<text x="640" y="202" font-weight="700">App Server N</text><text x="640" y="221" font-size="13">เพิ่มเครื่องได้</text>
+<text x="450" y="292" font-weight="700">API Gateway</text><text x="450" y="309" font-size="13">ทางเข้าเดียว · ตรวจสิทธิ์ · ส่งต่อคำขอ</text>
+<text x="90" y="374" font-weight="700">User Service</text><text x="90" y="394" font-size="13">สมาชิก / Login</text>
+<text x="270" y="374" font-weight="700">Product Service</text><text x="270" y="394" font-size="13">สินค้า / สต็อก</text>
+<text x="450" y="374" font-weight="700">Order Service</text><text x="450" y="394" font-size="13">คำสั่งซื้อ</text>
+<text x="630" y="374" font-weight="700">Payment Service</text><text x="630" y="394" font-size="13">ชำระเงิน</text>
+<text x="810" y="374" font-weight="700">Review Service</text><text x="810" y="394" font-size="13">feature ใหม่</text>
+<text x="90" y="469" font-size="13">User DB</text>
+<text x="270" y="469" font-size="13">Product DB</text>
+<text x="450" y="469" font-size="13">Order DB</text>
+<text x="630" y="469" font-size="13">Payment DB</text>
+<text x="810" y="469" font-size="13">Review DB</text>
+<text x="445" y="551" font-weight="700">Message Broker (Event Bus)</text><text x="445" y="569" font-size="13">OrderCreated · PaymentCompleted</text>
+<text x="810" y="551" font-weight="700">Notification</text><text x="810" y="569" font-size="13">Service</text>
+</g>
+<g fill="#5b6477" font-size="12.5">
+<text x="20" y="200">Horizontal Scaling:</text><text x="20" y="217">เพิ่ม App Server</text>
+<text x="20" y="290">Loose Coupling</text><text x="20" y="306">ผ่าน API</text>
+<text x="20" y="530">Database per Service</text>
+<text x="20" y="610">เส้นประ = ส่วนที่เพิ่มได้ภายหลังโดยไม่แก้ส่วนเดิม</text>
+<text x="20" y="628">ลูกศร = ทิศทางของคำขอหรือ event</text>
+</g>
+</svg>
+<figcaption>ตัวอย่างแผนภาพสถาปัตยกรรม Cat Care Shop: ชั้นบน (Load Balancer และ App Server หลายเครื่อง) ตอบ Scalability ชั้นล่าง (API Gateway, service แยกตามหน้าที่ และ Message Broker) ตอบ Flexibility กล่องเส้นประคือส่วนที่เพิ่มเข้าไปได้โดยไม่ต้องแก้ของเดิม</figcaption>
+</figure>
+
+<h4>คำอธิบายแต่ละส่วนของแผนภาพ</h4>
+<div class="table-wrap compact"><table>
+<thead><tr><th>ส่วนของแผนภาพ</th><th>หน้าที่</th><th>ตอบคุณสมบัติใด</th></tr></thead>
+<tbody>
+<tr><td>ผู้ใช้ (Client): Web Browser / Mobile App</td><td>ลูกค้าเลือกซื้อสินค้าแมวผ่านเว็บหรือแอป ทุกช่องทางเรียกระบบผ่านทางเข้าเดียวกัน</td><td>Flexibility (เพิ่มช่องทางใหม่ เช่น แอปมือถือ ได้โดยใช้ API เดิม)</td></tr>
+<tr><td>Load Balancer</td><td>รับคำขอทั้งหมด แล้วกระจายไปยัง App Server ที่ยังว่าง ไม่ให้เครื่องใดรับภาระเกิน</td><td>Scalability</td></tr>
+<tr><td>App Server 1, 2 ถึง N</td><td>ให้บริการหน้าเว็บ มีหลายเครื่องทำงานคู่กัน เมื่อผู้ใช้เพิ่มขึ้น เช่น ช่วงโปรโมชันหรือคลิปไวรัล ก็เพิ่มจำนวนเครื่อง (Horizontal Scaling)</td><td>Scalability (และช่วย Resilience: เครื่องหนึ่งล่ม เครื่องอื่นยังทำงาน)</td></tr>
+<tr><td>API Gateway</td><td>ทางเข้าเดียวไปยัง service ด้านหลัง ตรวจสิทธิ์ และส่งต่อคำขอไปยัง service ที่ถูกต้อง Client ไม่ต้องรู้ที่อยู่ของแต่ละ service</td><td>Flexibility (เพิ่มหรือย้าย service ได้โดยแก้ route ที่ Gateway เท่านั้น)</td></tr>
+<tr><td>User, Product, Order, Payment Service</td><td>แยกระบบตามหน้าที่ทางธุรกิจ แต่ละ service พัฒนา deploy และ scale ได้อิสระ เช่น ช่วงที่คนดูสินค้ามาก ให้เพิ่มเฉพาะ Product Service</td><td>ทั้ง Scalability (scale เฉพาะ service) และ Flexibility (Modularity)</td></tr>
+<tr><td>Review Service (เส้นประ)</td><td>ตัวอย่าง feature ใหม่: ให้ลูกค้ารีวิวสินค้า เพิ่มเป็น service ใหม่พร้อมฐานข้อมูลของตัวเอง แล้วเพิ่ม route ที่ API Gateway โดยไม่ต้องแก้ service เดิม</td><td>Flexibility</td></tr>
+<tr><td>ฐานข้อมูลแยกต่อ service (Database per Service)</td><td>แต่ละ service ดูแลข้อมูลของตัวเอง service อื่นต้องขอข้อมูลผ่าน API ไม่อ่านตารางของกันโดยตรง ลดการผูกกันแน่น และขยายฐานข้อมูลที่รับภาระมากได้แยกกัน (เช่น ทำ Replica ให้ Product DB)</td><td>Flexibility (Loose Coupling) และ Scalability</td></tr>
+<tr><td>Message Broker (Event Bus) และ Notification Service</td><td>Order Service และ Payment Service ประกาศ event เช่น OrderCreated, PaymentCompleted แล้วให้ Notification Service รับไปส่งอีเมลหรือข้อความ หากอนาคตต้องการเพิ่มงานใหม่ เช่น สะสมแต้ม ก็เพิ่มผู้รับ event ได้โดยไม่ต้องแก้ Order Service และงานเบื้องหลังไม่ทำให้การสั่งซื้อช้าลง</td><td>Flexibility และ Scalability</td></tr>
+</tbody></table></div>
+
+<div class="box sample"><span class="box-title">📄 ตัวอย่างคำอธิบายที่เขียนใต้แผนภาพ</span>
+<p><b>การรองรับผู้ใช้จำนวนมาก (Scalability):</b> ระบบใช้ Horizontal Scaling โดยมี Load Balancer กระจายคำขอไปยัง App Server หลายเครื่อง เมื่อผู้ใช้เพิ่มขึ้นสามารถเพิ่มเครื่องได้ทันที นอกจากนี้ระบบถูกแยกเป็น service จึง scale เฉพาะส่วนที่มีภาระมาก เช่น Product Service ในช่วงที่มีคนเข้าดูสินค้าจำนวนมาก แทนที่จะต้อง scale ทั้งระบบ และงานที่ไม่ต้องตอบทันที เช่น ส่งการแจ้งเตือน ถูกส่งผ่าน Message Broker ไปทำเบื้องหลัง</p>
+<p><b>การเพิ่ม feature ใหม่ได้ง่าย (Flexibility):</b> ระบบแบ่งเป็น service ตามหน้าที่ (Modularity) และสื่อสารผ่าน API ที่ API Gateway (Loose Coupling, API-first) แต่ละ service มีฐานข้อมูลของตัวเอง เมื่อต้องการเพิ่ม feature ใหม่ เช่น รีวิวสินค้า ก็สร้าง Review Service แล้วลงทะเบียน route ที่ API Gateway โดยไม่กระทบ service เดิม และงานใหม่ที่ต้องทำเมื่อมีคำสั่งซื้อก็เพียงเพิ่มผู้รับ event จาก Message Broker</p>
+</div>
+
+<div class="box warn"><span class="box-title">⚠️ ข้อควรระวังที่ควรกล่าวถึงเพื่อให้คำตอบสมบูรณ์</span>
+<p>สถาปัตยกรรมนี้แลกมากับความซับซ้อนที่สูงขึ้น ต้องมี monitoring ดูแลหลาย service ต้องจัดการ network latency และความสอดคล้องของข้อมูลระหว่างฐานข้อมูล ถ้าร้านยังเล็ก อาจเริ่มจาก Layered Architecture ที่แยกชั้นชัดเจนก่อน แล้วค่อยแยก service เมื่อมีผู้ใช้มากขึ้น นี่คือ Trade-off ที่ผู้ออกแบบต้องชั่งน้ำหนัก</p></div>
+
+<p><b>จุดที่ผู้ตรวจมองหา</b></p>
+<ul class="checklist">
+<li>แผนภาพอ่านได้ชัด มีกล่องและลูกศรแสดงทิศทางของคำขอ และมีชื่อกำกับทุกกล่อง</li>
+<li>มีกลไกด้าน Scalability ที่เห็นในภาพ: Load Balancer และ Server หลายเครื่อง (Horizontal Scaling) ตาม <a href="ch5.html#s5-1">หัวข้อ 5.1</a></li>
+<li>มีกลไกด้าน Flexibility ที่เห็นในภาพ: แยก service หรือโมดูล ติดต่อกันผ่าน API หรือ API Gateway ตาม <a href="ch4-microservices.html#s4-2-6">หัวข้อ 4.2.6</a> และ <a href="ch5.html#s5-4">5.4</a></li>
+<li>แสดงฐานข้อมูลอย่างมีเหตุผล เช่น Database per Service ตาม <a href="ch4-microservices.html#s4-2-3">หัวข้อ 4.2.3</a> หรือ Replica</li>
+<li>มีคำอธิบายประกอบว่าแต่ละส่วนช่วย Scalability หรือ Flexibility อย่างไร และยกตัวอย่างการเพิ่ม feature ใหม่ 1 อย่าง</li>
+<li>ชื่อ service สอดคล้องกับธุรกิจร้านขายสินค้าแมว (สินค้า คำสั่งซื้อ ชำระเงิน สมาชิก) ไม่ใช่กล่องลอย ๆ ที่ไม่บอกหน้าที่</li>
+</ul>
+</details>
+
+<h2 id="h-a0dacfe">สรุปทักษะที่ฝึกในข้อสอบกลางภาค</h2>
+<div class="box key"><span class="box-title">📌 ประเด็นสำคัญ</span>
+<ul>
+<li><b>ข้อ 1</b> ฝึกเลือกจุดยืนและให้เหตุผลเชิงสถาปัตยกรรม: SoC, Modularity และ Loose Coupling และ High Cohesion เสริมกัน ไม่มีข้อใดผิด แต่ต้องอธิบายให้หนักแน่น</li>
+<li><b>ข้อ 2</b> ฝึกมองโค้ดแล้วชี้ว่าละเมิดหลักการใด: ไฟล์เดียวทำทุกอย่าง ฟังก์ชันเดียวทำหลายเรื่อง และ SQL กระจายทุกไฟล์ คืออาการของการขาด SoC และ Modularity</li>
+<li><b>ข้อ 3</b> ฝึกเปรียบเทียบรูปแบบสถาปัตยกรรมแบบเห็นทั้งสองด้าน: Monolithic ง่ายแต่โตแล้วแก้ยาก Microservices ยืดหยุ่นและ scale ดีแต่ซับซ้อน</li>
+<li><b>ข้อ 4</b> ฝึกแปลงคุณสมบัติที่ต้องการ (Scalability, Flexibility) ให้เป็นส่วนประกอบในแผนภาพ และอธิบายว่าแต่ละกล่องตอบโจทย์ใด</li>
+</ul></div>
+
+<div class="box bridge"><span class="box-title">➡️ ต่อไป: Workshop เลือกสถาปัตยกรรม CampusService Hub</span>หลังจากฝึกอธิบายและวาดสถาปัตยกรรมในข้อสอบกลางภาคแล้ว แบบฝึกหัดถัดไปจะพาไปใช้กระบวนการตัดสินใจของบทที่ 6 เพื่อเลือกสถาปัตยกรรมให้ระบบ CampusService Hub พร้อมแนวคำตอบ <a href="ex7.html">ไปแบบฝึกหัด 7</a></div>
+<p class="sources">ที่มา: เรียบเรียงจากไฟล์ข้อสอบกลางภาค (Midterm.pdf) ของผู้สอน</p>
+
+</article></main>
+</body>
+</html>

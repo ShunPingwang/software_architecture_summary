@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>แบบฝึกหัด 8 Workshop ParcelTrack Campus พร้อมเฉลย (บทที่ 6) · สถาปัตยกรรมซอฟต์แวร์ 819710</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/toc.js"></script>
+<script src="assets/site.js"></script>
+</head>
+<body>
+<main><article class="content">
+
+<div class="chapter-kicker">แบบฝึกหัดและแบบทดสอบ · แบบฝึกหัด 8 (บทที่ 6)</div>
+<h1>Workshop ParcelTrack Campus: พิจารณาเลือกสถาปัตยกรรมที่มีอยู่หรือออกแบบเฉพาะโครงการ พร้อมเฉลย</h1>
+<p class="lead">ใบงานชุดนี้ให้โจทย์ใหม่ที่ไม่เคยเห็นในบทเรียน คือระบบรับฝากและติดตามพัสดุระหว่างอาคารและวิทยาเขต ParcelTrack Campus ผู้เรียนจะเดินตามกระบวนการตัดสินใจของบทที่ 6 ครบ 10 STEP ตั้งแต่อ่านปัญหาธุรกิจ หา Architecture Drivers ตรวจ Fit และ Gap เปรียบเทียบทางเลือก เสนอแบบระยะ A เขียน ADR วางแผนทดสอบ ไปจนถึงสรุปเสนอผู้ว่าจ้าง โดยมีเฉลยของผู้สอนกำกับทุกข้อ</p>
+
+<div class="box bridge"><span class="box-title">🔗 เชื่อมจากหน้าก่อน</span>หน้าก่อนเฉลย Workshop เลือกสถาปัตยกรรมให้ CampusService Hub ซึ่งเป็นระบบที่ผู้เรียนเห็นมาแล้วตลอดบทที่ 6 หน้านี้ให้ใช้กระบวนการเดียวกันกับระบบใหม่ที่มีโจทย์ยากกว่าเดิมหนึ่งเรื่อง คือเครือข่ายบางจุดหลุดได้ ทำให้ต้องคิดเรื่อง Offline Buffer การซิงก์ซ้ำ และการป้องกันข้อมูลซ้ำ พร้อมกับข้อจำกัดของทีมเล็ก 4 คน ผู้เรียนจะได้ฝึกแยกให้ออกว่าปัญหาใดต้องเปลี่ยน Architectural Style จริง และปัญหาใดแก้ได้ด้วยกลไกระดับ Implementation</div>
+
+<div class="box objectives"><span class="box-title">🎯 เมื่อจบหน้านี้ ผู้เรียนจะสามารถ</span>
+<ul>
+<li>วิเคราะห์ Architecture Drivers จาก FR, NFR, Constraints และความเสี่ยงของระบบ ParcelTrack Campus</li>
+<li>เปรียบเทียบ Layered, Microservices, Event-Driven และแนวทางเฉพาะระบบอย่างมีเหตุผล โดยไม่ให้คะแนนสถาปัตยกรรมจากความรู้สึก</li>
+<li>ระบุ Architectural Fit และ Architectural Gap และแยกช่องว่างจริงออกจากปัญหาที่แก้ได้ด้วย Unique Constraint, Idempotency, Background Worker หรือ Offline Queue</li>
+<li>เสนอแบบสถาปัตยกรรมระยะ A ที่สอดคล้องกับโครงการ เขียน ADR-001 และอธิบาย Trade-offs</li>
+<li>วางแผน Prototype และการทดสอบก่อนนำไปใช้จริง และกำหนด Revisit Triggers สำหรับระยะ B</li>
+</ul></div>
+
+<div class="box task"><span class="box-title">✍️ วิธีใช้แบบฝึกหัดชุดนี้</span>
+<ol class="steps">
+<li><b>อ่านส่วน A ถึง D ให้ครบก่อน</b> ทั้งสถานการณ์ FR NFR และข้อจำกัด เพราะทุก STEP ต้องอ้างกลับมาที่รหัส FR/NFR หรือข้อจำกัดเหล่านี้</li>
+<li><b>ลงมือตอบเองก่อนเปิดเฉลย</b> เขียนคำตอบลงกระดาษหรือไฟล์ของตนเองทีละ STEP ตามเวลาที่แนะนำ (รวม 150–180 นาที) แล้วจึงเปิดกล่องเฉลยใต้ข้อนั้นเพื่อเทียบ</li>
+<li><b>เทียบเหตุผล ไม่ใช่เทียบคำ</b> คำตอบของผู้เรียนอาจใช้ถ้อยคำต่างจากเฉลยได้ ให้ตรวจว่าเหตุผลอ้างอิง FR/NFR/ข้อจำกัด และมีหลักฐานที่ต้องพิสูจน์ครบหรือไม่ แล้วอ่านรายการ "จุดที่ผู้ตรวจมองหา"</li>
+<li><b>ทบทวนเนื้อหาที่เกี่ยวข้อง</b> ก่อนหรือระหว่างทำ: กระบวนการตัดสินใจ 5 ขั้นใน <a href="ch6.html#s6-2">หัวข้อ 6.2</a> โดยเฉพาะ Architecture Drivers (<a href="ch6.html#s6-2-1">6.2.1</a>) Fit และ Gap (<a href="ch6.html#s6-2-3">6.2.3</a>) Trade-offs (<a href="ch6.html#s6-2-4">6.2.4</a>) Prototype (<a href="ch6.html#s6-2-5">6.2.5</a>) และ ADR (<a href="ch6.html#s6-2-7">6.2.7</a>), ตัวอย่างการเดินครบ 10 STEP ใน <a href="ch6-hub.html">กรณีศึกษา CampusService Hub</a>, การเขียน Quality Attribute Scenario ใน <a href="ch3.html#s3-9">หัวข้อ 3.9</a>, การประเมินด้วยสถานการณ์จำลองและข้อแลกเปลี่ยนใน <a href="ch7.html#s7-4">หัวข้อ 7.4</a> และ <a href="ch7.html#s7-6">7.6</a> และการวาด Component Diagram ใน <a href="ch8.html#s8-4-4">หัวข้อ 8.4.4</a></li>
+</ol></div>
+
+<h2 id="h-e187e53">คำชี้แจงและเป้าหมายของใบงาน ParcelTrack Campus</h2>
+<div class="box task"><span class="box-title">✍️ ใบงานสำหรับนักศึกษา</span>
+<p><b>WORKSHOP: พิจารณาเลือกสถาปัตยกรรมซอฟต์แวร์ที่มีอยู่ หรือออกแบบเฉพาะโครงการ</b><br>
+กรณีศึกษา ParcelTrack Campus: ระบบรับฝากและติดตามพัสดุระหว่างอาคารและวิทยาเขต<br>
+วิชา 819710 สถาปัตยกรรมซอฟต์แวร์</p>
+<p>ชื่อ–นามสกุล <span class="blank long"></span> รหัสนักศึกษา <span class="blank"></span> กลุ่ม <span class="blank"></span><br>
+วันที่ <span class="blank"></span> เวลาแนะนำ 150–180 นาที</p>
+<p><b>คำชี้แจง</b> ศึกษารายละเอียดระบบในส่วน A–D แล้วดำเนินกิจกรรม STEP 1–10 ให้ครบ ส่งเอกสารที่กรอกคำตอบพร้อมแผนภาพสถาปัตยกรรมและ Architecture Decision Record (ADR)</p>
+<p><b>เป้าหมายกิจกรรม</b></p>
+<ol>
+<li>วิเคราะห์ Architecture Drivers จาก FR, NFR, Constraints และความเสี่ยง</li>
+<li>เปรียบเทียบ Layered, Microservices, Event-Driven และแนวทางเฉพาะระบบอย่างมีเหตุผล</li>
+<li>ระบุ Architectural Fit และ Gap โดยไม่ให้คะแนนสถาปัตยกรรมแบบคาดเดา</li>
+<li>เสนอแบบสถาปัตยกรรมที่สอดคล้องกับโครงการ และอธิบาย Trade-offs</li>
+<li>เสนอแผน Prototype/Testing ก่อนนำไปใช้จริง</li>
+</ol>
+</div>
+
+<div class="box key"><span class="box-title">📌 ข้อสำคัญจากผู้สอน</span>ไม่มีคำตอบที่ถูกเพียงสถาปัตยกรรมเดียว คะแนนประเมินท้ายใบงานเป็นคะแนนคุณภาพการวิเคราะห์ของนักศึกษา ไม่ใช่คะแนนที่กำหนดขึ้นสำหรับสถาปัตยกรรมแต่ละชนิด</div>
+
+<div class="table-wrap compact"><table>
+<thead><tr><th>ส่วนของใบงาน</th><th>สิ่งที่ต้องทำ</th><th>เวลาแนะนำ</th></tr></thead>
+<tbody>
+<tr><td>ส่วน A–D</td><td>อ่านโจทย์ ตอบคำถามก่อนเริ่ม (ข้อ 1) กรอก Quality Attribute Scenario (ข้อ 2) และระบุสมมติฐาน 2 ข้อ (ข้อ 3)</td><td>ก่อนเริ่ม STEP</td></tr>
+<tr><td>STEP 1</td><td>วิเคราะห์ปัญหาธุรกิจและ Stakeholders (ข้อ 4–5)</td><td>15 นาที</td></tr>
+<tr><td>STEP 2</td><td>จัดประเภท FR และ Data Consistency, Given/When/Then (ข้อ 6–7)</td><td>15 นาที</td></tr>
+<tr><td>STEP 3</td><td>หา Architecture Drivers (ข้อ 8)</td><td>15 นาที</td></tr>
+<tr><td>STEP 4</td><td>ตรวจทางเลือกเริ่มต้น (ข้อ 9)</td><td>15 นาที</td></tr>
+<tr><td>STEP 5</td><td>ตรวจ Architectural Gap (ข้อ 10)</td><td>20 นาที</td></tr>
+<tr><td>STEP 6</td><td>เปรียบเทียบ 4 ทางเลือกและเขียน Trade-offs (ข้อ 11–12)</td><td>25 นาที</td></tr>
+<tr><td>STEP 7</td><td>เสนอแบบสถาปัตยกรรมระยะ A และวาด Diagram (ข้อ 13)</td><td>20 นาที</td></tr>
+<tr><td>STEP 8</td><td>Architecture Decision Record ADR-001 (ข้อ 14)</td><td>15 นาที</td></tr>
+<tr><td>STEP 9</td><td>แผน Prototype/Validation (ข้อ 15)</td><td>15 นาที</td></tr>
+<tr><td>STEP 10</td><td>สรุปเพื่อเสนอผู้ว่าจ้าง (ข้อ 16)</td><td>10 นาที</td></tr>
+</tbody></table></div>
+
+<h2 id="h-a313842">ส่วน A สถานการณ์จำลองของโครงการ ParcelTrack Campus</h2>
+<div class="box case"><span class="box-title">🧩 กรณีศึกษา: ParcelTrack Campus</span>
+<p>มหาวิทยาลัยแห่งหนึ่งมีศูนย์รับพัสดุกลางและจุดรับฝากในอาคารเรียน/สำนักงาน เจ้าหน้าที่รับพัสดุจากบริษัทขนส่งแล้วนำเข้าระบบ ระบุผู้รับ จากนั้นเจ้าหน้าที่ประจำอาคารสแกนรับพัสดุและแจ้งผู้รับให้มารับของ ปัจจุบันแต่ละอาคารบันทึกข้อมูลแยกในสเปรดชีต ผู้รับต้องโทรสอบถาม พัสดุบางรายการถูกบันทึกซ้ำจากการสแกนหลายครั้ง และเมื่ออินเทอร์เน็ตขัดข้องเจ้าหน้าที่ไม่ทราบว่าข้อมูลใดถูกบันทึกแล้ว</p>
+<p><b>ชื่อระบบ:</b> ParcelTrack Campus</p>
+</div>
+
+<div class="grid-2">
+<div class="box"><p><b>ระยะ A: ระบบนำร่อง (MVP)</b></p>
+<ul>
+<li>มีศูนย์กลาง 1 แห่ง จุดรับฝาก/ส่งต่อ 6 จุด และเจ้าหน้าที่ปฏิบัติงาน 25 คน</li>
+<li>พัสดุเฉลี่ย 350 ชิ้น/วัน ช่วงเปิดภาคเรียนอาจสูงสุด 1,200 ชิ้น/วัน (ข้อมูลโจทย์สมมติ)</li>
+<li>นักศึกษาและบุคลากร 9,000 คนสามารถตรวจสถานะพัสดุของตนเอง</li>
+<li>ทีมพัฒนา 4 คน ใช้ PHP และ PostgreSQL มีเวลา 16 สัปดาห์</li>
+<li>งบ Cloud และบุคลากรดูแลระบบจำกัด ไม่มีทีม DevOps โดยเฉพาะ</li>
+<li>เจ้าหน้าที่บางจุดใช้เครื่องสแกนผ่านหน้าเว็บ และเครือข่ายอาจหลุดช่วงสั้น ๆ</li>
+</ul></div>
+<div class="box"><p><b>ระยะ B: ความเป็นไปได้ในอนาคต (ยังไม่ได้รับการยืนยัน)</b></p>
+<ul>
+<li>อาจเพิ่มอีก 4 วิทยาเขต และปริมาณพัสดุเพิ่มราว 5 เท่า</li>
+<li>อาจมีทีมแยกดูแลระบบ Tracking, Logistics และ Notification</li>
+<li>อาจต้องเชื่อม API กับบริษัทขนส่งหลายราย</li>
+<li>ยังไม่มี Benchmark ที่ระบุว่า Monolith ไม่รองรับการขยายดังกล่าว</li>
+</ul></div>
+</div>
+
+<div class="box warn"><span class="box-title">⚠️ อ่านระยะ B อย่างระมัดระวัง</span>ทุกข้อในระยะ B ขึ้นต้นด้วยคำว่า "อาจ" และข้อสุดท้ายบอกชัดว่ายังไม่มี Benchmark ใดพิสูจน์ว่า Monolith รับไม่ไหว ข้อมูลระยะ B จึงเป็นเงื่อนไขที่ต้องเฝ้าดู ไม่ใช่หลักฐานที่ใช้ตัดสินแบบของระยะ A ตามหลักใน <a href="ch6.html#s6-1">หัวข้อ 6.1</a></div>
+
+<h2 id="h-d840f96">ส่วน B Functional Requirements และข้อมูลสำคัญของ ParcelTrack Campus</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>รหัส</th><th>ข้อกำหนด</th><th>ผู้เกี่ยวข้อง</th></tr></thead>
+<tbody>
+<tr><td><span class="tag">FR-01</span></td><td>เจ้าหน้าที่เข้าสู่ระบบตามบทบาทและจุดปฏิบัติงาน</td><td>เจ้าหน้าที่</td></tr>
+<tr><td><span class="tag">FR-02</span></td><td>บันทึกพัสดุใหม่พร้อมหมายเลข Tracking และข้อมูลผู้รับ</td><td>ศูนย์กลาง</td></tr>
+<tr><td><span class="tag">FR-03</span></td><td>ตรวจสอบหมายเลข Tracking ซ้ำและคำขอสแกนซ้ำ</td><td>ระบบ</td></tr>
+<tr><td><span class="tag">FR-04</span></td><td>เจ้าหน้าที่สแกนรับ/ส่งต่อพัสดุและเปลี่ยนสถานะ</td><td>ศูนย์/จุดรับ</td></tr>
+<tr><td><span class="tag">FR-05</span></td><td>ผู้รับตรวจสถานะพัสดุของตนเอง</td><td>นักศึกษา/บุคลากร</td></tr>
+<tr><td><span class="tag">FR-06</span></td><td>ส่ง Email/Push เมื่อพัสดุถึงจุดรับ</td><td>ระบบแจ้งเตือน</td></tr>
+<tr><td><span class="tag">FR-07</span></td><td>เก็บประวัติทุกการเปลี่ยนสถานะพร้อมเวลาและผู้ทำรายการ</td><td>ระบบ/Audit</td></tr>
+<tr><td><span class="tag">FR-08</span></td><td>แสดง Dashboard จำนวนพัสดุค้างและระยะเวลารับของ</td><td>ผู้ดูแล</td></tr>
+<tr><td><span class="tag">FR-09</span></td><td>ให้เจ้าหน้าที่บันทึกข้อมูลชั่วคราวขณะเน็ตหลุด แล้วซิงก์เมื่อกลับมา</td><td>เจ้าหน้าที่</td></tr>
+<tr><td><span class="tag">FR-10</span></td><td>ส่งออกข้อมูลรายงานและค้นหาพัสดุย้อนหลังตามสิทธิ์</td><td>ผู้ดูแล</td></tr>
+</tbody></table></div>
+
+<h3 id="h-1526db6">ข้อมูลสำคัญและข้อจำกัดของข้อมูลพัสดุ</h3>
+<ul>
+<li><b>Parcel:</b> parcel_id, tracking_no, recipient_id, current_location, status, created_at</li>
+<li><b>ParcelMovement:</b> movement_id, parcel_id, from_location, to_location, scanned_by, scanned_at</li>
+<li><b>Pickup:</b> pickup_id, parcel_id, collected_by, collected_at</li>
+<li><b>NotificationJob:</b> event_id, parcel_id, channel, status</li>
+<li><b>ข้อจำกัดข้อมูล:</b> เลข Tracking อาจมีรูปแบบต่างกันตามบริษัทขนส่ง; การเปลี่ยนสถานะต้องตรวจว่าเป็นลำดับที่อนุญาต; การสแกนเดิมซ้ำต้องไม่สร้างรายการ Movement ซ้ำ</li>
+</ul>
+
+<div class="box task"><span class="box-title">✍️ ข้อ 1 คำถามก่อนเริ่ม</span>ข้อกำหนด FR-09 (ใช้งานระหว่าง Offline) อาจแก้ด้วยวิธีใดโดยไม่ต้องแยกทั้งระบบเป็น Microservices?<br><span class="blank long"></span></div>
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ข้อ 1</summary>
+<p><b>คำตอบ:</b> แก้ด้วยกลไกฝั่ง Client และ API ไม่ต้องเปลี่ยน Architectural Style ของทั้งระบบ ตามหลักคิดในเฉลย STEP 5 ว่า "Offline ต้องมี Local Queue/Sync API ไม่ใช่บังคับใช้ Microservices" กลไกประกอบด้วย</p>
+<ol>
+<li><b>Local Durable Queue (Offline Buffer) ใน Web Scanner Client</b> เมื่อเครือข่ายหลุด หน้าเว็บสแกนเก็บแต่ละ Operation ไว้ในที่เก็บถาวรของเครื่อง และแสดงสถานะ "รอซิงก์" ให้เจ้าหน้าที่เห็น</li>
+<li><b>Retry Sync API ที่ส่ง operation ID เดิม</b> เมื่อกลับมาออนไลน์ Client ส่งรายการค้างอีกครั้งด้วย client_operation_id เดิมทุกครั้ง</li>
+<li><b>Server ตรวจสิทธิ์และลำดับสถานะ แล้วบันทึกแบบ Idempotent</b> ถ้า operation ID นี้เคยถูกบันทึกแล้วก็คืนผลเดิมโดยไม่สร้าง Movement ใหม่ จากนั้นตอบ Ack และ Client จึงลบรายการค้าง</li>
+</ol>
+<p><b>เหตุผล:</b> ปัญหาของ FR-09 คือ "ข้อมูลต้องไม่หายและไม่ซ้ำเมื่อส่งใหม่" ซึ่งเป็นเรื่องของที่เก็บชั่วคราวฝั่ง Client กับการบันทึกแบบ Idempotent ฝั่ง Server ต่อให้แยกเป็น Microservices ก็ยังต้องเขียน Sync Logic ชุดเดียวกันอยู่ดี (ตาราง STEP 6 แถว "Offline + ซิงก์ข้อมูล") การแยกบริการจึงไม่ได้แก้ปัญหานี้ แต่เพิ่มภาระระบบกระจายให้ทีม 4 คน ดูหลักแยก Gap จริงออกจาก Implementation Issue ใน <a href="ch6.html#s6-2-3">หัวข้อ 6.2.3</a></p>
+<p><b>จุดที่ผู้ตรวจมองหา</b></p>
+<ul class="checklist"><li>ระบุทั้งฝั่ง Client (Local Queue/Buffer) และฝั่ง Server (Sync API + Idempotency)</li><li>กล่าวถึงการใช้ operation ID เดิมเพื่อกันการบันทึกซ้ำ และการ Ack ก่อนลบรายการค้าง</li><li>อธิบายได้ว่าทำไม Microservices ไม่ใช่คำตอบของปัญหานี้</li></ul>
+</details>
+
+<h2 id="h-bb86a2c">ส่วน C Non-Functional Requirements และ Quality Attribute Scenario</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>รหัส</th><th>เป้าหมายที่กำหนดให้วิเคราะห์</th><th>หลักฐานที่ควรใช้พิสูจน์</th></tr></thead>
+<tbody>
+<tr><td><span class="tag">NFR-01</span></td><td>95% ของการสแกนออนไลน์ได้รับผลบันทึกภายใน 2 วินาที</td><td>Load Test / P95</td></tr>
+<tr><td><span class="tag">NFR-02</span></td><td>การบันทึกสำเร็จแล้วต้องไม่สูญหายหรือสร้าง Movement ซ้ำ</td><td>Transaction / Idempotency Test</td></tr>
+<tr><td><span class="tag">NFR-03</span></td><td>ระบบแจ้งเตือนล่มต้องไม่ขัดขวางการรับพัสดุ</td><td>Failure Test</td></tr>
+<tr><td><span class="tag">NFR-04</span></td><td>ผู้ใช้เห็นสถานะและประวัติที่ตรวจสอบย้อนหลังได้</td><td>Audit / Integration Test</td></tr>
+<tr><td><span class="tag">NFR-05</span></td><td>ผู้รับต้องไม่เห็นข้อมูลพัสดุของบุคคลอื่น</td><td>Security / Access Test</td></tr>
+<tr><td><span class="tag">NFR-06</span></td><td>ทีม 4 คนสามารถ Deploy และดูแลระบบได้</td><td>Operational Review</td></tr>
+<tr><td><span class="tag">NFR-07</span></td><td>จุดรับพัสดุที่เน็ตหลุดชั่วคราวต้องซิงก์ข้อมูลอย่างปลอดภัยเมื่อออนไลน์</td><td>Offline-Replay / Conflict Test</td></tr>
+<tr><td><span class="tag">NFR-08</span></td><td>รองรับช่วงพีกตามข้อมูลโจทย์ โดยไม่สมมติว่าผ่านก่อนทดสอบ</td><td>Capacity / Load Test</td></tr>
+</tbody></table></div>
+
+<div class="box warn"><span class="box-title">⚠️ หมายเหตุจากโจทย์</span>ตัวเลข 350/1,200 พัสดุและค่า 2 วินาทีเป็น "เงื่อนไขโจทย์" ไม่ใช่ค่าที่ระบบจริงผ่านแล้ว</div>
+
+<div class="box task"><span class="box-title">✍️ ข้อ 2 Quality Attribute Scenario ให้กรอก</span>
+<ul>
+<li>Source: <span class="blank long"></span></li>
+<li>Stimulus: <span class="blank long"></span></li>
+<li>Environment: <span class="blank long"></span></li>
+<li>Artifact: <span class="blank long"></span></li>
+<li>Response: <span class="blank long"></span></li>
+<li>Response Measure: <span class="blank long"></span></li>
+</ul></div>
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ข้อ 2</summary>
+<p>เฉลยตัวอย่าง Quality Attribute Scenario เลือกสถานการณ์ที่เสี่ยงที่สุดของระบบนี้ คือเครือข่ายหลุดระหว่างสแกน (เชื่อมกับ FR-09, NFR-02 และ NFR-07)</p>
+<div class="table-wrap"><table>
+<thead><tr><th>องค์ประกอบ</th><th>คำตอบ</th></tr></thead>
+<tbody>
+<tr><td>Source</td><td>เจ้าหน้าที่ประจำจุดรับพัสดุ</td></tr>
+<tr><td>Stimulus</td><td>เครือข่ายหลุดระหว่างสแกนรับพัสดุ</td></tr>
+<tr><td>Environment</td><td>จุดรับบริการยังเปิดอยู่; อุปกรณ์กลับออนไลน์ภายหลัง</td></tr>
+<tr><td>Artifact</td><td>Web Scanner Client, Local Offline Queue และ Sync API</td></tr>
+<tr><td>Response</td><td>เก็บ Operation ใน Local Durable Store แสดง "รอซิงก์"; เมื่อกลับออนไลน์ส่งด้วย operation_id เดิม Server ตรวจสิทธิ์/สถานะและบันทึกไม่ซ้ำก่อนตอบ Ack</td></tr>
+<tr><td>Response Measure</td><td>ไม่สร้าง Movement ซ้ำหรือสูญหายในการทดสอบ Offline Replay; ยังต้องวัดผลจริง</td></tr>
+</tbody></table></div>
+<p><b>คำอธิบาย:</b> Artifact ไม่ได้เป็น "ทั้งระบบ" แต่ระบุชิ้นส่วนที่รับผิดชอบสถานการณ์นี้จริงสามชิ้น ส่วน Response Measure วัดได้ด้วยการทดสอบ Offline Replay และเขียนตรง ๆ ว่ายังต้องวัดผลจริง เพราะยังไม่มีผลทดสอบ ทบทวนแม่แบบ 6 องค์ประกอบได้ที่ <a href="ch3.html#s3-9">หัวข้อ 3.9</a></p>
+<p><b>จุดที่ผู้ตรวจมองหา</b></p>
+<ul class="checklist"><li>ครบ 6 องค์ประกอบ และ Stimulus เป็นเหตุการณ์ที่เกิดขึ้นจริงได้ในโจทย์</li><li>Artifact เจาะจงถึงส่วนประกอบ ไม่ใช่ "ระบบ" กว้าง ๆ</li><li>Response บอกพฤติกรรมของระบบทีละขั้น และ Response Measure ตรวจวัดได้</li><li>ไม่อ้างว่าระบบผ่านเกณฑ์แล้ว</li></ul>
+</details>
+
+<h2 id="h-541f5c4">ส่วน D ข้อจำกัด สมมติฐาน และขอบเขต MVP</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>ข้อจำกัด</th><th>ผลที่อาจกระทบการออกแบบ</th></tr></thead>
+<tbody>
+<tr><td>ทีม 4 คน</td><td>ภาระระบบกระจายและการดูแล Broker อาจสูง</td></tr>
+<tr><td>เวลา 16 สัปดาห์</td><td>ต้องเลือก MVP และลด Infrastructure ที่ไม่จำเป็น</td></tr>
+<tr><td>PHP + PostgreSQL</td><td>มีทักษะเดิมและธุรกรรมฐานข้อมูลร่วมได้</td></tr>
+<tr><td>อินเทอร์เน็ตบางจุดไม่เสถียร</td><td>ต้องออกแบบ Offline Buffer และการซิงก์ซ้ำ</td></tr>
+<tr><td>เชื่อมผู้ให้บริการภายนอกในอนาคต</td><td>ควรแยก Adapter / Integration Boundary</td></tr>
+<tr><td>การเพิ่มวิทยาเขตยังไม่ยืนยัน</td><td>ไม่ควรตัดสิน Microservices จากการคาดการณ์ล้วน ๆ</td></tr>
+</tbody></table></div>
+
+<div class="grid-2">
+<div class="box"><p><b>ขอบเขต MVP ที่ทำทันที</b></p><p>รับพัสดุ, สแกนเคลื่อนย้าย, ค้นสถานะ, รับของ, รายงานพื้นฐาน, แจ้งเตือน, ซิงก์กรณีเครือข่ายหลุดสั้น ๆ</p></div>
+<div class="box"><p><b>สิ่งที่ยังไม่รวม</b></p><p>Optimized Routing ด้วย AI, ระบบจ่ายเงิน, Full Real-time GPS, การบูรณาการทุกบริษัทขนส่ง</p></div>
+</div>
+
+<div class="box task"><span class="box-title">✍️ ข้อ 3 สมมติฐานที่ต้องตรวจสอบ</span>ให้ระบุสมมติฐานสำคัญอีก 2 ข้อที่ต้องตรวจสอบกับเจ้าหน้าที่ก่อนออกแบบ<br>1. <span class="blank long"></span><br>2. <span class="blank long"></span></div>
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ข้อ 3</summary>
+<p>เฉลยสมมติฐานที่ต้องตรวจสอบ:</p>
+<ol>
+<li><b>ระยะเวลาที่จุดรับพัสดุ Offline ได้สูงสุด และความจุ Local Storage ที่ต้องรองรับ</b> คำว่า "หลุดช่วงสั้น ๆ" ในโจทย์ยังไม่ใช่ตัวเลข ถ้าหลุดได้ครั้งละไม่กี่นาที Offline Buffer ในเบราว์เซอร์ก็เพียงพอ แต่ถ้าหลุดได้ครึ่งวันในช่วงพีก ต้องคิดเรื่องความจุ การเตือนเมื่อรายการค้างมาก และการกู้คืนเมื่อเครื่องปิด</li>
+<li><b>กฎธุรกิจเมื่อพัสดุเดียวกันถูกสแกนจากสองจุดระหว่างข้อมูลไม่ตรงกัน: ใครเป็นผู้ตัดสิน Conflict</b> เมื่อสองจุดบันทึกแบบ Offline แล้วซิงก์ทีหลัง Server ต้องรู้ว่าจะยึดรายการใด ปฏิเสธรายการใด หรือส่งให้ผู้ดูแลตัดสิน กฎนี้เป็นเรื่องธุรกิจที่ทีมพัฒนาไม่ควรเดาเอง</li>
+</ol>
+<p><b>คำอธิบาย:</b> ทั้งสองข้อเป็นข้อมูลที่เปลี่ยนแบบของ Offline Sync โดยตรง และต้องถามเจ้าหน้าที่หน้างาน การตั้งสมมติฐานแล้วตรวจสอบก่อนออกแบบคือการลดความเสี่ยงตามหลักใน <a href="ch6.html#s6-2-1">หัวข้อ 6.2.1</a></p>
+<p><b>จุดที่ผู้ตรวจมองหา</b></p>
+<ul class="checklist"><li>สมมติฐานเกี่ยวข้องกับความเสี่ยงหลักของโจทย์ (Offline, Conflict, ปริมาณพีก) ไม่ใช่เรื่องทั่วไป</li><li>เป็นคำถามที่ตอบได้จากเจ้าหน้าที่และผลของคำตอบกระทบการออกแบบ</li></ul>
+</details>
+
+<h2 id="step-1">STEP 1 วิเคราะห์ปัญหาธุรกิจและ Stakeholders ของ ParcelTrack Campus</h2>
+<div class="box task"><span class="box-title">✍️ ข้อ 4 ระบุปัญหาธุรกิจ 3 ข้อ พร้อมผลกระทบ (STEP 1 ข้อ 1, ส่วนหนึ่งของ 15 นาที)</span>
+<div class="table-wrap"><table>
+<thead><tr><th>ปัญหา</th><th>ผลกระทบ</th><th>ผู้ได้รับผลกระทบ</th></tr></thead>
+<tbody>
+<tr><td><span class="blank"></span></td><td><span class="blank"></span></td><td><span class="blank"></span></td></tr>
+<tr><td><span class="blank"></span></td><td><span class="blank"></span></td><td><span class="blank"></span></td></tr>
+<tr><td><span class="blank"></span></td><td><span class="blank"></span></td><td><span class="blank"></span></td></tr>
+</tbody></table></div></div>
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ข้อ 4</summary>
+<p>สรุปปัญหา 3 ข้อ: สเปรดชีตกระจัดกระจาย, การสแกนซ้ำ, ข้อมูลค้างระหว่าง Offline</p>
+<div class="table-wrap"><table>
+<thead><tr><th>ปัญหา</th><th>ผลกระทบ</th><th>ผู้ได้รับผลกระทบ</th></tr></thead>
+<tbody>
+<tr><td>ข้อมูลแยกหลายไฟล์</td><td>ค้นสถานะยาก ข้อมูลไม่ตรงกัน</td><td>เจ้าหน้าที่/ผู้รับ</td></tr>
+<tr><td>สแกนซ้ำ</td><td>Movement และสถานะผิด</td><td>จุดรับ/ผู้ตรวจสอบ</td></tr>
+<tr><td>เน็ตหลุด</td><td>รายการค้างหรือส่งซ้ำ</td><td>เจ้าหน้าที่จุดรับ</td></tr>
+</tbody></table></div>
+<p><b>คำอธิบาย:</b> ทั้งสามปัญหามาจากย่อหน้าสถานการณ์ในส่วน A โดยตรง และแต่ละข้อจะกลายเป็น Driver ใน STEP 3: ข้อมูลกระจาย นำไปสู่ฐานข้อมูลกลางและ Audit, สแกนซ้ำ นำไปสู่ Data Integrity, เน็ตหลุด นำไปสู่ Offline Recovery</p>
+<p><b>จุดที่ผู้ตรวจมองหา</b></p>
+<ul class="checklist"><li>ปัญหาเป็นปัญหาธุรกิจจากโจทย์ ไม่ใช่ชื่อเทคโนโลยี</li><li>ผลกระทบเฉพาะเจาะจง และระบุผู้ได้รับผลกระทบถูกกลุ่ม</li></ul>
+</details>
+
+<div class="box task"><span class="box-title">✍️ ข้อ 5 Stakeholders (STEP 1 ข้อ 2)</span>Stakeholders ที่สำคัญที่สุดคือใคร และเป้าหมายของแต่ละกลุ่มต่างกันอย่างไร?<br><span class="blank long"></span><br><span class="blank long"></span></div>
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ข้อ 5</summary>
+<p>ข้อนี้เป็นคำถามปลายเปิด เฉลยของผู้สอนระบุ Stakeholders หลักและเป้าหมายดังนี้</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Stakeholder</th><th>เป้าหมาย</th><th>คุณภาพที่เชื่อมโยง</th></tr></thead>
+<tbody>
+<tr><td>เจ้าหน้าที่ศูนย์กลาง</td><td>ต้องการลงทะเบียนรวดเร็วและข้อมูลถูกต้อง</td><td>Performance (NFR-01), Data Integrity (NFR-02)</td></tr>
+<tr><td>เจ้าหน้าที่จุดรับ</td><td>ต้องการสแกนต่อได้ระหว่างเน็ตหลุด</td><td>Availability/Offline Recovery (NFR-07)</td></tr>
+<tr><td>ผู้รับ (นักศึกษาและบุคลากร)</td><td>ต้องการติดตามสถานะเฉพาะพัสดุตนเอง</td><td>Security/Privacy (NFR-05)</td></tr>
+<tr><td>ผู้บริหาร/ผู้ดูแล</td><td>ต้องการ Audit และ Dashboard</td><td>Auditability (NFR-04), FR-08, FR-10</td></tr>
+</tbody></table></div>
+<p><b>ตัวอย่างคำตอบแบบย่อหน้า:</b> Stakeholders ที่สำคัญมีสี่กลุ่ม เป้าหมายของแต่ละกลุ่มดึงระบบไปคนละทาง เจ้าหน้าที่ศูนย์สนใจความเร็วและความถูกต้องตอนลงทะเบียน เจ้าหน้าที่จุดรับสนใจว่างานต้องไม่หยุดแม้เน็ตหลุด ผู้รับสนใจความสะดวกในการดูสถานะแต่ต้องเห็นเฉพาะของตนเอง ส่วนผู้บริหารต้องการข้อมูลที่ตรวจสอบย้อนหลังได้และภาพรวมพัสดุค้าง สถาปัตยกรรมจึงต้องรองรับทั้งความถูกต้องของธุรกรรม การทำงาน Offline การควบคุมสิทธิ์ และการเก็บประวัติไปพร้อมกัน</p>
+<p><b>จุดที่ผู้ตรวจมองหา</b></p>
+<ul class="checklist"><li>ระบุอย่างน้อย 3–4 กลุ่มที่มีบทบาทจริงในโจทย์</li><li>อธิบายความต่างของเป้าหมาย และโยงเป้าหมายกับ FR/NFR ได้</li></ul>
+</details>
+
+<h2 id="step-2">STEP 2 จัดประเภท FR และ Data Consistency</h2>
+<div class="box task"><span class="box-title">✍️ ข้อ 6 จัดประเภท FR (STEP 2, 15 นาที)</span>
+<p>ให้แบ่ง FR เป็นงานที่ต้องยืนยันผลทันที (Synchronous/Core), งานเบื้องหลังแบบ Async และงานที่ต้องรองรับ Offline</p>
+<div class="table-wrap"><table>
+<thead><tr><th>รหัส FR</th><th>ประเภทที่เลือก</th><th>เหตุผล</th></tr></thead>
+<tbody>
+<tr><td><span class="blank"></span></td><td><span class="blank"></span></td><td><span class="blank long"></span></td></tr>
+<tr><td><span class="blank"></span></td><td><span class="blank"></span></td><td><span class="blank long"></span></td></tr>
+<tr><td><span class="blank"></span></td><td><span class="blank"></span></td><td><span class="blank long"></span></td></tr>
+</tbody></table></div></div>
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ข้อ 6</summary>
+<div class="table-wrap"><table>
+<thead><tr><th>รหัส FR</th><th>ประเภทที่เลือก</th><th>เหตุผล</th></tr></thead>
+<tbody>
+<tr><td>FR-04</td><td>Core/Synchronous</td><td>ยืนยันข้อมูลด้วย Server Transaction</td></tr>
+<tr><td>FR-06</td><td>Asynchronous</td><td>Email ไม่บล็อกคำขอหลัก</td></tr>
+<tr><td>FR-09</td><td>Offline + Sync</td><td>เก็บคำขอค้างอย่างทนทานและซิงก์ภายหลัง</td></tr>
+</tbody></table></div>
+<p><b>คำอธิบาย:</b> เฉลยเลือกตัวแทนของแต่ละประเภทหนึ่งข้อ การสแกน (FR-04) ต้องรู้ผลทันทีว่าบันทึกสำเร็จหรือไม่ จึงอยู่ในเส้นทาง Synchronous ที่จบด้วย Transaction ของฐานข้อมูล การแจ้งเตือน (FR-06) ช้าได้ไม่กี่วินาทีโดยไม่เสียหาย และถ้าผู้ให้บริการ Email ล่มก็ต้องไม่ทำให้การรับพัสดุหยุด จึงเป็นงานเบื้องหลัง ส่วน FR-09 ไม่ใช่ทั้งสองแบบ เพราะต้องเก็บคำขอไว้ที่ Client ก่อนแล้วค่อยเข้าเส้นทาง Core ภายหลัง</p>
+<p><b>แนวคิดเพิ่มเติมสำหรับ FR ที่เหลือ:</b> FR-01, FR-02, FR-03, FR-05 และ FR-07 ใช้หลักเดียวกับ FR-04 คือต้องยืนยันผลกับ Server ทันที (FR-07 ควรบันทึกใน Transaction เดียวกับการเปลี่ยนสถานะ เพื่อไม่ให้ประวัติหาย) ส่วน FR-08 และ FR-10 เป็นงานอ่านและรายงานที่อ่านจากฐานข้อมูลเดียวกันได้ เทียบวิธีแยก Core Transaction กับ Background ได้ใน <a href="ch6-hub.html">กรณีศึกษา CampusService Hub STEP 2</a></p>
+<p><b>จุดที่ผู้ตรวจมองหา</b></p>
+<ul class="checklist"><li>มีครบทั้งสามประเภท และเหตุผลอธิบายผลกระทบต่อผู้ใช้ ไม่ใช่แค่ชื่อเทคนิค</li><li>ไม่จัดการแจ้งเตือนไว้ในเส้นทางที่บล็อกการสแกน</li><li>แยก Offline ออกเป็นประเภทของตนเอง</li></ul>
+</details>
+
+<div class="box task"><span class="box-title">✍️ ข้อ 7 Given/When/Then</span>เลือก FR-04 หรือ FR-09 เขียน Given/When/Then:<br>Given <span class="blank long"></span><br>When <span class="blank long"></span><br>Then <span class="blank long"></span></div>
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ข้อ 7</summary>
+<p>ตัวอย่าง Given/When/Then สำหรับ FR-04</p>
+<ul>
+<li><b>Given:</b> พัสดุ P-001 สถานะ IN_TRANSIT และเจ้าหน้าที่มีสิทธิ์ประจำจุดรับ</li>
+<li><b>When:</b> สแกน ARRIVED ด้วย client_operation_id OP-123</li>
+<li><b>Then:</b> Server บันทึก Movement และอัปเดตสถานะใน Transaction เดียวกัน; ถ้าส่ง OP-123 ซ้ำให้คืนผลเดิมโดยไม่เพิ่มรายการ; หาก Transition ไม่อนุญาตให้ปฏิเสธ</li>
+</ul>
+<p><b>คำอธิบาย:</b> ส่วน Then ครอบคลุมสามกรณีในข้อเดียว คือกรณีปกติ (Movement กับสถานะต้องเปลี่ยนพร้อมกัน), กรณีคำขอซ้ำ (Idempotency ตาม FR-03 และ NFR-02) และกรณีลำดับสถานะผิด (ตามข้อจำกัดข้อมูลว่าการเปลี่ยนสถานะต้องเป็นลำดับที่อนุญาต) เกณฑ์แบบนี้นำไปเขียนเป็นกรณีทดสอบได้ทันที</p>
+<p><b>จุดที่ผู้ตรวจมองหา</b></p>
+<ul class="checklist"><li>Given ระบุสถานะเริ่มต้นและสิทธิ์ของผู้ใช้</li><li>When มีตัวระบุคำขอ (operation ID) ที่ทำให้ตรวจซ้ำได้</li><li>Then ครอบคลุมทั้งผลปกติ คำขอซ้ำ และ Transition ที่ไม่อนุญาต</li></ul>
+</details>
+
+<h2 id="step-3">STEP 3 หา Architecture Drivers ของ ParcelTrack Campus</h2>
+<div class="box task"><span class="box-title">✍️ ข้อ 8 Architecture Drivers (STEP 3, 15 นาที)</span>
+<p>เลือก Architecture Drivers อย่างน้อย 5 ข้อโดยอ้างถึง FR/NFR/Constraints และให้เหตุผล</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Driver</th><th>อ้างอิง</th><th>ผลต่อการออกแบบ</th></tr></thead>
+<tbody>
+<tr><td><span class="blank"></span></td><td><span class="blank"></span></td><td><span class="blank"></span></td></tr>
+<tr><td><span class="blank"></span></td><td><span class="blank"></span></td><td><span class="blank"></span></td></tr>
+<tr><td><span class="blank"></span></td><td><span class="blank"></span></td><td><span class="blank"></span></td></tr>
+<tr><td><span class="blank"></span></td><td><span class="blank"></span></td><td><span class="blank"></span></td></tr>
+<tr><td><span class="blank"></span></td><td><span class="blank"></span></td><td><span class="blank"></span></td></tr>
+</tbody></table></div></div>
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ข้อ 8</summary>
+<div class="table-wrap"><table>
+<thead><tr><th>Driver</th><th>อ้างอิง</th><th>ผลต่อการออกแบบ</th></tr></thead>
+<tbody>
+<tr><td>Data Integrity</td><td>FR-03/04, NFR-02</td><td>Transaction + Idempotency</td></tr>
+<tr><td>Offline Recovery</td><td>FR-09, NFR-07</td><td>Local Queue + Sync/Ack</td></tr>
+<tr><td>Failure Isolation</td><td>FR-06, NFR-03</td><td>Background Worker + Retry</td></tr>
+<tr><td>Security</td><td>FR-01/05, NFR-05</td><td>RBAC และสิทธิ์ระดับเจ้าของข้อมูล</td></tr>
+<tr><td>Maintainability</td><td>ทีม 4 คน, NFR-06</td><td>Modular Core ลดภาระ Deploy</td></tr>
+</tbody></table></div>
+<p><b>คำอธิบาย:</b> Driver คือปัจจัยที่ "เปลี่ยนรูปร่างของแบบ" ไม่ใช่รายการ FR ทั้งหมด ทุกแถวในเฉลยมีทั้งแหล่งอ้างอิงและกลไกที่ตามมา ข้อสังเกตคือ Driver ข้อสุดท้ายมาจากข้อจำกัดของทีม ไม่ได้มาจาก FR ซึ่งแสดงว่าข้อจำกัดของโครงการมีน้ำหนักเท่ากับความต้องการด้านคุณภาพ ทบทวนนิยาม Architecture Drivers ได้ที่ <a href="ch6.html#s6-2-1">หัวข้อ 6.2.1</a></p>
+<p><b>จุดที่ผู้ตรวจมองหา</b></p>
+<ul class="checklist"><li>อย่างน้อย 5 Drivers และทุกข้ออ้างรหัส FR/NFR หรือข้อจำกัดได้</li><li>คอลัมน์ "ผลต่อการออกแบบ" เป็นกลไกที่จับต้องได้ ไม่ใช่คำว่า "ระบบต้องดี"</li><li>มี Driver จากข้อจำกัดของทีม/เวลา ไม่ได้มีแต่คุณภาพเชิงเทคนิค</li></ul>
+</details>
+
+<h2 id="step-4">STEP 4 ตรวจทางเลือกเริ่มต้น Layered/Modular Monolith</h2>
+<div class="box task"><span class="box-title">✍️ ข้อ 9 ตรวจ Baseline (STEP 4, 15 นาที)</span>
+<p>พิจารณา Layered/Modular Monolith เป็น Baseline ก่อน</p>
+<p>ข้อกำหนดที่ Baseline รองรับได้: <span class="blank long"></span></p>
+<p>ส่วนที่ยังไม่แน่ใจ: <span class="blank long"></span></p>
+<p>ต้องทำ Prototype อะไรเพื่อยืนยัน: <span class="blank long"></span></p></div>
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ข้อ 9</summary>
+<div class="table-wrap"><table>
+<thead><tr><th>หัวข้อ</th><th>คำตอบ</th></tr></thead>
+<tbody>
+<tr><td>ข้อกำหนดที่ Baseline รองรับได้</td><td>การลงทะเบียนพัสดุ การสแกน การอ่าน Tracking และสิทธิ์ ได้ด้วยธุรกรรมฐานข้อมูลเดียว พร้อมแบ่งโมดูลชัดเจน</td></tr>
+<tr><td>ส่วนที่ยังไม่แน่ใจ</td><td>ความทนทานต่อ Offline Replay, ความเร็วขณะพีก และการแจ้งเตือนเมื่อ Provider ล่ม</td></tr>
+<tr><td>ต้องทำ Prototype อะไรเพื่อยืนยัน</td><td>Idempotent Sync, Offline Recovery, Failure Injection และ Load Test</td></tr>
+</tbody></table></div>
+<p><b>คำอธิบาย:</b> บทที่ 6 สอนให้เริ่มจากสถาปัตยกรรมที่มีอยู่และเรียบง่ายที่สุดที่น่าจะพอ แล้วถามว่า "ยังขาดอะไร" (<a href="ch6.html#s6-2-2">หัวข้อ 6.2.2</a>) สังเกตว่าแต่ละ "ส่วนที่ยังไม่แน่ใจ" มี Prototype ที่ตอบคำถามนั้นโดยตรง: Offline Replay ใช้ Idempotent Sync และ Offline Recovery, Provider ล่มใช้ Failure Injection, ความเร็วขณะพีกใช้ Load Test</p>
+<p><b>จุดที่ผู้ตรวจมองหา</b></p>
+<ul class="checklist"><li>เริ่มจาก Baseline จริง ไม่กระโดดไป Microservices</li><li>แยกสิ่งที่มั่นใจออกจากสิ่งที่ยังไม่แน่ใจ</li><li>Prototype แต่ละรายการจับคู่กับความไม่แน่นอนข้อใดข้อหนึ่งได้</li></ul>
+</details>
+
+<h2 id="step-5">STEP 5 ตรวจ Architectural Gap: แยก Gap จริงออกจากปัญหา Implementation</h2>
+<div class="box task"><span class="box-title">✍️ ข้อ 10 ตาราง Architectural Gap (STEP 5, 20 นาที)</span>
+<p>แยกช่องว่างที่พิสูจน์ได้จากปัญหาที่แก้ด้วย Implementation เช่น Index, Database Constraint, Idempotency, Background Worker หรือ Offline Queue</p>
+<div class="table-wrap compact"><table>
+<thead><tr><th>ความต้องการ</th><th>Gap ที่แท้จริงหรือไม่?</th><th>กลไกแก้ไขขั้นต่ำ</th><th>หลักฐานที่ต้องมี</th></tr></thead>
+<tbody>
+<tr><td><span class="blank"></span></td><td><span class="blank"></span></td><td><span class="blank"></span></td><td><span class="blank"></span></td></tr>
+<tr><td><span class="blank"></span></td><td><span class="blank"></span></td><td><span class="blank"></span></td><td><span class="blank"></span></td></tr>
+<tr><td><span class="blank"></span></td><td><span class="blank"></span></td><td><span class="blank"></span></td><td><span class="blank"></span></td></tr>
+</tbody></table></div></div>
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ข้อ 10</summary>
+<p><b>หลักคิด Architectural Gap ของผู้สอน:</b> สแกนซ้ำแก้ด้วย Unique Constraint + Idempotency; Offline ต้องมี Local Queue/Sync API ไม่ใช่บังคับใช้ Microservices; Email ล่มต้องมี Worker + Retry; รายงานช้าตรวจ Query/Index ก่อน; การแยก Deploy ใน Phase B เป็นเงื่อนไขอนาคต ยังไม่ใช่หลักฐานใน Phase A</p>
+<div class="table-wrap compact"><table>
+<thead><tr><th>ความต้องการ</th><th>Gap ที่แท้จริงหรือไม่?</th><th>กลไกแก้ไขขั้นต่ำ</th><th>หลักฐานที่ต้องมี</th></tr></thead>
+<tbody>
+<tr><td>สแกนซ้ำ</td><td>ไม่ต้องเปลี่ยน Style</td><td>Idempotency + Unique Constraint</td><td>Duplicate/Concurrency Test</td></tr>
+<tr><td>Offline Sync</td><td>ไม่ใช่เหตุบังคับ Microservices</td><td>Local Durable Queue + Sync API</td><td>Offline Replay/Conflict Test</td></tr>
+<tr><td>Email ล่ม</td><td>ต้องแยกความล้มเหลว</td><td>Background Worker + Retry</td><td>Failure Test</td></tr>
+</tbody></table></div>
+<p><b>คำอธิบาย:</b> ข้อนี้คือหัวใจของใบงาน ปัญหาสามข้อที่ฟังดูใหญ่ล้วนแก้ได้ด้วยกลไกขั้นต่ำภายใน Baseline ข้อ Email ล่มเป็นข้อเดียวที่ต้องเพิ่มองค์ประกอบใหม่ (แยกความล้มเหลวออกจากเส้นทางหลัก) แต่สิ่งที่เพิ่มคือ Background Worker กับ Retry ไม่ใช่การแยกระบบเป็นบริการ ส่วนความต้องการแยก Deploy ระยะ B ยังไม่ใช่ Gap เพราะยังไม่มีหลักฐาน ทบทวนนิยาม Fit และ Gap ใน <a href="ch6.html#s6-2-3">หัวข้อ 6.2.3</a> และเทคนิค Retry ใน <a href="ch5.html#s5-3">หัวข้อ 5.3</a></p>
+<p><b>จุดที่ผู้ตรวจมองหา</b></p>
+<ul class="checklist"><li>ตอบคอลัมน์ "Gap ที่แท้จริงหรือไม่?" อย่างตรงไปตรงมา และไม่เรียกทุกปัญหาว่า Gap</li><li>กลไกแก้ไขเป็นแบบ "ขั้นต่ำ" ที่พอแก้ปัญหา</li><li>ทุกแถวมีหลักฐานที่ต้องทดสอบ</li></ul>
+</details>
+
+<h2 id="step-6">STEP 6 เปรียบเทียบ Layered, Microservices, Event-Driven และแบบเฉพาะโครงการ</h2>
+<div class="box task"><span class="box-title">✍️ ข้อ 11 ตารางเปรียบเทียบเชิงคุณภาพ (STEP 6, 25 นาที)</span>
+<p>เปรียบเทียบเชิงคุณภาพ; ห้ามให้ตัวเลขคะแนนสถาปัตยกรรม 1–5 จากความรู้สึก</p>
+<div class="table-wrap compact"><table>
+<thead><tr><th>เกณฑ์</th><th>Layered</th><th>Microservices</th><th>Event-Driven</th><th>ออกแบบเฉพาะโครงการ</th></tr></thead>
+<tbody>
+<tr><td>ธุรกรรมสแกนถูกต้อง</td><td><span class="blank"></span></td><td><span class="blank"></span></td><td><span class="blank"></span></td><td><span class="blank"></span></td></tr>
+<tr><td>แจ้งเตือนเมื่อ Email ล่ม</td><td><span class="blank"></span></td><td><span class="blank"></span></td><td><span class="blank"></span></td><td><span class="blank"></span></td></tr>
+<tr><td>Offline + ซิงก์ข้อมูล</td><td><span class="blank"></span></td><td><span class="blank"></span></td><td><span class="blank"></span></td><td><span class="blank"></span></td></tr>
+<tr><td>ความง่ายดูแลทีม 4 คน</td><td><span class="blank"></span></td><td><span class="blank"></span></td><td><span class="blank"></span></td><td><span class="blank"></span></td></tr>
+<tr><td>แยก Deploy/Scale ระยะ B</td><td><span class="blank"></span></td><td><span class="blank"></span></td><td><span class="blank"></span></td><td><span class="blank"></span></td></tr>
+<tr><td>ภาระต้นทุนและความเสี่ยง</td><td><span class="blank"></span></td><td><span class="blank"></span></td><td><span class="blank"></span></td><td><span class="blank"></span></td></tr>
+</tbody></table></div></div>
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ข้อ 11</summary>
+<div class="table-wrap compact"><table>
+<thead><tr><th>เกณฑ์</th><th>Layered</th><th>Microservices</th><th>Event-Driven</th><th>ออกแบบเฉพาะโครงการ</th></tr></thead>
+<tbody>
+<tr><td>ธุรกรรมสแกนถูกต้อง</td><td>DB Transaction ภายใน Core</td><td>ต้องจัดข้อมูลข้ามบริการ</td><td>Event ไม่แทนธุรกรรมหลัก</td><td>Core + Transaction/Idempotency</td></tr>
+<tr><td>แจ้งเตือนเมื่อ Email ล่ม</td><td>เสริม Worker ได้</td><td>แยก Notification ได้</td><td>Async เหมาะกับงานนี้</td><td>Worker + Retry</td></tr>
+<tr><td>Offline + ซิงก์ข้อมูล</td><td>Local Queue + API ได้</td><td>ยังต้องมี Sync Logic</td><td>ไม่แก้ Offline อัตโนมัติ</td><td>Local Buffer + Idempotent Sync</td></tr>
+<tr><td>ความง่ายดูแลทีม 4 คน</td><td>ภาระต่ำกว่าโดยทั่วไป</td><td>ภาระ Distributed สูง</td><td>ภาระ Broker เพิ่ม</td><td>Core เรียบง่ายและ Worker</td></tr>
+<tr><td>แยก Deploy/Scale ระยะ B</td><td>มัก Deploy ร่วม</td><td>แยกบริการได้</td><td>Scale Consumers ได้</td><td>แยกเมื่อมีหลักฐาน</td></tr>
+<tr><td>ภาระต้นทุนและความเสี่ยง</td><td>เริ่มง่ายกว่า</td><td>เพิ่ม Operations</td><td>เพิ่ม Event Management</td><td>เพิ่มเฉพาะกลไกจำเป็น</td></tr>
+</tbody></table></div>
+<p><b>วิธีอ่านตาราง:</b> ไม่มีคอลัมน์ใดชนะทุกแถว Microservices และ Event-Driven เด่นในแถว "แยก Deploy/Scale ระยะ B" แต่แถวนั้นยังเป็นความต้องการที่ไม่ยืนยัน ขณะที่แถวที่เป็นความต้องการจริงของระยะ A (ธุรกรรม, Offline, ทีม 4 คน) Layered และแบบเฉพาะโครงการตอบได้ด้วยภาระต่ำกว่า ข้อสังเกตสำคัญคือ Event-Driven ช่วยงานแจ้งเตือนได้จริง แต่ Event ไม่แทนธุรกรรมหลักและไม่แก้ Offline ให้อัตโนมัติ ส่วนแบบเฉพาะโครงการก็คือ Core แบบ Layered/Modular ที่ "เพิ่มเฉพาะกลไกจำเป็น" ไม่ใช่การคิด Style ใหม่ การเปรียบเทียบเชิงคุณภาพแบบนี้ตรงกับแนวทางใน <a href="ch6.html#s6-2-4">หัวข้อ 6.2.4</a> และ <a href="ch7.html#s7-8">หัวข้อ 7.8</a></p>
+<p><b>จุดที่ผู้ตรวจมองหา</b></p>
+<ul class="checklist"><li>ทุกช่องเป็นคำอธิบายเชิงคุณภาพ ไม่มีตัวเลขคะแนน 1–5</li><li>ยอมรับจุดแข็งของทางเลือกที่ไม่เลือก (เช่น Microservices แยกบริการได้)</li><li>คอลัมน์แบบเฉพาะโครงการอธิบายได้ว่าเพิ่มอะไรจาก Baseline และเพราะอะไร</li></ul>
+</details>
+
+<div class="box task"><span class="box-title">✍️ ข้อ 12 Trade-offs ที่สำคัญที่สุด</span>ให้เขียน Trade-offs ที่สำคัญที่สุด 2 ประเด็น<br>1. <span class="blank long"></span><br>2. <span class="blank long"></span></div>
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ข้อ 12</summary>
+<ol>
+<li>Core แบบ Modular Monolith ดูแลง่ายและทำ Transaction ได้สะดวก แต่ Deploy/Scale ส่วน Core ร่วมกัน</li>
+<li>Background Worker ช่วยแยก Notification Failure แต่ต้องดูแล Retry, Idempotency และงานค้าง ซึ่งไม่ใช่เหตุผลให้ใช้ Broker ขนาดใหญ่โดยอัตโนมัติ</li>
+</ol>
+<p><b>คำอธิบาย:</b> Trade-off ที่ดีเขียนเป็นคู่ "ได้อะไร แลกกับอะไร" เสมอ ข้อ 1 ได้ความเรียบง่ายและธุรกรรมที่ถูกต้อง แลกกับการขยายแยกส่วนไม่ได้ ข้อ 2 ได้การแยกความล้มเหลว แลกกับงานดูแลที่เพิ่มขึ้น และเตือนว่าการมีงาน Async ไม่ได้แปลว่าต้องมี Message Broker เต็มรูปแบบ ดูตัวอย่างการวิเคราะห์ข้อแลกเปลี่ยนใน <a href="ch7.html#s7-6">หัวข้อ 7.6</a></p>
+<p><b>จุดที่ผู้ตรวจมองหา</b></p>
+<ul class="checklist"><li>แต่ละข้อมีทั้งด้านที่ได้และด้านที่เสีย</li><li>Trade-off เกี่ยวกับการตัดสินใจหลักของระบบนี้ ไม่ใช่ข้อดีข้อเสียทั่วไปของ Style</li></ul>
+</details>
+
+<h2 id="step-7">STEP 7 เสนอแบบสถาปัตยกรรมระยะ A</h2>
+<div class="box task"><span class="box-title">✍️ ข้อ 13 องค์ประกอบของแบบระยะ A และ Architecture Diagram (STEP 7, 20 นาที)</span>
+<p>กรอกองค์ประกอบสำคัญต่อไปนี้</p>
+<ul>
+<li>Application/Module ที่จำเป็น <span class="blank long"></span></li>
+<li>ขอบเขตฐานข้อมูล/เจ้าของข้อมูล <span class="blank long"></span></li>
+<li>รูปแบบการสื่อสาร Sync/Async <span class="blank long"></span></li>
+<li>วิธีรองรับ Offline และการซิงก์ <span class="blank long"></span></li>
+<li>วิธีป้องกันบันทึกสแกนซ้ำ <span class="blank long"></span></li>
+<li>การรักษาความปลอดภัย <span class="blank long"></span></li>
+</ul>
+<p>วาด Architecture Diagram ในหน้าถัดไปหรือกระดาษแนบ แสดง Client, API, Modules/Services, Database, Offline Buffer, Notification และทิศทางลูกศรให้ถูกต้อง</p></div>
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ข้อ 13</summary>
+<p><b>ชื่ออธิบาย:</b> ParcelTrack Modular Core with Offline Sync and Async Notifications (ชื่อแบบเฉพาะกรณีศึกษา ไม่ใช่ Style มาตรฐานใหม่)</p>
+<div class="table-wrap"><table>
+<thead><tr><th>องค์ประกอบ</th><th>คำตอบ</th></tr></thead>
+<tbody>
+<tr><td>Application/Module ที่จำเป็น</td><td>Identity/Auth, Parcel Registry, Movement/Tracking, Pickup, Reporting, Notification Job Handler</td></tr>
+<tr><td>ขอบเขตฐานข้อมูล/เจ้าของข้อมูล</td><td>PostgreSQL เป็นแหล่งข้อมูลหลักของ Parcel, Movement, Pickup และ Processed Operations; กำหนดสิทธิ์แต่ละโมดูลและผู้ใช้อย่างชัดเจน</td></tr>
+<tr><td>รูปแบบการสื่อสาร Sync/Async</td><td><b>Sync Path:</b> Scanner Web Client → HTTPS API → Movement Service → PostgreSQL Transaction → Response/Acknowledgement<br><b>Async Path:</b> เมื่อ Arrived Commit สำเร็จ บันทึก Notification Job/Outbox → Worker → Email/Push Provider; ถ้าล้มเหลวให้ Retry ตามนโยบาย</td></tr>
+<tr><td>วิธีรองรับ Offline และการซิงก์</td><td><b>Offline Path:</b> Web Scanner → Local Durable Queue → Retry Sync API (ส่ง operation ID เดิม) → Server ตรวจสิทธิ์/สถานะ → Ack → ลบรายการค้าง</td></tr>
+<tr><td>วิธีป้องกันบันทึกสแกนซ้ำ</td><td>ทุกคำขอสแกนมี operation ID; Server บันทึก Processed Operations ไว้ใน PostgreSQL พร้อม Unique Constraint และบันทึก Movement กับสถานะใน Transaction เดียวกัน ถ้าได้ operation ID ซ้ำให้คืนผลเดิม (สอดคล้องกับเฉลย STEP 2, 5 และ ADR)</td></tr>
+<tr><td>การรักษาความปลอดภัย</td><td>HTTPS, RBAC, การตรวจสิทธิ์ตามจุดรับและผู้รับพัสดุ, Audit Log</td></tr>
+</tbody></table></div>
+
+<h4>Diagram Design ตามเฉลย</h4>
+<p>แบ่งภาพเป็น 3 กลุ่ม: ฝั่ง Client (Scanner + Offline Buffer), ฝั่ง Core (API + Modules + PostgreSQL), ฝั่ง Async (Job/Outbox + Worker + Email/Push) ลูกศรแสดงสองทิศทางเฉพาะคำขอ/ผลตอบกลับ และการส่งต่อ Worker เส้นทางทั้งสามในภาพเป็นดังนี้</p>
+<p><b>เส้นทาง Synchronous (สแกนขณะออนไลน์)</b></p>
+<div class="flow"><span>Scanner Web Client</span><b>→</b><span>HTTPS API</span><b>→</b><span>Movement Service</span><b>→</b><span>PostgreSQL Transaction</span><b>→</b><span>Response/Ack</span></div>
+<p><b>เส้นทาง Offline (เครือข่ายหลุดแล้วกลับมา)</b></p>
+<div class="flow"><span>Web Scanner</span><b>→</b><span>Local Durable Queue</span><b>→</b><span>Retry Sync API (operation ID เดิม)</span><b>→</b><span>ตรวจสิทธิ์/สถานะ</span><b>→</b><span>Ack</span><b>→</b><span>ลบรายการค้าง</span></div>
+<p><b>เส้นทาง Asynchronous (แจ้งเตือน)</b></p>
+<div class="flow"><span>Arrived Commit สำเร็จ</span><b>→</b><span>Notification Job/Outbox</span><b>→</b><span>Worker</span><b>→</b><span>Email/Push Provider</span></div>
+<p><b>คำอธิบาย:</b> จุดสำคัญของแบบนี้คือ Notification Job ถูกบันทึกในฐานข้อมูลพร้อมการเปลี่ยนสถานะ (แนวคิด Outbox แบบเดียวกับ <a href="ch6-hub.html">CampusService Hub</a>) ดังนั้นถ้า Email Provider ล่ม การสแกนยังสำเร็จ และ Worker ค่อย Retry ภายหลัง ซึ่งตอบ NFR-03 โดยไม่ต้องมี Broker แยก ส่วนการวาดภาพให้ใช้หลัก Component Diagram ใน <a href="ch8.html#s8-4-4">หัวข้อ 8.4.4</a></p>
+<p><b>จุดที่ผู้ตรวจมองหา</b></p>
+<ul class="checklist"><li>ครบ 6 องค์ประกอบ และโมดูลสอดคล้องกับ FR</li><li>แยกเส้นทาง Sync, Offline และ Async ให้เห็นชัด</li><li>Diagram มี Client, API, Modules, Database, Offline Buffer, Notification และลูกศรถูกทิศ</li><li>ไม่ตั้งชื่อแบบนี้ว่าเป็น Architectural Style ใหม่</li></ul>
+</details>
+
+<h2 id="step-8">STEP 8 Architecture Decision Record ADR-001</h2>
+<div class="box task"><span class="box-title">✍️ ข้อ 14 กรอก ADR-001 (STEP 8, 15 นาที)</span>
+<div class="table-wrap"><table>
+<thead><tr><th>หัวข้อ</th><th>คำตอบ</th></tr></thead>
+<tbody>
+<tr><td>Context / ปัญหา</td><td><span class="blank long"></span></td></tr>
+<tr><td>Alternatives</td><td><span class="blank long"></span></td></tr>
+<tr><td>Decision Phase A</td><td><span class="blank long"></span></td></tr>
+<tr><td>เหตุผลจาก FR/NFR</td><td><span class="blank long"></span></td></tr>
+<tr><td>เหตุใดไม่เลือกทางเลือกอื่นทันที</td><td><span class="blank long"></span></td></tr>
+<tr><td>Trade-offs</td><td><span class="blank long"></span></td></tr>
+<tr><td>ความเสี่ยง/วิธีลดความเสี่ยง</td><td><span class="blank long"></span></td></tr>
+<tr><td>หลักฐานที่ยังขาด</td><td><span class="blank long"></span></td></tr>
+<tr><td>Revisit Triggers สำหรับ Phase B</td><td><span class="blank long"></span></td></tr>
+</tbody></table></div></div>
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ข้อ 14</summary>
+<div class="table-wrap"><table>
+<thead><tr><th>หัวข้อ</th><th>คำตอบ</th></tr></thead>
+<tbody>
+<tr><td>Context / ปัญหา</td><td>ทีม 4 คน/16 สัปดาห์; ต้องสแกนไม่ซ้ำ Offline แล้วซิงก์ได้ และ Email ล่มไม่หยุดงานหลัก</td></tr>
+<tr><td>Alternatives</td><td>Layered/Modular Monolith; Microservices; Event-Driven เป็นแกน; Hybrid เฉพาะระบบ</td></tr>
+<tr><td>Decision Phase A</td><td>Layered/Modular Monolith + Local Offline Buffer + Idempotent Sync + Notification Background Worker</td></tr>
+<tr><td>เหตุผลจาก FR/NFR</td><td>FR-03/04/09 และ NFR-02/03/06/07 สนับสนุนธุรกรรมหลักกับการแยกงานแจ้งเตือน</td></tr>
+<tr><td>เหตุใดไม่เลือกทางเลือกอื่นทันที</td><td>ยังไม่มีข้อพิสูจน์ว่าต้อง Deploy/Scale แยกหลายบริการ; Broker เต็มรูปแบบเพิ่มภาระทีม</td></tr>
+<tr><td>Trade-offs</td><td>Core Deploy ร่วม แต่ลด Network Complexity; เพิ่มความซับซ้อน Offline Sync/Retry</td></tr>
+<tr><td>ความเสี่ยง/วิธีลดความเสี่ยง</td><td>ความเสี่ยง: Duplicate/Conflict, Queue ค้าง, การเข้าถึงข้อมูลผิดสิทธิ์; ลดด้วย Idempotency, State Machine, Monitoring, RBAC</td></tr>
+<tr><td>หลักฐานที่ยังขาด</td><td>Load, Offline Replay, Failure, Concurrency, Security Tests</td></tr>
+<tr><td>Revisit Triggers สำหรับ Phase B</td><td>มีวิทยาเขตหรือทีมแยกจริง และพบ Bottleneck/ความต้องการแยก Release ที่วัดได้</td></tr>
+</tbody></table></div>
+<p><b>คำอธิบาย:</b> ADR ที่ดีบันทึกทั้งสิ่งที่เลือกและสิ่งที่ไม่เลือก พร้อมเงื่อนไขที่จะกลับมาทบทวน ช่อง "หลักฐานที่ยังขาด" ทำให้ผู้อ่านรู้ว่าการตัดสินใจนี้ยังเป็นสมมติฐานที่ต้องพิสูจน์ ส่วน Revisit Triggers เปลี่ยนข้อมูลระยะ B ที่ยังไม่ยืนยันให้เป็นเงื่อนไขที่วัดได้ ทบทวนโครงสร้าง ADR ใน <a href="ch6.html#s6-2-7">หัวข้อ 6.2.7</a> และตัวอย่าง ADR ในเอกสารฉบับย่อที่ <a href="ch8-present.html#s8-6-2">หัวข้อ 8.6.2</a></p>
+<p><b>จุดที่ผู้ตรวจมองหา</b></p>
+<ul class="checklist"><li>ครบทุกช่อง และ Decision สอดคล้องกับแบบใน STEP 7</li><li>เหตุผลอ้างรหัส FR/NFR ได้</li><li>มีทางเลือกอย่างน้อย 3–4 ทาง และให้เหตุผลที่ไม่เลือกทันที</li><li>Revisit Triggers เป็นเหตุการณ์ที่สังเกตหรือวัดได้</li></ul>
+</details>
+
+<h2 id="step-9">STEP 9 แผน Prototype และ Validation</h2>
+<div class="box task"><span class="box-title">✍️ ข้อ 15 แผนการทดสอบ (STEP 9, 15 นาที)</span>
+<div class="table-wrap compact"><table>
+<thead><tr><th>การทดสอบ</th><th>วิธีทดสอบ</th><th>เกณฑ์ผ่านหรือข้อกำหนด</th><th>ผลทดสอบจริง</th></tr></thead>
+<tbody>
+<tr><td>สแกนคำขอซ้ำ</td><td><span class="blank"></span></td><td>ไม่สร้าง Movement ซ้ำ</td><td>ยังไม่ทดสอบ</td></tr>
+<tr><td>Email ล่ม</td><td><span class="blank"></span></td><td>รับพัสดุต่อได้</td><td>ยังไม่ทดสอบ</td></tr>
+<tr><td>Offline Sync</td><td><span class="blank"></span></td><td>ซิงก์ปลอดภัยไม่ซ้ำ</td><td>ยังไม่ทดสอบ</td></tr>
+<tr><td>Load Test</td><td><span class="blank"></span></td><td>NFR-01 และ NFR-08</td><td>ยังไม่ทดสอบ</td></tr>
+<tr><td>Security</td><td><span class="blank"></span></td><td>NFR-05</td><td>ยังไม่ทดสอบ</td></tr>
+</tbody></table></div></div>
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ข้อ 15</summary>
+<div class="table-wrap compact"><table>
+<thead><tr><th>การทดสอบ</th><th>วิธีทดสอบ</th><th>เกณฑ์ผ่านหรือข้อกำหนด</th><th>ผลทดสอบจริง</th></tr></thead>
+<tbody>
+<tr><td>สแกนคำขอซ้ำ</td><td>ส่ง operation ID เดิมหลายครั้ง</td><td>ไม่สร้าง Movement ซ้ำ</td><td>ยังไม่ทดสอบ</td></tr>
+<tr><td>Email ล่ม</td><td>ปิด Provider และสแกน</td><td>รับพัสดุต่อได้</td><td>ยังไม่ทดสอบ</td></tr>
+<tr><td>Offline Sync</td><td>ตัดต่อเน็ตและส่งค้างซ้ำ</td><td>ซิงก์ปลอดภัยไม่ซ้ำ</td><td>ยังไม่ทดสอบ</td></tr>
+<tr><td>Load Test</td><td>จำลองพีก วัด P95</td><td>NFR-01 และ NFR-08</td><td>ยังไม่ทดสอบ</td></tr>
+<tr><td>Security</td><td>ลองอ่านพัสดุของผู้อื่น</td><td>NFR-05</td><td>ยังไม่ทดสอบ</td></tr>
+</tbody></table></div>
+<p><b>แนวการทดสอบของผู้สอน:</b> Idempotency ส่ง OP-123 ซ้ำต้องมี Movement เดียว; Offline Replay ตัดเน็ตแล้วซิงก์ไม่สูญหาย; Email Failure ต้องสแกนต่อได้; Load Test วัด P95 ตาม NFR-01 และพีก NFR-08; Security ให้ผู้รับ A ขอข้อมูลพัสดุ B ต้องถูกปฏิเสธ ผลทั้งหมดต้องคง "ยังไม่ทดสอบ" จนทดลองจริง</p>
+<div class="box warn"><span class="box-title">⚠️ ข้อผิดพลาดที่พบบ่อย</span>อย่าเติมคอลัมน์ "ผลทดสอบจริง" ว่า "ผ่าน" ในขั้นออกแบบ เพราะยังไม่ได้ทดลองจริง ผลการทดสอบเป็นหลักฐาน ไม่ใช่สิ่งที่คาดเดาได้ ตรงกับหลัก Prototype ก่อนตัดสินใจขั้นสุดท้ายใน <a href="ch6.html#s6-2-5">หัวข้อ 6.2.5</a></div>
+<p><b>จุดที่ผู้ตรวจมองหา</b></p>
+<ul class="checklist"><li>วิธีทดสอบทำซ้ำได้และตรงกับเกณฑ์ผ่าน</li><li>Load Test ระบุการวัด P95 ในช่วงพีก</li><li>Security Test เป็นการลองละเมิดสิทธิ์จริง (ผู้รับ A ขอข้อมูลของ B)</li><li>คงผลทดสอบเป็น "ยังไม่ทดสอบ"</li></ul>
+</details>
+
+<h2 id="step-10">STEP 10 สรุปเพื่อเสนอผู้ว่าจ้าง</h2>
+<div class="box task"><span class="box-title">✍️ ข้อ 16 สรุปข้อเสนอ (STEP 10, 10 นาที)</span>
+<p>สถาปัตยกรรมที่เสนอระยะ A: <span class="blank long"></span></p>
+<p>เหตุผลสำคัญที่สุด: <span class="blank long"></span></p>
+<p>สิ่งที่ต้องทดลองก่อนตัดสินใจ: <span class="blank long"></span></p>
+<p>เมื่อใดจะทบทวนระยะ B: <span class="blank long"></span></p>
+<p>สรุป 5–8 บรรทัด: <span class="blank long"></span><br><span class="blank long"></span><br><span class="blank long"></span></p></div>
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ข้อ 16</summary>
+<div class="table-wrap"><table>
+<thead><tr><th>หัวข้อ</th><th>คำตอบ</th></tr></thead>
+<tbody>
+<tr><td>สถาปัตยกรรมที่เสนอระยะ A</td><td>เริ่ม Layered/Modular Monolith เป็น Core ร่วมกับ Client Offline Queue, Idempotent Sync และ Notification Background Worker เฉพาะส่วนที่จำเป็น</td></tr>
+<tr><td>เหตุผลสำคัญที่สุด</td><td>ลดภาระการ Deploy สำหรับทีม 4 คน ขณะรองรับ Data Integrity, Offline Recovery และ Failure Isolation</td></tr>
+<tr><td>สิ่งที่ต้องทดลองก่อนตัดสินใจ</td><td>Concurrency/Idempotency, Offline Replay, Email Failure, Load Test, RBAC</td></tr>
+<tr><td>เมื่อใดจะทบทวนระยะ B</td><td>ทบทวนเมื่อจำนวนวิทยาเขตและทีมแยกจริง มี Bottleneck ที่วัดได้ หรือมีเหตุผลแยก Deployment/Scale</td></tr>
+</tbody></table></div>
+<div class="box sample"><span class="box-title">📄 ตัวอย่างสรุป 5–8 บรรทัด</span>สำหรับระยะ A ทีมเสนอให้สร้าง ParcelTrack Campus เป็น Layered/Modular Monolith บน PHP และ PostgreSQL โดยเพิ่มเพียงสามกลไกที่จำเป็น ได้แก่ Offline Queue ที่หน้าเว็บสแกน, Sync API แบบ Idempotent และ Background Worker สำหรับแจ้งเตือน แบบนี้ทำให้ทีม 4 คนดูแลและ Deploy ได้ในเวลา 16 สัปดาห์ การสแกนแต่ละครั้งบันทึกในธุรกรรมเดียวจึงไม่เกิดรายการซ้ำ จุดรับที่เน็ตหลุดยังทำงานต่อได้ และเมื่อระบบ Email ล่มการรับพัสดุก็ไม่หยุด ก่อนใช้งานจริงต้องทดลอง Concurrency/Idempotency, Offline Replay, Email Failure, Load Test และ RBAC ทีมจะทบทวนการแยกบริการเมื่อมีวิทยาเขตหรือทีมแยกจริง และพบ Bottleneck ที่วัดได้ ข้อสรุปคือการออกแบบเฉพาะโครงการไม่จำเป็นต้องคิด Architectural Style ใหม่ และไม่ควรเพิ่มระบบกระจายก่อนเห็นความจำเป็น</div>
+<p><b>คำอธิบาย:</b> ผู้ว่าจ้างไม่ต้องการรายละเอียดเทคนิคทุกชิ้น แต่ต้องการรู้ว่าเลือกอะไร เพราะอะไร มีความเสี่ยงอะไรที่ยังต้องพิสูจน์ และเมื่อใดจะทบทวน ทบทวนการแปลภาษาเทคนิคเป็นผลต่อผู้ฟังได้ที่ <a href="ch8-present.html#s8-5-3">หัวข้อ 8.5.3</a></p>
+<p><b>จุดที่ผู้ตรวจมองหา</b></p>
+<ul class="checklist"><li>ข้อเสนอสอดคล้องกับ ADR-001 และแบบใน STEP 7</li><li>เหตุผลอ้างข้อจำกัดของทีมและ Driver หลัก</li><li>ระบุสิ่งที่ต้องทดลองและ Revisit Triggers ที่วัดได้</li><li>ภาษาเข้าใจได้สำหรับผู้ที่ไม่ใช่นักพัฒนา และยาว 5–8 บรรทัด</li></ul>
+</details>
+
+<h2 id="h-930c6fe">สรุปทักษะที่ฝึกจาก Workshop ParcelTrack Campus</h2>
+<div class="box key"><span class="box-title">📌 ประเด็นสำคัญ</span>
+<ul>
+<li>เริ่มจาก Baseline ที่เรียบง่าย (Layered/Modular Monolith) แล้วถามว่ายังขาดอะไร ไม่เริ่มจาก Style ที่ซับซ้อนที่สุด</li>
+<li>ปัญหาสแกนซ้ำ Offline และ Email ล่ม แก้ได้ด้วย Unique Constraint, Idempotency, Local Durable Queue, Sync API และ Background Worker + Retry จึงไม่ใช่เหตุผลบังคับให้ใช้ Microservices</li>
+<li>ข้อมูลระยะ B ที่ยังไม่ยืนยันใช้เป็น Revisit Triggers ไม่ใช่หลักฐานตัดสินแบบของระยะ A</li>
+<li>เปรียบเทียบทางเลือกเชิงคุณภาพ ไม่ให้คะแนนสถาปัตยกรรมจากความรู้สึก และเขียน Trade-off เป็นคู่ "ได้และเสีย"</li>
+<li>แบบเฉพาะโครงการไม่จำเป็นต้องคิด Architectural Style ใหม่ และผลทดสอบต้องคงเป็น "ยังไม่ทดสอบ" จนกว่าจะทดลองจริง</li>
+</ul></div>
+
+<div class="box bridge"><span class="box-title">➡️ ต่อไป: ภาคผนวก ก เทมเพลตเอกสารสถาปัตยกรรมสำหรับนักศึกษา</span>ใบงานนี้ให้ผลงานหลายชิ้นที่เป็นส่วนหนึ่งของเอกสารสถาปัตยกรรม ได้แก่ Quality Attribute Scenario, Architecture Drivers, ตารางเปรียบเทียบ, Diagram, ADR และแผนทดสอบ หน้าถัดไปเป็นเทมเพลตที่รวมส่วนเหล่านี้เข้าเป็นเอกสารฉบับเดียว ผู้เรียนนำคำตอบจากใบงานนี้หรือจากโครงงานของตนเองไปกรอกได้ทันที <a href="template.html">ไปหน้าถัดไป</a></div>
+<p class="sources">ที่มา: เรียบเรียงจากไฟล์ใบงานสำหรับนักศึกษา Workshop ParcelTrack Campus (STEP 1–10) และไฟล์เฉลยใบงานฉบับผู้สอน ของผู้สอน</p>
+
+</article></main>
+</body>
+</html>

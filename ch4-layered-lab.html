@@ -1,0 +1,1810 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.1 ปฏิบัติ กรณีศึกษา CatCare Shop แบบ Layered · สถาปัตยกรรมซอฟต์แวร์ 819710</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/toc.js"></script>
+<script src="assets/site.js"></script>
+</head>
+<body>
+<main><article class="content">
+
+<div class="chapter-kicker">บทที่ 4 · 4.1 Layered Architecture (ภาคปฏิบัติ)</div>
+<h1>กรณีศึกษา: CatCare Shop แบบ Layered Architecture</h1>
+<p class="lead">หน้านี้พาลงมือกับโค้ดจริง: นำฟังก์ชัน "แสดงรายการสินค้าพร้อมรูป" ของร้านค้าออนไลน์ CatCare Shop มาเขียนใหม่ให้แบ่งเป็น 4 ชั้นอย่างถูกต้อง แล้วตอบให้ได้ว่าโค้ดแต่ละบรรทัด "ควรอยู่ชั้นไหน และเพราะเหตุใด"</p>
+
+<div class="box bridge"><span class="box-title">🔗 เชื่อมจากหน้าก่อน</span>ในหน้า <a href="ch4.html">4.1 Layered Architecture</a> ได้เรียนโครงสร้าง 4 ชั้น กฎเหล็ก 3 ข้อ และตัวอย่างขนาดเล็ก (Web Counter และระบบแสดงสินค้าพร้อม VAT) มาแล้ว หน้านี้นำแนวคิดเดียวกันไปใช้กับระบบที่ใกล้งานจริงขึ้น คือร้าน CatCare Shop ที่เก็บข้อมูลบนคลาวด์ โดยอ่านโค้ดทีละชั้น เปรียบเทียบกับโค้ดที่ไม่แบ่งชั้น ทดลองรัน และทำแบบฝึกหัดที่พิสูจน์ว่าแบ่งชั้นได้สะอาดจริง</div>
+
+<div class="box case"><span class="box-title">🧩 ข้อมูลของกรณีศึกษา: ระบบร้านค้าออนไลน์ CatCare Shop</span>
+<p>กรณีศึกษาสถาปัตยกรรมแบบแบ่งชั้น (Layered Architecture) ตัวอย่างฟังก์ชัน "แสดงรายการสินค้าพร้อมรูป"</p>
+<div class="table-wrap"><table>
+<thead><tr><th>หัวข้อ</th><th>รายละเอียด</th></tr></thead>
+<tbody>
+<tr><td>รายวิชา</td><td>819710 สถาปัตยกรรมซอฟต์แวร์ (Software Architecture)</td></tr>
+<tr><td>หัวข้อ</td><td>Layered Architecture / การแยกความรับผิดชอบของซอฟต์แวร์</td></tr>
+<tr><td>เทคโนโลยี</td><td>PHP 8 + Bootstrap 5 + Supabase (PostgreSQL บนคลาวด์)</td></tr>
+<tr><td>ไฟล์ประกอบ</td><td>โฟลเดอร์ <code>layered-demo/</code> จำนวน 5 ไฟล์</td></tr>
+<tr><td>ระดับความยาก</td><td>เบื้องต้น ใช้เวลาเรียนประมาณ 1 คาบ</td></tr>
+</tbody>
+</table></div>
+<p><b>โค้ดอยู่ที่ไหน:</b> ไฟล์ทั้งหมดของหน้านี้อยู่ใน <a class="orig" href="../ch4/catcarel.zip" target="_blank" rel="noopener" title="เปิดไฟล์ต้นฉบับ"><code>ch4/catcarel.zip</code></a> โฟลเดอร์ <code>layered-demo</code> (พร้อม <code>config.php</code> และโฟลเดอร์ <code>inc/</code> ที่ใช้ร่วมกับระบบจริง) ส่วนเอกสารกรณีศึกษาฉบับเต็มคือ <a class="orig" href="../ch4/CaseStudy_Layered_Architecture.pdf" target="_blank" rel="noopener" title="เปิดไฟล์ต้นฉบับ"><code>ch4/CaseStudy_Layered_Architecture.pdf</code></a> ควรเปิดโค้ดควบคู่ไปกับการอ่านหน้านี้</p>
+</div>
+
+<h2 id="s1">1. วัตถุประสงค์การเรียนรู้</h2>
+<div class="box objectives"><span class="box-title">🎯 เมื่อศึกษากรณีศึกษานี้จบแล้ว นักศึกษาจะสามารถ</span>
+<ul>
+<li>อธิบายความหมายและหน้าที่ของแต่ละชั้นใน Layered Architecture ได้</li>
+<li>ระบุได้ว่าโค้ดชิ้นหนึ่ง "ควรอยู่ชั้นไหน" และเพราะเหตุใด</li>
+<li>เขียนโปรแกรม PHP ที่แยกชั้น Presentation / Business Logic / Data Access / Database ออกจากกันได้</li>
+<li>แยกแยะได้ว่าอะไรคือ "กฎของธุรกิจ" และอะไรคือ "เรื่องของหน้าตา"</li>
+<li>เปรียบเทียบข้อดีและข้อเสียระหว่างโค้ดที่แบ่งชั้น กับโค้ดที่รวมทุกอย่างไว้ไฟล์เดียว (Spaghetti Code)</li>
+</ul></div>
+
+<h2 id="s2">2. Layered Architecture คืออะไร</h2>
+<div class="box key"><span class="box-title">📌 สาระสำคัญ</span>Layered Architecture คือการออกแบบซอฟต์แวร์โดย <b>"แบ่งโปรแกรมออกเป็นชั้น ๆ"</b> แต่ละชั้นมีหน้าที่ชัดเจนเพียงอย่างเดียว และคุยกับชั้นที่อยู่ติดกันเท่านั้น</div>
+
+<p>วิธีจำที่ง่ายที่สุดคือเปรียบเทียบกับร้านอาหาร ซึ่งแบ่งคนทำงานเป็นตำแหน่งชัดเจนเหมือนกัน</p>
+<div class="table-wrap"><table>
+<thead><tr><th>ชั้น</th><th>เทียบกับร้านอาหาร</th><th>หน้าที่ในโปรแกรม</th></tr></thead>
+<tbody>
+<tr><td><b>Presentation Layer</b></td><td>พนักงานเสิร์ฟ: รับออร์เดอร์ เสิร์ฟอาหาร</td><td>แสดงหน้าจอ รับข้อมูลจากผู้ใช้ แสดงผลลัพธ์</td></tr>
+<tr><td><b>Business Logic Layer</b></td><td>เชฟ: ตัดสินใจตามสูตรอาหาร</td><td>ตรวจสอบเงื่อนไข คำนวณ ตัดสินใจตามกฎของธุรกิจ</td></tr>
+<tr><td><b>Data Access Layer</b></td><td>พนักงานคลังวัตถุดิบ: หยิบของจากคลัง</td><td>ประกอบคำสั่งค้นข้อมูล อ่าน/เขียนฐานข้อมูล</td></tr>
+<tr><td><b>Database Layer</b></td><td>คลังวัตถุดิบ / ตู้เย็น</td><td>เก็บข้อมูลจริง และโครงสร้างตาราง</td></tr>
+</tbody>
+</table></div>
+<div class="box analogy"><span class="box-title">💡 เปรียบเทียบให้เห็นภาพ</span>พนักงานเสิร์ฟไม่เข้าไปทำอาหารเอง และเชฟก็ไม่เดินไปรับออร์เดอร์เอง การแบ่งหน้าที่แบบนี้ทำให้ร้านทำงานได้เร็วและแก้ปัญหาง่าย ซอฟต์แวร์ก็เช่นเดียวกัน</div>
+
+<h3 id="s2-1">2.1 กฎเหล็ก 3 ข้อ</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>กฎ</th><th>ใจความ</th><th>ความหมายในทางปฏิบัติ</th></tr></thead>
+<tbody>
+<tr><td><b>กฎที่ 1</b></td><td>แต่ละชั้นมีหน้าที่เดียว (Separation of Concerns)</td><td>ห้ามทำงานของชั้นอื่น</td></tr>
+<tr><td><b>กฎที่ 2</b></td><td>เรียกได้เฉพาะชั้นที่อยู่ล่างถัดไปเท่านั้น</td><td>ห้ามข้ามชั้น เช่น Presentation ห้ามเรียก Database ตรง ๆ</td></tr>
+<tr><td><b>กฎที่ 3</b></td><td>ชั้นล่างต้องไม่รู้จักชั้นบน</td><td>ชั้น Data Access ต้องไม่รู้ว่าหน้าเว็บหน้าตาเป็นอย่างไร</td></tr>
+</tbody>
+</table></div>
+<p>เมื่อถือกฎทั้ง 3 ข้อนี้ ทิศทางการเรียกจึงเป็น <b>ทางเดียวเสมอ</b> คือจากชั้นบนลงสู่ชั้นล่าง ดังแผนภาพของระบบ CatCare Shop ต่อไปนี้</p>
+
+<figure><img src="images/ch4ll-layers-catcare.jpg" alt="แผนภาพสถาปัตยกรรมแบบแบ่งชั้นของ CatCare Shop เรียงจากบนลงล่าง 4 ชั้น ได้แก่ ชั้นนำเสนอ ชั้นธุรกิจ ชั้นจัดการข้อมูล และชั้นฐานข้อมูล Supabase มีลูกศรชี้ลงระหว่างชั้นพร้อมชื่อฟังก์ชันที่ใช้เรียก" width="941" height="1672" loading="lazy" style="width:460px;height:auto">
+<figcaption>ทิศทางการเรียกของ CatCare Shop: ลูกศรทุกเส้นชี้ลงอย่างเดียว และแต่ละชั้นเรียกชั้นถัดลงไปด้วยฟังก์ชันเพียงตัวเดียว ไม่มีเส้นใดข้ามชั้น</figcaption></figure>
+
+<p>อ่านแผนภาพจากบนลงล่างได้ดังนี้ (ชื่อไฟล์และชื่อฟังก์ชันเหล่านี้จะพบอีกครั้งในโค้ดของหัวข้อ 4)</p>
+<div class="table-wrap"><table>
+<thead><tr><th>ชั้นที่</th><th>ชื่อชั้นในแผนภาพ</th><th>ไฟล์</th><th>สิ่งที่อยู่ในชั้น</th><th>เรียกชั้นถัดลงไปด้วย</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>ชั้นนำเสนอ (Presentation Layer)</td><td><code>1_presentation.php</code></td><td>หน้าเว็บ CatCare Shop ที่มีช่องค้นหาและการ์ดสินค้า แสดงได้ทั้งบนจอคอมพิวเตอร์และมือถือ</td><td><code>biz_get_product_list($keyword)</code></td></tr>
+<tr><td>2</td><td>ชั้นธุรกิจ (Business Logic Layer)</td><td><code>2_business.php</code></td><td>รายการกฎที่ต้องตรวจและการประมวลผลตามกฎของร้าน</td><td><code>dao_get_products($keyword)</code></td></tr>
+<tr><td>3</td><td>ชั้นจัดการข้อมูล (Data Access Layer)</td><td><code>3_dataaccess.php</code></td><td>คำสั่งค้นข้อมูล (ในภาพแทนด้วยเอกสาร SQL)</td><td><code>db_query('GET', 'products?...')</code></td></tr>
+<tr><td>4</td><td>ชั้นฐานข้อมูล (Database Layer)</td><td><code>4_database.php</code></td><td>Supabase (PostgreSQL บนคลาวด์) และตาราง <code>products</code> ที่มีคอลัมน์ id, name, price, stock, image_url ...</td><td>(ชั้นล่างสุด ไม่เรียกชั้นใดต่อ)</td></tr>
+</tbody>
+</table></div>
+<p>ชื่อภาษาไทยของแต่ละชั้นอาจเรียกต่างกันเล็กน้อยตามเอกสาร เช่น ในคำอธิบายของไฟล์โค้ดเรียกชั้นที่ 2 ว่า "ชั้นตรรกะทางธุรกิจ" และชั้นที่ 3 ว่า "ชั้นเข้าถึงข้อมูล" ทั้งหมดหมายถึงชั้นเดียวกันกับในแผนภาพ จึงควรยึดชื่อภาษาอังกฤษเป็นหลัก</p>
+
+<h2 id="s3">3. โจทย์ของกรณีศึกษา</h2>
+<p>ระบบ CatCare Shop ของจริงมีหลายไฟล์และค่อนข้างซับซ้อน กรณีศึกษานี้จึงตัดออกมาเพียง <b>1 ฟังก์ชัน</b> คือ <b>"แสดงรายการสินค้าพร้อมรูป"</b> ซึ่งเป็นงานที่นักศึกษาคุ้นเคยอยู่แล้ว แต่คราวนี้จะเขียนใหม่โดยแบ่งออกเป็น 4 ชั้นให้ถูกต้อง การตัดมาเพียงฟังก์ชันเดียวทำให้เห็นการแบ่งชั้นชัดเจนโดยไม่ต้องอ่านโค้ดทั้งระบบ และฐานข้อมูลที่ใช้คือ PostgreSQL บน Supabase ตัวเดียวกับระบบจริง</p>
+
+<h3 id="s3-1">3.1 ความต้องการของระบบ (Requirement)</h3>
+<p>หน้าเว็บต้อง <b>แสดงการ์ดสินค้าพร้อมรูป</b> <b>ค้นหาตามชื่อได้</b> และ <b>สรุปภาพรวมให้เจ้าของร้าน</b> โดยมีกฎธุรกิจ 5 ข้อดังนี้</p>
+<div class="table-wrap"><table>
+<thead><tr><th>ข้อ</th><th>กฎธุรกิจ (Business Rule)</th><th>อยู่ในชั้น</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>คำค้นต้องตัดช่องว่างหัวท้าย และยาวได้ไม่เกิน 50 ตัวอักษร</td><td>Business</td></tr>
+<tr><td>2</td><td>สินค้าที่สต็อกเป็น 0 ถือว่า "สินค้าหมด"</td><td>Business</td></tr>
+<tr><td>3</td><td>สินค้าที่สต็อกน้อยกว่า 5 ถือว่า "เหลือน้อย ต้องเติมสต็อก"</td><td>Business</td></tr>
+<tr><td>4</td><td>มูลค่าสต็อกของสินค้า = ราคาต่อชิ้น x จำนวนคงเหลือ</td><td>Business</td></tr>
+<tr><td>5</td><td>ต้องสรุปให้เห็น จำนวนรายการ / จำนวนที่ต้องเติม / มูลค่าสต็อกรวมทั้งร้าน</td><td>Business</td></tr>
+</tbody>
+</table></div>
+<div class="box key"><span class="box-title">📌 ข้อสังเกต: กฎของธุรกิจ กับ เรื่องของหน้าตา</span>ทั้ง 5 ข้อนี้เป็น <b>"กฎของธุรกิจ"</b> จึงต้องอยู่ในชั้น Business Logic ทั้งหมด ส่วนเรื่องอย่าง <b>สีของป้ายสถานะ</b> (แดง/เหลือง/เขียว) หรือ <b>รูปสำรองเมื่อสินค้าไม่มีรูป</b> เป็น <b>"เรื่องของหน้าตา"</b> ไม่ใช่กฎของธุรกิจ จึงอยู่ในชั้น Presentation การแยกสองเรื่องนี้ออกจากกันให้ได้คือทักษะหลักของกรณีศึกษานี้</div>
+
+<h3 id="s3-2">3.2 โครงสร้างไฟล์และตารางข้อมูล</h3>
+<p>เมื่อแตกไฟล์ <a class="orig" href="../ch4/catcarel.zip" target="_blank" rel="noopener" title="เปิดไฟล์ต้นฉบับ"><code>ch4/catcarel.zip</code></a> แล้ว โครงสร้างโฟลเดอร์ของกรณีศึกษาเป็นดังนี้</p>
+<pre><code>catcare/
+├─ config.php                      ค่า SUPABASE_URL / SUPABASE_KEY
+├─ inc/supabase.php                ฟังก์ชัน sb_request() ของระบบจริง
+└─ layered-demo/
+   ├─ 1_presentation.php          ชั้นที่ 1  Presentation Layer
+   ├─ 2_business.php              ชั้นที่ 2  Business Logic Layer
+   ├─ 3_dataaccess.php            ชั้นที่ 3  Data Access Layer
+   ├─ 4_database.php              ชั้นที่ 4  Database Layer
+   └─ 0_no_layer_bad_example.php  ตัวอย่างที่ไม่ดี (ไม่แบ่งชั้น) ไว้เปรียบเทียบ</code></pre>
+<p>ไฟล์ <code>README.md</code> ในโฟลเดอร์ <code>layered-demo/</code> สรุปหน้าที่ของทั้ง 5 ไฟล์ไว้ดังนี้</p>
+<div class="table-wrap"><table>
+<thead><tr><th>ไฟล์</th><th>ชั้น</th><th>หน้าที่</th></tr></thead>
+<tbody>
+<tr><td><code>1_presentation.php</code></td><td><b>Presentation Layer</b></td><td>การ์ดสินค้า รูปภาพ ป้ายสถานะ ช่องค้นหา</td></tr>
+<tr><td><code>2_business.php</code></td><td><b>Business Logic Layer</b></td><td>กฎของร้าน: สถานะสต็อก มูลค่าสต็อก ข้อมูลสรุป</td></tr>
+<tr><td><code>3_dataaccess.php</code></td><td><b>Data Access Layer</b></td><td>ประกอบคำสั่งค้นข้อมูลของ Supabase</td></tr>
+<tr><td><code>4_database.php</code></td><td><b>Database Layer</b></td><td>การเชื่อมต่อ Supabase + โครงสร้างตาราง</td></tr>
+<tr><td><code>0_no_layer_bad_example.php</code></td><td>(ไม่มีชั้น)</td><td>ตัวอย่าง <b>ที่ไม่ดี</b> ยัดทุกชั้นไว้ไฟล์เดียว ไว้เปรียบเทียบ</td></tr>
+</tbody>
+</table></div>
+<div class="box key"><span class="box-title">📌 ชื่อไฟล์บังคับกฎที่ 2 ในระดับโค้ดจริง</span>หมายเลขหน้าชื่อไฟล์บอกลำดับชั้นจากบนลงล่าง ไฟล์แต่ละไฟล์จะ <code>require</code> เฉพาะไฟล์ที่อยู่ <b>"ล่างถัดไป"</b> เท่านั้น (ไฟล์ 1 เรียกไฟล์ 2, ไฟล์ 2 เรียกไฟล์ 3, ไฟล์ 3 เรียกไฟล์ 4) ซึ่งเป็นการบังคับกฎที่ 2 (ห้ามข้ามชั้น) ในระดับโค้ดจริง</div>
+
+<p><b>ตารางข้อมูล:</b> ใช้ตาราง <code>products</code> ที่มีอยู่แล้วในโปรเจค <b>CatCare-Mall</b> บน Supabase ไม่ต้องสร้างตารางใหม่</p>
+<div class="table-wrap"><table>
+<thead><tr><th>คอลัมน์</th><th>ชนิด</th><th>ความหมาย</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td>uuid (PK)</td><td>รหัสสินค้า</td></tr>
+<tr><td><code>name</code></td><td>text</td><td>ชื่อสินค้า</td></tr>
+<tr><td><code>shortname</code></td><td>text</td><td>ชื่อย่อ</td></tr>
+<tr><td><code>price</code></td><td>int8</td><td>ราคาต่อชิ้น (บาท)</td></tr>
+<tr><td><code>stock</code></td><td>int8</td><td>จำนวนคงเหลือในคลัง</td></tr>
+<tr><td><code>image_url</code></td><td>text</td><td>ลิงก์รูปสินค้า</td></tr>
+</tbody>
+</table></div>
+
+<h3 id="s3-3">3.3 ลำดับการทำงานเมื่อเปิดหน้าเว็บ</h3>
+<p>เมื่อผู้ใช้เปิดหน้าเว็บ (หรือกดปุ่มค้นหา) งานจะไหลผ่านชั้นต่าง ๆ 10 ขั้น ลำดับที่ 1 ถึง 6 เป็นขาลง คือคำขอเดินจากชั้นบนลงไปจนถึงฐานข้อมูล ส่วนลำดับที่ 7 ถึง 10 เป็นขากลับ คือข้อมูลดิบถูกแปลงให้มีความหมายแล้วส่งคืนขึ้นมาแสดงผล</p>
+<div class="table-wrap"><table>
+<thead><tr><th>ลำดับ</th><th>ชั้นที่ทำงาน</th><th>สิ่งที่เกิดขึ้น</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Presentation</td><td>รับคำค้นจากช่องค้นหา (<code>$_GET['q']</code>)</td></tr>
+<tr><td>2</td><td>Presentation → Business</td><td>เรียก <code>biz_get_product_list($keyword)</code></td></tr>
+<tr><td>3</td><td>Business</td><td>ตัดช่องว่างและจำกัดความยาวคำค้น (กฎ 1)</td></tr>
+<tr><td>4</td><td>Business → Data Access</td><td>เรียก <code>dao_get_products($keyword)</code></td></tr>
+<tr><td>5</td><td>Data Access → Database</td><td>ประกอบคำสั่ง <code>products?select=...&amp;order=name.asc</code></td></tr>
+<tr><td>6</td><td>Database → Supabase</td><td>ยิง HTTP GET ไปยัง PostgreSQL บนคลาวด์</td></tr>
+<tr><td>7</td><td>Business</td><td>แปลง stock เป็นสถานะ และคำนวณมูลค่าสต็อก (กฎ 2-4)</td></tr>
+<tr><td>8</td><td>Business</td><td>รวมยอดสรุปทั้งร้าน (กฎ 5)</td></tr>
+<tr><td>9</td><td>Business → Presentation</td><td>คืนค่า array ผลลัพธ์ (products / summary / error)</td></tr>
+<tr><td>10</td><td>Presentation</td><td>วาดการ์ดสินค้า รูปภาพ และป้ายสถานะสี</td></tr>
+</tbody>
+</table></div>
+<p>แผนผังทิศทางการเรียกใช้ใน <code>README.md</code> แสดงเส้นทางเดียวกันในรูปของไฟล์และฟังก์ชัน สังเกตว่าผู้ใช้ติดต่อได้เฉพาะไฟล์ชั้นที่ 1 และไม่มีเส้นใดข้ามชั้น</p>
+<div class="code-title">ทิศทางการเรียกใช้ (ห้ามข้ามชั้น)</div>
+<pre><code>[ ผู้ใช้ ]
+    │
+    ▼
+1_presentation.php   ──biz_get_product_list($q)──►  2_business.php
+                                                          │
+                                              dao_get_products($q)
+                                                          ▼
+                                                   3_dataaccess.php
+                                                          │
+                                                    db_query('GET', ...)
+                                                          ▼
+                                                   4_database.php
+                                                          │
+                                                          ▼
+                                            Supabase (PostgreSQL บนคลาวด์)</code></pre>
+<div class="flow"><span>ผู้ใช้</span><b>→</b><span>1 Presentation</span><b>→</b><span>2 Business Logic</span><b>→</b><span>3 Data Access</span><b>→</b><span>4 Database</span><b>→</b><span>Supabase</span></div>
+
+<h2 id="s4">4. โค้ดแต่ละชั้นพร้อมคำอธิบาย</h2>
+<p>ต่อไปนี้เป็นโค้ดจริงของแต่ละชั้น โดยยกส่วนสำคัญมาอธิบายทีละช่วง และมีโค้ดฉบับเต็มของทุกไฟล์ให้เปิดดูท้ายหัวข้อของแต่ละชั้น ระหว่างอ่านให้สังเกตว่าแต่ละไฟล์ <b>"ไม่มี"</b> สิ่งที่เป็นหน้าที่ของชั้นอื่นเลย</p>
+<div class="box key"><span class="box-title">📌 วิธีอ่านโค้ดของแต่ละชั้น</span>ทุกชั้นให้ถาม 3 คำถามเดียวกัน: (1) ชั้นนี้มี <b>หน้าที่</b> อะไร (2) ชั้นนี้ <b>ห้ามมี</b> อะไร และ (3) ชั้นนี้ <b>เรียกชั้นล่าง</b> ที่บรรทัดใด ชื่อฟังก์ชันช่วยบอกชั้นได้ทันที: <code>biz_*</code> เป็นของชั้น Business Logic, <code>dao_*</code> เป็นของชั้น Data Access และ <code>db_*</code> เป็นของชั้น Database</div>
+
+<h3 id="s4-1">4.1 ชั้นที่ 1: Presentation Layer (1_presentation.php)</h3>
+<div class="grid-2">
+<div class="box key"><span class="box-title">✅ หน้าที่: รับข้อมูลจากผู้ใช้ และแสดงผลลัพธ์ให้ผู้ใช้ดู</span>
+<ol>
+<li>วาดหน้าจอด้วย HTML + Bootstrap (การ์ดสินค้า รูปภาพ ป้ายสถานะ)</li>
+<li>รับค่าที่ผู้ใช้กรอกมาจาก <code>$_GET</code></li>
+<li>ส่งค่าต่อให้ชั้น Business Logic ทำงาน (เรียกฟังก์ชัน <code>biz_*</code>)</li>
+<li>นำผลลัพธ์ที่ได้กลับมาแสดงให้สวยงาม</li>
+</ol></div>
+<div class="box bad"><span class="box-title">❌ ห้ามมีในชั้นนี้</span>
+<ul>
+<li>ห้ามเขียนคำสั่งค้นข้อมูล (เป็นหน้าที่ชั้น Data Access)</li>
+<li>ห้ามตัดสินเองว่าสต็อกเท่าไรถือว่าเหลือน้อย (เป็นหน้าที่ชั้น Business Logic)</li>
+<li>ห้ามคำนวณมูลค่าสต็อกเอง (เป็นหน้าที่ชั้น Business Logic)</li>
+<li>ห้ามเรียก <code>dao_*</code> หรือ <code>db_*</code> ตรง ๆ (ห้ามข้ามชั้น)</li>
+</ul></div>
+</div>
+<p>ชั้นนี้ตัดสินใจได้แค่เรื่อง <b>"หน้าตา"</b> เท่านั้น เช่น ป้ายสถานะ <code>'low'</code> ควรเป็นสีเหลืองหรือสีแดง หรือถ้าไม่มีรูปสินค้าควรใช้รูปสำรองอะไร แต่คำถามว่า "สินค้าชิ้นนี้มีสถานะ low หรือไม่" ชั้น Business ตัดสินมาให้แล้ว</p>
+
+<h4>ทั้งไฟล์เรียกชั้นล่างเพียงบรรทัดเดียว</h4>
+<div class="code-title">layered-demo/1_presentation.php (ส่วนต้นไฟล์)</div>
+<pre><code>require_once __DIR__ . '/2_business.php';   // ชั้น 1 เรียกใช้ชั้น 2 ที่อยู่ล่างกว่า
+
+// 1) รับค่าจากผู้ใช้  (?? '' คือ ถ้าไม่มีค่า ให้ใช้ค่าว่างแทน)
+$keyword = $_GET['q'] ?? '';
+
+// 2) ส่งต่อให้ "สมอง" ของระบบทำงาน
+//    ชั้นนี้ไม่รู้เลยว่าเบื้องหลังไปดึงข้อมูลจากที่ไหน หรือคิดสถานะสต็อกอย่างไร
+$result = biz_get_product_list($keyword);
+
+$products = $result['products'];
+$summary  = $result['summary'];</code></pre>
+<p>อ่านโค้ดช่วงนี้ทีละบรรทัดได้ดังนี้</p>
+<ul>
+<li><code>require_once</code> ดึงเฉพาะไฟล์ <code>2_business.php</code> ซึ่งเป็นชั้นล่างถัดไป ไม่มีการดึงไฟล์ชั้น 3 หรือ 4 เข้ามาเอง</li>
+<li><code>$_GET['q'] ?? ''</code> รับคำค้นจากช่องค้นหา เครื่องหมาย <code>?? ''</code> หมายถึง ถ้าไม่มีค่าให้ใช้ค่าว่างแทน</li>
+<li><code>biz_get_product_list($keyword)</code> คือบรรทัดเดียวในไฟล์ที่เรียกชั้นล่าง ชั้นนี้ไม่รู้เลยว่าเบื้องหลังไปดึงข้อมูลจากที่ไหน หรือคิดสถานะสต็อกอย่างไร</li>
+<li>ผลลัพธ์ถูกแยกเป็น <code>$products</code> (รายการสินค้า) และ <code>$summary</code> (ข้อมูลสรุป) เพื่อนำไปวาดหน้าจอ</li>
+</ul>
+<p>หลังจากบรรทัดนี้ ที่เหลือทั้งไฟล์เป็น HTML ล้วน ๆ ถ้าวันหนึ่งเปลี่ยนหน้าเว็บใหม่ทั้งหมด หรือทำเป็นแอปมือถือ ก็แก้เฉพาะชั้นนี้ชั้นเดียว</p>
+
+<h4>ฟังก์ชันช่วยของชั้นนำเสนอ: e() ป้องกัน XSS</h4>
+<div class="code-title">layered-demo/1_presentation.php (ฟังก์ชัน e)</div>
+<pre><code>/**
+ * ฟังก์ชันช่วยของชั้นนำเสนอ: แปลงอักขระพิเศษก่อนพิมพ์ลง HTML
+ * ป้องกันการโจมตีแบบ XSS  (เช่น ผู้ใช้ตั้งชื่อสินค้าเป็นแท็ก &lt;script&gt;)
+ */
+function e($text)
+{
+    return htmlspecialchars((string) $text, ENT_QUOTES, 'UTF-8');
+}</code></pre>
+<p>ฟังก์ชัน <code>e()</code> ห่อ <code>htmlspecialchars()</code> ไว้ให้เรียกสั้น ๆ ทำหน้าที่แปลงอักขระพิเศษก่อนพิมพ์ลง HTML เพื่อป้องกันการโจมตีแบบ XSS (เช่น ผู้ใช้ตั้งชื่อสินค้าเป็นแท็ก <code>&lt;script&gt;</code>) การแปลงอักขระก่อนแสดงผลเป็นงานของการแสดงผลโดยตรง จึงอยู่ในชั้น Presentation และทุกจุดที่พิมพ์ข้อความจากฐานข้อมูลในไฟล์นี้จะเรียกผ่าน <code>e()</code> เสมอ</p>
+
+<h4>งานที่ "ควรอยู่ในชั้นนี้": แปลงสถานะเป็นป้ายสี</h4>
+<div class="code-title">layered-demo/1_presentation.php (ฟังก์ชัน status_badge)</div>
+<pre><code>/**
+ * แปลง "สถานะ" ที่ชั้น Business ตัดสินมาแล้ว ให้กลายเป็นป้ายสีบนหน้าจอ
+ *
+ * นี่คือตัวอย่างงานที่ "ควรอยู่ในชั้นนี้" เพราะเป็นเรื่องของการแสดงผลล้วน ๆ
+ * สังเกตว่าฟังก์ชันนี้ไม่ได้ตัดสินอะไรเอง แค่แปลรหัสสถานะเป็นสีและข้อความ
+ */
+function status_badge($status, $stock)
+{
+    if ($status === 'out') {
+        return '&lt;span class="badge bg-danger"&gt;สินค้าหมด&lt;/span&gt;';
+    }
+    if ($status === 'low') {
+        return '&lt;span class="badge bg-warning text-dark"&gt;เหลือน้อย ' . (int) $stock . '&lt;/span&gt;';
+    }
+    return '&lt;span class="badge bg-success"&gt;คงเหลือ ' . (int) $stock . '&lt;/span&gt;';
+}</code></pre>
+<div class="table-wrap"><table>
+<thead><tr><th>รหัสสถานะที่ชั้น Business ส่งมา</th><th>คลาส Bootstrap ของป้าย</th><th>สีที่เห็น</th><th>ข้อความบนป้าย</th></tr></thead>
+<tbody>
+<tr><td><code>'out'</code></td><td><code>badge bg-danger</code></td><td>แดง</td><td>สินค้าหมด</td></tr>
+<tr><td><code>'low'</code></td><td><code>badge bg-warning text-dark</code></td><td>เหลือง</td><td>เหลือน้อย ตามด้วยจำนวนคงเหลือ</td></tr>
+<tr><td><code>'ok'</code> (กรณีที่เหลือ)</td><td><code>badge bg-success</code></td><td>เขียว</td><td>คงเหลือ ตามด้วยจำนวนคงเหลือ</td></tr>
+</tbody>
+</table></div>
+<div class="box key"><span class="box-title">📌 จุดสำคัญ</span>ฟังก์ชันนี้ <b>ไม่ได้ตัดสิน</b> ว่าสินค้าเหลือน้อยหรือไม่ ชั้น Business ตัดสินมาให้แล้วเป็นรหัส <code>'out'</code> / <code>'low'</code> / <code>'ok'</code> ชั้นนี้แค่แปลรหัสเป็นสีและข้อความ ซึ่งเป็นเรื่องของการแสดงผลล้วน ๆ ถ้าอยากเปลี่ยนสีเหลืองเป็นสีส้ม ก็แก้ที่นี่โดยไม่กระทบกฎธุรกิจ</div>
+
+<h4>ส่วน HTML ของหน้าเว็บ: ช่องค้นหา กล่องสรุป และการ์ดสินค้า</h4>
+<p>ส่วนที่เหลือของไฟล์เป็น HTML ที่แบ่งเป็น 3 ส่วนตามคอมเมนต์ในโค้ด สองส่วนแรกคือแบบฟอร์มรับคำค้น และกล่องสรุป 3 ช่องที่นำตัวเลขซึ่งชั้น Business คำนวณมาให้มาแสดง</p>
+<div class="code-title">layered-demo/1_presentation.php (ส่วนที่ 1 รับคำค้น และส่วนที่ 2 กล่องสรุป)</div>
+<pre><code>  &lt;!-- ============ ส่วนที่ 1 : รับคำค้นจากผู้ใช้ ============ --&gt;
+  &lt;form class="row g-2 mb-3" method="get"&gt;
+    &lt;div class="col-auto"&gt;
+      &lt;input type="text" name="q" value="&lt;?= e($result['keyword']) ?&gt;"
+             class="form-control" placeholder="ค้นหาชื่อสินค้า"&gt;
+    &lt;/div&gt;
+    &lt;div class="col-auto"&gt;&lt;button class="btn btn-primary"&gt;ค้นหา&lt;/button&gt;&lt;/div&gt;
+    &lt;?php if ($result['keyword'] !== ''): ?&gt;
+      &lt;div class="col-auto"&gt;&lt;a href="1_presentation.php" class="btn btn-link"&gt;ล้างคำค้น&lt;/a&gt;&lt;/div&gt;
+    &lt;?php endif; ?&gt;
+  &lt;/form&gt;
+
+  &lt;!-- ============ ส่วนที่ 2 : สรุปภาพรวมที่ชั้น Business คำนวณมาให้ ============ --&gt;
+  &lt;div class="row g-2 mb-3"&gt;
+    &lt;div class="col-md-4"&gt;
+      &lt;div class="card p-3 text-center"&gt;
+        &lt;div class="text-muted small"&gt;จำนวนรายการ&lt;/div&gt;
+        &lt;div class="fs-4"&gt;&lt;?= (int) $summary['total_items'] ?&gt;&lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+    &lt;div class="col-md-4"&gt;
+      &lt;div class="card p-3 text-center"&gt;
+        &lt;div class="text-muted small"&gt;ต้องเติมสต็อก&lt;/div&gt;
+        &lt;div class="fs-4 text-warning"&gt;&lt;?= (int) $summary['need_restock'] ?&gt;&lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+    &lt;div class="col-md-4"&gt;
+      &lt;div class="card p-3 text-center"&gt;
+        &lt;div class="text-muted small"&gt;มูลค่าสต็อกรวม&lt;/div&gt;
+        &lt;div class="fs-4"&gt;&lt;?= number_format($summary['total_value']) ?&gt; ฿&lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;</code></pre>
+<ul>
+<li><b>ส่วนที่ 1 รับคำค้นจากผู้ใช้:</b> ฟอร์มส่งค่าแบบ <code>get</code> ในช่องชื่อ <code>q</code> ช่องค้นหาแสดงคำค้นเดิมจาก <code>$result['keyword']</code> (คำค้นที่ชั้น Business ทำความสะอาดแล้ว) และเมื่อมีคำค้นอยู่จะมีลิงก์ "ล้างคำค้น" กลับไปหน้า <code>1_presentation.php</code></li>
+<li><b>ส่วนที่ 2 สรุปภาพรวม:</b> กล่อง 3 ช่อง ได้แก่ จำนวนรายการ (<code>total_items</code>) ต้องเติมสต็อก (<code>need_restock</code>) และมูลค่าสต็อกรวม (<code>total_value</code>) หน้าเว็บเพียงนำค่ามาแสดงและจัดรูปแบบตัวเลขด้วย <code>number_format()</code> ไม่ได้บวกหรือคูณเองแม้แต่ค่าเดียว</li>
+</ul>
+<p>ส่วนที่ 3 คือการ์ดสินค้าพร้อมรูป ซึ่งเป็นหัวใจของฟังก์ชันนี้</p>
+<div class="code-title">layered-demo/1_presentation.php (ส่วนที่ 3 การ์ดสินค้าพร้อมรูป)</div>
+<pre><code>  &lt;!-- ============ ส่วนที่ 3 : การ์ดสินค้าพร้อมรูป ============ --&gt;
+  &lt;?php if ($result['error'] !== null): ?&gt;
+    &lt;div class="alert alert-danger"&gt;
+      ❌ ติดต่อฐานข้อมูลไม่ได้: &lt;?= e($result['error']) ?&gt;
+      &lt;div class="small mt-1"&gt;ตรวจค่า SUPABASE_URL และ SUPABASE_KEY ในไฟล์ config.php&lt;/div&gt;
+    &lt;/div&gt;
+  &lt;?php endif; ?&gt;
+
+  &lt;div class="row g-3"&gt;
+    &lt;?php foreach ($products as $p): ?&gt;
+      &lt;div class="col-md-4 col-sm-6"&gt;
+        &lt;div class="card h-100"&gt;
+
+          &lt;!-- ถ้าสินค้าไม่มีรูป ให้ใช้รูปสำรอง — เป็นการตัดสินใจเรื่องหน้าตา
+               จึงทำในชั้นนี้ได้ ไม่ใช่หน้าที่ของชั้น Business --&gt;
+          &lt;img class="thumb card-img-top"
+               src="&lt;?= e($p['image_url'] ?: 'https://placehold.co/400x300?text=CatCare') ?&gt;"
+               alt="&lt;?= e($p['name']) ?&gt;"&gt;
+
+          &lt;div class="card-body"&gt;
+            &lt;h6 class="card-title mb-1"&gt;&lt;?= e($p['name']) ?&gt;&lt;/h6&gt;
+            &lt;div class="text-muted small mb-2"&gt;&lt;?= e($p['shortname']) ?&gt;&lt;/div&gt;
+
+            &lt;div class="d-flex justify-content-between align-items-center"&gt;
+              &lt;span class="fs-5"&gt;&lt;?= number_format($p['price']) ?&gt; ฿&lt;/span&gt;
+              &lt;?= status_badge($p['status'], $p['stock']) ?&gt;
+            &lt;/div&gt;
+
+            &lt;div class="text-muted small mt-2"&gt;
+              มูลค่าสต็อก &lt;?= number_format($p['stock_value']) ?&gt; ฿
+            &lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;?php endforeach; ?&gt;
+
+    &lt;?php if (count($products) === 0 &amp;&amp; $result['error'] === null): ?&gt;
+      &lt;div class="col-12"&gt;
+        &lt;div class="alert alert-secondary text-center"&gt;ไม่พบข้อมูลสินค้า&lt;/div&gt;
+      &lt;/div&gt;
+    &lt;?php endif; ?&gt;
+  &lt;/div&gt;</code></pre>
+<ul>
+<li><b>กล่องแจ้งข้อผิดพลาด:</b> ถ้า <code>$result['error']</code> ไม่เป็น <code>null</code> จะขึ้นกล่องแดง "ติดต่อฐานข้อมูลไม่ได้" พร้อมคำแนะนำให้ตรวจค่า SUPABASE_URL และ SUPABASE_KEY ในไฟล์ <code>config.php</code> หน้าเว็บรู้เพียงว่า "มีข้อผิดพลาด" จากค่าที่ชั้น Business ส่งมา ไม่ได้ไปตรวจการเชื่อมต่อเอง</li>
+<li><b>การ์ดสินค้า:</b> วนรอบ <code>$products</code> แล้ววาดการ์ดละ 1 สินค้า แสดงรูป ชื่อ ชื่อย่อ ราคา ป้ายสถานะจาก <code>status_badge($p['status'], $p['stock'])</code> และมูลค่าสต็อกจาก <code>$p['stock_value']</code> ที่ชั้น Business คำนวณมาแล้ว</li>
+<li><b>ไม่พบข้อมูล:</b> ถ้าไม่มีสินค้าเลยและไม่มีข้อผิดพลาด จะแสดงข้อความ "ไม่พบข้อมูลสินค้า"</li>
+</ul>
+<div class="box key"><span class="box-title">📌 เรื่องรูปภาพ</span>บรรทัด <code>$p['image_url'] ?: 'https://placehold.co/400x300?text=CatCare'</code> หมายถึง ถ้า <code>image_url</code> ว่าง ให้ใช้รูปสำรองแทน การเลือกใช้รูปสำรองเมื่อสินค้าไม่มีรูปเป็น <b>การตัดสินใจเรื่องหน้าตา</b> จึงทำในชั้นนี้ได้ ไม่ใช่หน้าที่ของชั้น Business</div>
+
+<details class="more"><summary>ดูโค้ดเต็ม: layered-demo/1_presentation.php (164 บรรทัด)</summary>
+<pre><code>&lt;?php
+// =====================================================================
+//  ชั้นที่ 1 : PRESENTATION LAYER  (ชั้นนำเสนอ / ส่วนติดต่อผู้ใช้)
+// ---------------------------------------------------------------------
+//  หน้าที่ของชั้นนี้ :  "รับข้อมูลจากผู้ใช้" และ "แสดงผลลัพธ์ให้ผู้ใช้ดู"
+//
+//  ชั้นนี้ทำอะไรบ้าง
+//    1) วาดหน้าจอด้วย HTML + Bootstrap  (การ์ดสินค้า รูปภาพ ป้ายสถานะ)
+//    2) รับค่าที่ผู้ใช้กรอกมาจาก $_GET
+//    3) ส่งค่าต่อให้ชั้น Business Logic ทำงาน  (เรียกฟังก์ชัน biz_*)
+//    4) นำผลลัพธ์ที่ได้กลับมาแสดงให้สวยงาม
+//
+//  ชั้นนี้ห้ามทำอะไร
+//    X ห้ามเขียนคำสั่งค้นข้อมูล  -&gt; เป็นหน้าที่ชั้น Data Access
+//    X ห้ามตัดสินเองว่าสต็อกเท่าไรถือว่าเหลือน้อย -&gt; เป็นหน้าที่ชั้น Business Logic
+//    X ห้ามคำนวณมูลค่าสต็อกเอง   -&gt; เป็นหน้าที่ชั้น Business Logic
+//    X ห้ามเรียก dao_* หรือ db_* ตรง ๆ  (ห้ามข้ามชั้น!)
+//
+//  *** ลองสังเกต: ทั้งไฟล์นี้เรียกชั้นล่างแค่บรรทัดเดียว
+//      คือ biz_get_product_list()  ที่เหลือเป็น HTML ล้วน ๆ
+//
+//      ชั้นนี้ตัดสินใจได้แค่เรื่อง "หน้าตา" เท่านั้น เช่น
+//        - ป้ายสถานะ 'low' ควรเป็นสีเหลืองหรือสีแดง
+//        - ถ้าไม่มีรูปสินค้า ควรใช้รูปสำรองอะไร
+//      แต่ "สินค้าชิ้นนี้สถานะ low หรือไม่" ชั้น Business ตัดสินมาให้แล้ว ***
+// =====================================================================
+
+require_once __DIR__ . '/2_business.php';   // ชั้น 1 เรียกใช้ชั้น 2 ที่อยู่ล่างกว่า
+
+// 1) รับค่าจากผู้ใช้  (?? '' คือ ถ้าไม่มีค่า ให้ใช้ค่าว่างแทน)
+$keyword = $_GET['q'] ?? '';
+
+// 2) ส่งต่อให้ "สมอง" ของระบบทำงาน
+//    ชั้นนี้ไม่รู้เลยว่าเบื้องหลังไปดึงข้อมูลจากที่ไหน หรือคิดสถานะสต็อกอย่างไร
+$result = biz_get_product_list($keyword);
+
+$products = $result['products'];
+$summary  = $result['summary'];
+
+/**
+ * ฟังก์ชันช่วยของชั้นนำเสนอ: แปลงอักขระพิเศษก่อนพิมพ์ลง HTML
+ * ป้องกันการโจมตีแบบ XSS  (เช่น ผู้ใช้ตั้งชื่อสินค้าเป็นแท็ก &lt;script&gt;)
+ */
+function e($text)
+{
+    return htmlspecialchars((string) $text, ENT_QUOTES, 'UTF-8');
+}
+
+/**
+ * แปลง "สถานะ" ที่ชั้น Business ตัดสินมาแล้ว ให้กลายเป็นป้ายสีบนหน้าจอ
+ *
+ * นี่คือตัวอย่างงานที่ "ควรอยู่ในชั้นนี้" เพราะเป็นเรื่องของการแสดงผลล้วน ๆ
+ * สังเกตว่าฟังก์ชันนี้ไม่ได้ตัดสินอะไรเอง แค่แปลรหัสสถานะเป็นสีและข้อความ
+ */
+function status_badge($status, $stock)
+{
+    if ($status === 'out') {
+        return '&lt;span class="badge bg-danger"&gt;สินค้าหมด&lt;/span&gt;';
+    }
+    if ($status === 'low') {
+        return '&lt;span class="badge bg-warning text-dark"&gt;เหลือน้อย ' . (int) $stock . '&lt;/span&gt;';
+    }
+    return '&lt;span class="badge bg-success"&gt;คงเหลือ ' . (int) $stock . '&lt;/span&gt;';
+}
+?&gt;
+&lt;!doctype html&gt;
+&lt;html lang="th"&gt;
+&lt;head&gt;
+  &lt;meta charset="utf-8"&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+  &lt;title&gt;CatCare Shop — ตัวอย่าง Layered Architecture&lt;/title&gt;
+  &lt;link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"&gt;
+  &lt;style&gt;
+    .thumb { width: 100%; height: 170px; object-fit: cover; background: #f2f2f2; }
+  &lt;/style&gt;
+&lt;/head&gt;
+&lt;body class="bg-light"&gt;
+&lt;div class="container py-4" style="max-width: 960px;"&gt;
+
+  &lt;h4 class="mb-1"&gt;🐱 CatCare Shop — รายการสินค้า&lt;/h4&gt;
+  &lt;p class="text-muted"&gt;
+    ตัวอย่างการแบ่งชั้น 4 ชั้น: Presentation → Business Logic → Data Access → Database
+  &lt;/p&gt;
+
+  &lt;!-- ============ ส่วนที่ 1 : รับคำค้นจากผู้ใช้ ============ --&gt;
+  &lt;form class="row g-2 mb-3" method="get"&gt;
+    &lt;div class="col-auto"&gt;
+      &lt;input type="text" name="q" value="&lt;?= e($result['keyword']) ?&gt;"
+             class="form-control" placeholder="ค้นหาชื่อสินค้า"&gt;
+    &lt;/div&gt;
+    &lt;div class="col-auto"&gt;&lt;button class="btn btn-primary"&gt;ค้นหา&lt;/button&gt;&lt;/div&gt;
+    &lt;?php if ($result['keyword'] !== ''): ?&gt;
+      &lt;div class="col-auto"&gt;&lt;a href="1_presentation.php" class="btn btn-link"&gt;ล้างคำค้น&lt;/a&gt;&lt;/div&gt;
+    &lt;?php endif; ?&gt;
+  &lt;/form&gt;
+
+  &lt;!-- ============ ส่วนที่ 2 : สรุปภาพรวมที่ชั้น Business คำนวณมาให้ ============ --&gt;
+  &lt;div class="row g-2 mb-3"&gt;
+    &lt;div class="col-md-4"&gt;
+      &lt;div class="card p-3 text-center"&gt;
+        &lt;div class="text-muted small"&gt;จำนวนรายการ&lt;/div&gt;
+        &lt;div class="fs-4"&gt;&lt;?= (int) $summary['total_items'] ?&gt;&lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+    &lt;div class="col-md-4"&gt;
+      &lt;div class="card p-3 text-center"&gt;
+        &lt;div class="text-muted small"&gt;ต้องเติมสต็อก&lt;/div&gt;
+        &lt;div class="fs-4 text-warning"&gt;&lt;?= (int) $summary['need_restock'] ?&gt;&lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+    &lt;div class="col-md-4"&gt;
+      &lt;div class="card p-3 text-center"&gt;
+        &lt;div class="text-muted small"&gt;มูลค่าสต็อกรวม&lt;/div&gt;
+        &lt;div class="fs-4"&gt;&lt;?= number_format($summary['total_value']) ?&gt; ฿&lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;!-- ============ ส่วนที่ 3 : การ์ดสินค้าพร้อมรูป ============ --&gt;
+  &lt;?php if ($result['error'] !== null): ?&gt;
+    &lt;div class="alert alert-danger"&gt;
+      ❌ ติดต่อฐานข้อมูลไม่ได้: &lt;?= e($result['error']) ?&gt;
+      &lt;div class="small mt-1"&gt;ตรวจค่า SUPABASE_URL และ SUPABASE_KEY ในไฟล์ config.php&lt;/div&gt;
+    &lt;/div&gt;
+  &lt;?php endif; ?&gt;
+
+  &lt;div class="row g-3"&gt;
+    &lt;?php foreach ($products as $p): ?&gt;
+      &lt;div class="col-md-4 col-sm-6"&gt;
+        &lt;div class="card h-100"&gt;
+
+          &lt;!-- ถ้าสินค้าไม่มีรูป ให้ใช้รูปสำรอง — เป็นการตัดสินใจเรื่องหน้าตา
+               จึงทำในชั้นนี้ได้ ไม่ใช่หน้าที่ของชั้น Business --&gt;
+          &lt;img class="thumb card-img-top"
+               src="&lt;?= e($p['image_url'] ?: 'https://placehold.co/400x300?text=CatCare') ?&gt;"
+               alt="&lt;?= e($p['name']) ?&gt;"&gt;
+
+          &lt;div class="card-body"&gt;
+            &lt;h6 class="card-title mb-1"&gt;&lt;?= e($p['name']) ?&gt;&lt;/h6&gt;
+            &lt;div class="text-muted small mb-2"&gt;&lt;?= e($p['shortname']) ?&gt;&lt;/div&gt;
+
+            &lt;div class="d-flex justify-content-between align-items-center"&gt;
+              &lt;span class="fs-5"&gt;&lt;?= number_format($p['price']) ?&gt; ฿&lt;/span&gt;
+              &lt;?= status_badge($p['status'], $p['stock']) ?&gt;
+            &lt;/div&gt;
+
+            &lt;div class="text-muted small mt-2"&gt;
+              มูลค่าสต็อก &lt;?= number_format($p['stock_value']) ?&gt; ฿
+            &lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;?php endforeach; ?&gt;
+
+    &lt;?php if (count($products) === 0 &amp;&amp; $result['error'] === null): ?&gt;
+      &lt;div class="col-12"&gt;
+        &lt;div class="alert alert-secondary text-center"&gt;ไม่พบข้อมูลสินค้า&lt;/div&gt;
+      &lt;/div&gt;
+    &lt;?php endif; ?&gt;
+  &lt;/div&gt;
+
+&lt;/div&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</details>
+
+<h3 id="s4-2">4.2 ชั้นที่ 2: Business Logic Layer (2_business.php)</h3>
+<div class="grid-2">
+<div class="box key"><span class="box-title">✅ หน้าที่: ตัดสินใจตามกฎของร้าน</span>ชั้นนี้เป็น <b>"สมอง"</b> ของระบบ เก็บกฎทั้งหมดของร้าน CatCare Shop ไว้ที่เดียว และตัดสินใจตามกฎของร้านทั้ง 5 ข้อในหัวข้อ 3.1</div>
+<div class="box bad"><span class="box-title">❌ ห้ามมีในชั้นนี้</span>
+<ul>
+<li>ห้ามเขียนคำสั่งค้นข้อมูล ให้เรียกฟังก์ชัน <code>dao_*</code> ของชั้น Data Access แทน</li>
+<li>ห้ามเขียน <code>echo</code> / HTML ให้ "คืนค่าผลลัพธ์" กลับไป แล้วให้ชั้น Presentation เป็นคนแสดงผลเอง</li>
+</ul></div>
+</div>
+
+<h4>ค่าคงที่ของกฎธุรกิจ รวมไว้ต้นไฟล์</h4>
+<div class="code-title">layered-demo/2_business.php (ส่วนต้นไฟล์)</div>
+<pre><code>require_once __DIR__ . '/3_dataaccess.php';   // ชั้น 2 เรียกใช้ชั้น 3 ที่อยู่ล่างกว่า
+
+// ค่าคงที่ของกฎธุรกิจ — รวมไว้ข้างบนเพื่อให้แก้ไขง่าย
+define('LOW_STOCK_LEVEL',  5);    // กฎที่ 3 : สต็อกน้อยกว่าเท่าไรถือว่าต้องเติม
+define('MAX_KEYWORD_LEN', 50);    // กฎที่ 1 : คำค้นยาวได้ไม่เกินกี่ตัวอักษร</code></pre>
+<p>ไฟล์นี้ <code>require</code> เฉพาะ <code>3_dataaccess.php</code> ซึ่งเป็นชั้นล่างถัดไป แล้วประกาศค่าคงที่ของกฎไว้ข้างบนเพื่อให้แก้ไขง่าย: <code>LOW_STOCK_LEVEL = 5</code> คือเกณฑ์ของกฎที่ 3 (สต็อกน้อยกว่าเท่าไรถือว่าต้องเติม) และ <code>MAX_KEYWORD_LEN = 50</code> คือเกณฑ์ของกฎที่ 1 (คำค้นยาวได้ไม่เกินกี่ตัวอักษร) ตัวเลขของกฎจึงไม่กระจายอยู่กลางโค้ด</p>
+
+<h4>ฟังก์ชันตัวอย่างของกรณีศึกษา: biz_get_product_list()</h4>
+<p>ฟังก์ชันนี้รับคำค้นชื่อสินค้าที่ผู้ใช้พิมพ์มา แล้วคืนรายการสินค้าพร้อมข้อมูลสรุป โดยทำงาน 5 ขั้นตอน</p>
+<ol class="steps">
+<li><b>ตรวจและทำความสะอาดคำค้น</b> (กฎ 1)</li>
+<li><b>ขอข้อมูลดิบ</b> จากชั้น Data Access</li>
+<li><b>แปลงข้อมูลดิบ</b> ให้เป็นข้อมูลที่ "มีความหมาย" (กฎ 2-4)</li>
+<li><b>คำนวณสรุปภาพรวม</b> ของร้าน (กฎ 5)</li>
+<li><b>คืนผลลัพธ์</b> กลับไปให้ชั้น Presentation</li>
+</ol>
+
+<h4>ขั้นตอนที่ 1-2: ทำความสะอาดคำค้น แล้วขอข้อมูลดิบ</h4>
+<div class="code-title">layered-demo/2_business.php (ขั้นที่ 1-2)</div>
+<pre><code>function biz_get_product_list($keyword = '')
+{
+    // -----------------------------------------------------------------
+    // ขั้นที่ 1 : ทำความสะอาดคำค้น (กฎที่ 1)
+    // -----------------------------------------------------------------
+    $keyword = trim((string) $keyword);
+
+    if (mb_strlen($keyword) &gt; MAX_KEYWORD_LEN) {
+        $keyword = mb_substr($keyword, 0, MAX_KEYWORD_LEN);
+    }
+
+    // -----------------------------------------------------------------
+    // ขั้นที่ 2 : ขอข้อมูลดิบ
+    //   สังเกตว่าเราเรียก dao_get_products() ไม่ได้ประกอบคำสั่งค้นข้อมูลเอง
+    //   ชั้นนี้ "ไม่รู้เลย" ว่าข้อมูลมาจาก Supabase, MySQL หรือไฟล์ CSV
+    // -----------------------------------------------------------------
+    $rows = dao_get_products($keyword);</code></pre>
+<ul>
+<li><b>ขั้นที่ 1 (กฎที่ 1):</b> <code>trim()</code> ตัดช่องว่างหัวท้ายของคำค้น จากนั้นถ้าคำค้นยาวเกิน <code>MAX_KEYWORD_LEN</code> ก็ตัดให้เหลือ 50 ตัวอักษรด้วย <code>mb_substr()</code> (ฟังก์ชันตระกูล <code>mb_</code> นับเป็นตัวอักษร จึงใช้กับภาษาไทยได้)</li>
+<li><b>ขั้นที่ 2:</b> ชั้นนี้เรียก <code>dao_get_products()</code> ไม่ได้ประกอบคำสั่งค้นข้อมูลเอง ชั้นนี้ <b>"ไม่รู้เลย"</b> ว่าข้อมูลมาจาก Supabase, MySQL หรือไฟล์ CSV รู้เพียงว่าจะได้รายการสินค้ากลับมาเป็น array</li>
+</ul>
+
+<h4>ขั้นตอนที่ 3: แปลงข้อมูลดิบให้ "มีความหมาย" (กฎ 2-4)</h4>
+<div class="code-title">layered-demo/2_business.php (ขั้นที่ 3)</div>
+<pre><code>    // -----------------------------------------------------------------
+    // ขั้นที่ 3 : แปลงข้อมูลดิบให้มีความหมาย (กฎที่ 2-4)
+    //   ฐานข้อมูลส่งมาแค่ตัวเลข stock = 3
+    //   ชั้นนี้เป็นคนบอกว่าเลข 3 นั้น "แปลว่าเหลือน้อย"
+    // -----------------------------------------------------------------
+    $products = [];
+
+    foreach ($rows as $row) {
+        $price = (int) $row['price'];
+        $stock = (int) $row['stock'];
+
+        // กฎที่ 2 และ 3 : จัดสถานะของสินค้าแต่ละชิ้น
+        if ($stock === 0) {
+            $status = 'out';        // สินค้าหมด
+        } elseif ($stock &lt; LOW_STOCK_LEVEL) {
+            $status = 'low';        // เหลือน้อย ต้องเติมสต็อก
+        } else {
+            $status = 'ok';         // พร้อมขาย
+        }
+
+        $products[] = [
+            'id'          =&gt; $row['id'],
+            'name'        =&gt; $row['name'],
+            'shortname'   =&gt; $row['shortname'],
+            'price'       =&gt; $price,
+            'stock'       =&gt; $stock,
+            'image_url'   =&gt; $row['image_url'],
+            'status'      =&gt; $status,                 // กฎที่ 2-3
+            'stock_value' =&gt; $price * $stock,         // กฎที่ 4
+        ];
+    }</code></pre>
+<p>ฐานข้อมูลส่งมาแค่ตัวเลข <code>stock = 3</code> ชั้นนี้เป็นคนบอกว่าเลข 3 นั้นแปลว่า <b>"เหลือน้อย"</b> และเป็นคนคำนวณมูลค่าสต็อกให้ ชั้น Presentation จึงแค่นำไปแสดงโดยไม่ต้องคิดอะไรเอง สินค้าแต่ละชิ้นที่ส่งต่อขึ้นไปจึงมีข้อมูลเพิ่มจากข้อมูลดิบ 2 ค่า คือ <code>status</code> (กฎที่ 2-3) และ <code>stock_value</code> (กฎที่ 4)</p>
+<div class="table-wrap"><table>
+<thead><tr><th>ค่า stock ที่อ่านได้</th><th>เงื่อนไขในโค้ด</th><th>สถานะที่ได้</th><th>ความหมาย</th><th>กฎ</th></tr></thead>
+<tbody>
+<tr><td>0</td><td><code>$stock === 0</code></td><td><code>'out'</code></td><td>สินค้าหมด</td><td>กฎที่ 2</td></tr>
+<tr><td>1 ถึง 4 (เช่น 3)</td><td><code>$stock &lt; LOW_STOCK_LEVEL</code></td><td><code>'low'</code></td><td>เหลือน้อย ต้องเติมสต็อก</td><td>กฎที่ 3</td></tr>
+<tr><td>5 ขึ้นไป (เช่น 40)</td><td>กรณีที่เหลือ (<code>else</code>)</td><td><code>'ok'</code></td><td>พร้อมขาย</td><td>ไม่เข้ากฎที่ 2 และ 3</td></tr>
+</tbody>
+</table></div>
+<div class="box case"><span class="box-title">🧩 ลองคำนวณตาม: สินค้าราคา 250 บาท คงเหลือ 40 ชิ้น</span>ข้อมูลดิบจากฐานข้อมูลคือ <code>'price'=&gt;250, 'stock'=&gt;40</code> ชั้น Business ตรวจแล้วว่า 40 ไม่เท่ากับ 0 และไม่น้อยกว่า 5 จึงให้สถานะ <code>'ok'</code> และคำนวณตามกฎที่ 4 ได้ <code>stock_value</code> = 250 x 40 = 10,000 บาท ถ้าสินค้าเดียวกันคงเหลือ 3 ชิ้น จะได้สถานะ <code>'low'</code> และมูลค่าสต็อก 250 x 3 = 750 บาท</div>
+
+<h4>ขั้นตอนที่ 4-5: สรุปภาพรวม และคืนผลลัพธ์</h4>
+<div class="code-title">layered-demo/2_business.php (ขั้นที่ 4-5)</div>
+<pre><code>    // -----------------------------------------------------------------
+    // ขั้นที่ 4 : สรุปภาพรวมของร้าน (กฎที่ 5)
+    // -----------------------------------------------------------------
+    $summary = [
+        'total_items'  =&gt; count($products),
+        'need_restock' =&gt; 0,
+        'total_value'  =&gt; 0,
+    ];
+
+    foreach ($products as $p) {
+        if ($p['status'] !== 'ok') {
+            $summary['need_restock']++;
+        }
+        $summary['total_value'] += $p['stock_value'];
+    }
+
+    // -----------------------------------------------------------------
+    // ขั้นที่ 5 : คืนผลลัพธ์  (return ไม่ใช่ echo!)
+    // -----------------------------------------------------------------
+    return [
+        'products' =&gt; $products,
+        'summary'  =&gt; $summary,
+        'keyword'  =&gt; $keyword,
+        'error'    =&gt; dao_last_error(),
+    ];
+}</code></pre>
+<ul>
+<li><b>ขั้นที่ 4 (กฎที่ 5):</b> สร้างข้อมูลสรุป 3 ค่า คือ <code>total_items</code> (จำนวนรายการ นับจากจำนวนสินค้า) <code>need_restock</code> (จำนวนที่ต้องเติม นับทุกรายการที่สถานะไม่ใช่ <code>'ok'</code> จึงรวมทั้งสินค้าหมดและสินค้าเหลือน้อย) และ <code>total_value</code> (มูลค่าสต็อกรวมทั้งร้าน ได้จากการบวก <code>stock_value</code> ของทุกรายการ)</li>
+<li><b>ขั้นที่ 5:</b> คืนผลลัพธ์เป็น array ด้วย <code>return</code> ไม่ใช่ <code>echo</code></li>
+</ul>
+<div class="table-wrap"><table>
+<thead><tr><th>คีย์ในผลลัพธ์</th><th>เนื้อหา</th><th>ชั้น Presentation นำไปใช้ที่ใด</th></tr></thead>
+<tbody>
+<tr><td><code>'products'</code></td><td>รายการสินค้าที่เติมข้อมูลแล้ว แต่ละรายการมี id, name, shortname, price, stock, image_url, status, stock_value</td><td>วาดการ์ดสินค้า</td></tr>
+<tr><td><code>'summary'</code></td><td>ข้อมูลสรุปภาพรวม: total_items, need_restock, total_value</td><td>กล่องสรุป 3 ช่อง</td></tr>
+<tr><td><code>'keyword'</code></td><td>คำค้นที่ผ่านการทำความสะอาดแล้ว</td><td>แสดงกลับในช่องค้นหา และตัดสินว่าจะแสดงลิงก์ "ล้างคำค้น" หรือไม่</td></tr>
+<tr><td><code>'error'</code></td><td>ข้อความผิดพลาดจาก <code>dao_last_error()</code> (ถ้าไม่มีปัญหาจะเป็น <code>null</code>)</td><td>กล่องแดงแจ้งว่าติดต่อฐานข้อมูลไม่ได้</td></tr>
+</tbody>
+</table></div>
+<div class="box warn"><span class="box-title">⚠️ จุดสำคัญ: ใช้ return ไม่ใช่ echo</span>ชั้นนี้ใช้ <code>return</code> ไม่ใช่ <code>echo</code> เพราะการ <code>echo</code> เท่ากับไปทำหน้าที่ของชั้น Presentation จนทำให้นำกฎธุรกิจนี้ไปใช้กับหน้าจออื่น (เช่น แอปมือถือ) ไม่ได้อีก</div>
+<div class="box task"><span class="box-title">✍️ ทดลองแก้กฎ</span>ถ้าเจ้าของร้านเปลี่ยนเป็น "เหลือน้อยกว่า 10 ถือว่าต้องเติม" ให้แก้ค่าคงที่ <code>LOW_STOCK_LEVEL</code> ที่ต้นไฟล์นี้เพียงบรรทัดเดียว โดยไม่ต้องแตะหน้าเว็บและฐานข้อมูลเลย นี่คือข้อดีของการรวมกฎไว้ในชั้นเดียว</div>
+
+<details class="more"><summary>ดูโค้ดเต็ม: layered-demo/2_business.php (125 บรรทัด)</summary>
+<pre><code>&lt;?php
+// =====================================================================
+//  ชั้นที่ 2 : BUSINESS LOGIC LAYER  (ชั้นตรรกะทางธุรกิจ)
+// ---------------------------------------------------------------------
+//  หน้าที่ของชั้นนี้ :  "ตัดสินใจตามกฎของร้าน"
+//
+//  ชั้นนี้คือ "สมอง" ของระบบ เก็บกฎทั้งหมดของร้าน CatCare Shop ไว้ที่เดียว
+//
+//  กฎธุรกิจของฟังก์ชัน "แสดงรายการสินค้า" ในบทเรียนนี้
+//    กฎที่ 1  คำค้นต้องตัดช่องว่างหัวท้าย และยาวไม่เกิน 50 ตัวอักษร
+//    กฎที่ 2  สินค้าที่สต็อกเป็น 0        ถือว่า "สินค้าหมด"
+//    กฎที่ 3  สินค้าที่สต็อกน้อยกว่า 5     ถือว่า "เหลือน้อย ต้องเติมสต็อก"
+//    กฎที่ 4  มูลค่าสต็อกของสินค้า = ราคาต่อชิ้น x จำนวนคงเหลือ
+//    กฎที่ 5  ต้องสรุปให้เจ้าของร้านเห็น จำนวนรายการ / จำนวนที่ต้องเติม /
+//             มูลค่าสต็อกรวมทั้งร้าน
+//
+//  ชั้นนี้ห้ามทำอะไร
+//    X ห้ามเขียนคำสั่งค้นข้อมูล -&gt; ให้เรียกฟังก์ชัน dao_* ของชั้น Data Access แทน
+//    X ห้ามเขียน echo/HTML     -&gt; ให้ "คืนค่าผลลัพธ์" กลับไป
+//                                แล้วให้ชั้น Presentation เป็นคนแสดงผลเอง
+//
+//  *** ข้อดี: ถ้าวันหนึ่งเจ้าของร้านเปลี่ยนกฎเป็น "เหลือน้อยกว่า 10 ถือว่าต้องเติม"
+//      เราแก้แค่ค่าคงที่บรรทัดเดียวในไฟล์นี้ หน้าเว็บและฐานข้อมูลไม่ต้องแตะเลย ***
+// =====================================================================
+
+require_once __DIR__ . '/3_dataaccess.php';   // ชั้น 2 เรียกใช้ชั้น 3 ที่อยู่ล่างกว่า
+
+// ค่าคงที่ของกฎธุรกิจ — รวมไว้ข้างบนเพื่อให้แก้ไขง่าย
+define('LOW_STOCK_LEVEL',  5);    // กฎที่ 3 : สต็อกน้อยกว่าเท่าไรถือว่าต้องเติม
+define('MAX_KEYWORD_LEN', 50);    // กฎที่ 1 : คำค้นยาวได้ไม่เกินกี่ตัวอักษร
+
+
+/**
+ * ขอรายการสินค้าพร้อมข้อมูลสรุป  &lt;== นี่คือ "ฟังก์ชันตัวอย่าง" ของกรณีศึกษานี้
+ *
+ * ขั้นตอนการทำงาน
+ *   1. ตรวจและทำความสะอาดคำค้น              (กฎ 1)
+ *   2. ขอข้อมูลดิบจากชั้น Data Access
+ *   3. แปลงข้อมูลดิบให้เป็นข้อมูลที่ "มีความหมาย" (กฎ 2-4)
+ *   4. คำนวณสรุปภาพรวมของร้าน                (กฎ 5)
+ *   5. คืนผลลัพธ์กลับไปให้ชั้น Presentation
+ *
+ * @param  string $keyword  คำค้นชื่อสินค้าที่ผู้ใช้พิมพ์มา
+ * @return array            [
+ *                            'products' =&gt; รายการสินค้าที่เติมข้อมูลแล้ว,
+ *                            'summary'  =&gt; ข้อมูลสรุปภาพรวม,
+ *                            'error'    =&gt; ข้อความผิดพลาด (ถ้ามี),
+ *                          ]
+ */
+function biz_get_product_list($keyword = '')
+{
+    // -----------------------------------------------------------------
+    // ขั้นที่ 1 : ทำความสะอาดคำค้น (กฎที่ 1)
+    // -----------------------------------------------------------------
+    $keyword = trim((string) $keyword);
+
+    if (mb_strlen($keyword) &gt; MAX_KEYWORD_LEN) {
+        $keyword = mb_substr($keyword, 0, MAX_KEYWORD_LEN);
+    }
+
+    // -----------------------------------------------------------------
+    // ขั้นที่ 2 : ขอข้อมูลดิบ
+    //   สังเกตว่าเราเรียก dao_get_products() ไม่ได้ประกอบคำสั่งค้นข้อมูลเอง
+    //   ชั้นนี้ "ไม่รู้เลย" ว่าข้อมูลมาจาก Supabase, MySQL หรือไฟล์ CSV
+    // -----------------------------------------------------------------
+    $rows = dao_get_products($keyword);
+
+    // -----------------------------------------------------------------
+    // ขั้นที่ 3 : แปลงข้อมูลดิบให้มีความหมาย (กฎที่ 2-4)
+    //   ฐานข้อมูลส่งมาแค่ตัวเลข stock = 3
+    //   ชั้นนี้เป็นคนบอกว่าเลข 3 นั้น "แปลว่าเหลือน้อย"
+    // -----------------------------------------------------------------
+    $products = [];
+
+    foreach ($rows as $row) {
+        $price = (int) $row['price'];
+        $stock = (int) $row['stock'];
+
+        // กฎที่ 2 และ 3 : จัดสถานะของสินค้าแต่ละชิ้น
+        if ($stock === 0) {
+            $status = 'out';        // สินค้าหมด
+        } elseif ($stock &lt; LOW_STOCK_LEVEL) {
+            $status = 'low';        // เหลือน้อย ต้องเติมสต็อก
+        } else {
+            $status = 'ok';         // พร้อมขาย
+        }
+
+        $products[] = [
+            'id'          =&gt; $row['id'],
+            'name'        =&gt; $row['name'],
+            'shortname'   =&gt; $row['shortname'],
+            'price'       =&gt; $price,
+            'stock'       =&gt; $stock,
+            'image_url'   =&gt; $row['image_url'],
+            'status'      =&gt; $status,                 // กฎที่ 2-3
+            'stock_value' =&gt; $price * $stock,         // กฎที่ 4
+        ];
+    }
+
+    // -----------------------------------------------------------------
+    // ขั้นที่ 4 : สรุปภาพรวมของร้าน (กฎที่ 5)
+    // -----------------------------------------------------------------
+    $summary = [
+        'total_items'  =&gt; count($products),
+        'need_restock' =&gt; 0,
+        'total_value'  =&gt; 0,
+    ];
+
+    foreach ($products as $p) {
+        if ($p['status'] !== 'ok') {
+            $summary['need_restock']++;
+        }
+        $summary['total_value'] += $p['stock_value'];
+    }
+
+    // -----------------------------------------------------------------
+    // ขั้นที่ 5 : คืนผลลัพธ์  (return ไม่ใช่ echo!)
+    // -----------------------------------------------------------------
+    return [
+        'products' =&gt; $products,
+        'summary'  =&gt; $summary,
+        'keyword'  =&gt; $keyword,
+        'error'    =&gt; dao_last_error(),
+    ];
+}</code></pre>
+</details>
+
+<h3 id="s4-3">4.3 ชั้นที่ 3: Data Access Layer (3_dataaccess.php)</h3>
+<div class="grid-2">
+<div class="box key"><span class="box-title">✅ หน้าที่: แปลงคำสั่งของโปรแกรมให้เป็นภาษาของฐานข้อมูล</span>
+<p>ชั้นนี้เป็น <b>"ล่าม"</b> อยู่ตรงกลางระหว่างกฎของร้านกับฐานข้อมูล</p>
+<ol>
+<li>ประกอบคำสั่งค้นข้อมูล (เลือกคอลัมน์ เรียงลำดับ ใส่เงื่อนไขค้นหา)</li>
+<li>เรียกใช้ชั้น Database เพื่อดึงข้อมูลจริง</li>
+<li>ส่งผลลัพธ์กลับเป็น array ธรรมดาของ PHP</li>
+</ol></div>
+<div class="box bad"><span class="box-title">❌ ห้ามมีในชั้นนี้</span>
+<ul>
+<li>ห้ามตัดสินใจเชิงธุรกิจ เช่น "สต็อกน้อยกว่า 5 ถือว่าเหลือน้อย" ชั้นนี้แค่ "อ่านค่า stock มาให้" ส่วนจะแปลว่าอะไร ให้ชั้น Business ตัดสิน</li>
+<li>ห้ามมีคำสั่ง <code>echo</code> หรือ HTML ใด ๆ</li>
+</ul></div>
+</div>
+<div class="box analogy"><span class="box-title">💡 ล่ามทำงานอย่างไร</span>ชั้น Business พูดว่า "ขอรายการสินค้าทั้งหมด เรียงตามชื่อ" ชั้นนี้แปลเป็น <code>GET products?select=...&amp;order=name.asc</code> แล้วส่งผลลัพธ์กลับเป็น array ให้ชั้น Business ใช้ต่อ</div>
+
+<h4>ประกอบคำสั่งค้นข้อมูลของ Supabase</h4>
+<div class="code-title">layered-demo/3_dataaccess.php (ฟังก์ชัน dao_get_products)</div>
+<pre><code>require_once __DIR__ . '/4_database.php';   // ชั้น 3 เรียกใช้ชั้น 4 ที่อยู่ล่างกว่า
+
+
+/**
+ * ดึงรายการสินค้าจากฐานข้อมูล เรียงตามชื่อ
+ *
+ * @param  string $keyword  คำค้นชื่อสินค้า (ค่าว่าง = เอาทั้งหมด)
+ * @return array            เช่น [ ['id'=&gt;'...', 'name'=&gt;'...', 'price'=&gt;250,
+ *                                  'stock'=&gt;40, 'image_url'=&gt;'...'], ... ]
+ */
+function dao_get_products($keyword = '')
+{
+    // เลือกเฉพาะคอลัมน์ที่ต้องใช้ ไม่ดึงทั้งตาราง เพื่อประหยัดปริมาณข้อมูล
+    $query = 'select=id,name,shortname,price,stock,image_url&amp;order=name.asc';
+
+    if ($keyword !== '') {
+        // ilike = ค้นหาแบบไม่สนตัวพิมพ์เล็ก/ใหญ่, * คือตัวแทนอักษรใด ๆ
+        // urlencode() ป้องกันอักขระพิเศษในคำค้นทำให้ URL เพี้ยน
+        $query .= '&amp;name=ilike.*' . urlencode($keyword) . '*';
+    }
+
+    return db_query('GET', 'products?' . $query);
+}</code></pre>
+<p>ฟังก์ชัน <code>dao_get_products()</code> รับคำค้นชื่อสินค้า (ค่าว่างหมายถึงเอาทั้งหมด) แล้วคืนรายการสินค้าเป็น array เช่น <code>[ ['id'=&gt;'...', 'name'=&gt;'...', 'price'=&gt;250, 'stock'=&gt;40, 'image_url'=&gt;'...'], ... ]</code> คำสั่งค้นข้อมูลถูกประกอบขึ้นทีละส่วนดังนี้</p>
+<div class="table-wrap"><table>
+<thead><tr><th>ส่วนของคำสั่ง</th><th>ความหมาย</th></tr></thead>
+<tbody>
+<tr><td><code>select=id,name,shortname,price,stock,image_url</code></td><td>เลือกเฉพาะคอลัมน์ที่ต้องใช้ ไม่ดึงทั้งตาราง เพื่อประหยัดปริมาณข้อมูล</td></tr>
+<tr><td><code>&amp;order=name.asc</code></td><td>เรียงตามชื่อสินค้า</td></tr>
+<tr><td><code>&amp;name=ilike.*คำค้น*</code></td><td>เพิ่มเฉพาะเมื่อมีคำค้น: <code>ilike</code> คือค้นหาแบบไม่สนตัวพิมพ์เล็ก/ใหญ่ และ <code>*</code> คือตัวแทนอักษรใด ๆ</td></tr>
+<tr><td><code>urlencode($keyword)</code></td><td>ป้องกันอักขระพิเศษในคำค้นทำให้ URL เพี้ยน</td></tr>
+<tr><td><code>db_query('GET', 'products?' . $query)</code></td><td>ส่งคำสั่งที่ประกอบเสร็จแล้วให้ชั้น Database ซึ่งเป็นชั้นล่างถัดไป</td></tr>
+</tbody>
+</table></div>
+<div class="box key"><span class="box-title">📌 จุดสังเกตสำคัญ</span>คำสั่งค้นข้อมูลจะปรากฏ <b>"เฉพาะในไฟล์นี้ไฟล์เดียว"</b> ถ้าเจอ <code>products?select=...</code> ไปโผล่ในชั้น Presentation แสดงว่าออกแบบผิดแล้ว</div>
+
+<h4>Supabase REST API เทียบกับคำสั่ง SQL</h4>
+<p>Supabase ใช้ REST API (เทคโนโลยีเบื้องหลังชื่อ PostgREST) จึงไม่ได้ส่งคำสั่ง SQL ตรง ๆ แต่ประกอบเป็น URL แทน ตารางด้านล่างเทียบให้เห็นว่าแต่ละคำสั่งตรงกับ SQL แบบใด</p>
+<div class="table-wrap"><table>
+<thead><tr><th>งาน</th><th>ถ้าเป็น SQL</th><th>ของ Supabase (REST API)</th></tr></thead>
+<tbody>
+<tr><td>ดึงทั้งหมด เรียงตามชื่อ</td><td><code>SELECT * FROM products ORDER BY name</code></td><td><code>products?select=*&amp;order=name.asc</code></td></tr>
+<tr><td>เลือกเฉพาะบางคอลัมน์</td><td><code>SELECT id, name, price ...</code></td><td><code>products?select=id,name,price</code></td></tr>
+<tr><td>ค้นหาชื่อที่มีคำว่า อาหาร</td><td><code>WHERE name ILIKE '%อาหาร%'</code></td><td><code>products?name=ilike.*อาหาร*</code></td></tr>
+</tbody>
+</table></div>
+<div class="box warn"><span class="box-title">⚠️ ความปลอดภัย</span>ใช้ <code>urlencode()</code> กับคำค้นที่ผู้ใช้พิมพ์มาเสมอ เพื่อไม่ให้อักขระพิเศษทำให้ URL เพี้ยน หลักการเดียวกับการใช้ <code>prepare()</code> ในการเขียน SQL</div>
+
+<h4>ส่งต่อข้อความผิดพลาดขึ้นไปทีละชั้น: dao_last_error()</h4>
+<div class="code-title">layered-demo/3_dataaccess.php (ฟังก์ชัน dao_last_error)</div>
+<pre><code>/**
+ * ตรวจว่าการติดต่อฐานข้อมูลครั้งล่าสุดมีปัญหาหรือไม่
+ *
+ * @return string|null  ข้อความ error / null ถ้าไม่มีปัญหา
+ */
+function dao_last_error()
+{
+    return db_last_error();
+}</code></pre>
+<p>ฟังก์ชันนี้ตรวจว่าการติดต่อฐานข้อมูลครั้งล่าสุดมีปัญหาหรือไม่ โดยคืนข้อความ error หรือ <code>null</code> ถ้าไม่มีปัญหา สังเกตว่าชั้น Business ถามผ่าน <code>dao_last_error()</code> ของชั้นที่ 3 และชั้นที่ 3 จึงไปถาม <code>db_last_error()</code> ของชั้นที่ 4 อีกต่อหนึ่ง แม้แต่เรื่องข้อผิดพลาดก็ไม่ข้ามชั้น</p>
+
+<details class="more"><summary>ดูโค้ดเต็ม: layered-demo/3_dataaccess.php (59 บรรทัด)</summary>
+<pre><code>&lt;?php
+// =====================================================================
+//  ชั้นที่ 3 : DATA ACCESS LAYER  (ชั้นเข้าถึงข้อมูล)
+// ---------------------------------------------------------------------
+//  หน้าที่ของชั้นนี้ :  "แปลงคำสั่งของโปรแกรม ให้กลายเป็นภาษาของฐานข้อมูล"
+//
+//  ชั้นนี้เป็น "ล่าม" อยู่ตรงกลาง
+//      ชั้น Business พูดว่า  -&gt;  "ขอรายการสินค้าทั้งหมด เรียงตามชื่อ"
+//      ชั้นนี้แปลเป็น        -&gt;  GET products?select=...&amp;order=name.asc
+//      แล้วส่งผลลัพธ์กลับเป็น array ให้ชั้น Business ใช้ต่อ
+//
+//  ชั้นนี้ทำอะไรบ้าง
+//    1) ประกอบคำสั่งค้นข้อมูล (เลือกคอลัมน์ เรียงลำดับ ใส่เงื่อนไขค้นหา)
+//    2) เรียกใช้ชั้น Database เพื่อดึงข้อมูลจริง
+//    3) ส่งผลลัพธ์กลับเป็น array ธรรมดาของ PHP
+//
+//  ชั้นนี้ห้ามทำอะไร
+//    X ห้ามตัดสินใจเชิงธุรกิจ  เช่น "สต็อกน้อยกว่า 5 ถือว่าเหลือน้อย"
+//      -&gt; ชั้นนี้แค่ "อ่านค่า stock มาให้"  ส่วนจะแปลว่าอะไร ให้ชั้น Business ตัดสิน
+//    X ห้ามมีคำสั่ง echo หรือ HTML ใด ๆ
+//
+//  *** จุดสังเกตสำคัญ: คำสั่งค้นข้อมูลจะปรากฏ "เฉพาะในไฟล์นี้ไฟล์เดียว"
+//      ถ้าเจอ products?select=... ไปโผล่ในชั้น Presentation แสดงว่าออกแบบผิดแล้ว ***
+// =====================================================================
+
+require_once __DIR__ . '/4_database.php';   // ชั้น 3 เรียกใช้ชั้น 4 ที่อยู่ล่างกว่า
+
+
+/**
+ * ดึงรายการสินค้าจากฐานข้อมูล เรียงตามชื่อ
+ *
+ * @param  string $keyword  คำค้นชื่อสินค้า (ค่าว่าง = เอาทั้งหมด)
+ * @return array            เช่น [ ['id'=&gt;'...', 'name'=&gt;'...', 'price'=&gt;250,
+ *                                  'stock'=&gt;40, 'image_url'=&gt;'...'], ... ]
+ */
+function dao_get_products($keyword = '')
+{
+    // เลือกเฉพาะคอลัมน์ที่ต้องใช้ ไม่ดึงทั้งตาราง เพื่อประหยัดปริมาณข้อมูล
+    $query = 'select=id,name,shortname,price,stock,image_url&amp;order=name.asc';
+
+    if ($keyword !== '') {
+        // ilike = ค้นหาแบบไม่สนตัวพิมพ์เล็ก/ใหญ่, * คือตัวแทนอักษรใด ๆ
+        // urlencode() ป้องกันอักขระพิเศษในคำค้นทำให้ URL เพี้ยน
+        $query .= '&amp;name=ilike.*' . urlencode($keyword) . '*';
+    }
+
+    return db_query('GET', 'products?' . $query);
+}
+
+
+/**
+ * ตรวจว่าการติดต่อฐานข้อมูลครั้งล่าสุดมีปัญหาหรือไม่
+ *
+ * @return string|null  ข้อความ error / null ถ้าไม่มีปัญหา
+ */
+function dao_last_error()
+{
+    return db_last_error();
+}</code></pre>
+</details>
+
+<h3 id="s4-4">4.4 ชั้นที่ 4: Database Layer (4_database.php)</h3>
+<div class="grid-2">
+<div class="box key"><span class="box-title">✅ หน้าที่: เก็บข้อมูลจริง และเปิดการเชื่อมต่อให้ชั้นบนใช้</span>
+<ol>
+<li>เก็บโครงสร้างตาราง (schema) และข้อมูลจริงของร้าน CatCare Shop</li>
+<li>เปิด "การเชื่อมต่อ (connection)" ให้ชั้นบนเรียกใช้</li>
+</ol></div>
+<div class="box bad"><span class="box-title">❌ ห้ามมีในชั้นนี้</span>
+<ul>
+<li>ห้ามรู้จักกฎธุรกิจ (ไม่รู้ว่าสต็อกเหลือน้อยกว่า 5 ถือว่า "เหลือน้อย")</li>
+<li>ห้ามรู้จักหน้าจอ (ไม่รู้ว่ารูปสินค้าจะแสดงขนาดเท่าไร)</li>
+</ul></div>
+</div>
+<p>ในระบบ CatCare Shop ฐานข้อมูลคือ PostgreSQL ที่อยู่บนคลาวด์ Supabase ติดต่อผ่าน REST API (เทคโนโลยีเบื้องหลังชื่อ PostgREST) จึงไม่ได้ส่งคำสั่ง SQL ตรง ๆ แต่ <b>"ยิง HTTP"</b> ไปแทน ตารางแต่ละตารางมีที่อยู่ของตัวเอง เช่น ตาราง <code>products</code> อยู่ที่ <code>https://xxxx.supabase.co/rest/v1/products</code> และชนิดของคำขอ HTTP บอกว่าจะทำอะไรกับข้อมูล</p>
+<div class="table-wrap"><table>
+<thead><tr><th>งานกับข้อมูล</th><th>HTTP method</th></tr></thead>
+<tbody>
+<tr><td>ดึงข้อมูล</td><td><code>GET</code></td></tr>
+<tr><td>เพิ่มข้อมูล</td><td><code>POST</code></td></tr>
+<tr><td>แก้ไข</td><td><code>PATCH</code></td></tr>
+<tr><td>ลบข้อมูล</td><td><code>DELETE</code></td></tr>
+</tbody>
+</table></div>
+
+<h4>ประตูเดียวที่ใช้คุยกับฐานข้อมูล: db_query()</h4>
+<div class="code-title">layered-demo/4_database.php (การเชื่อมต่อและฟังก์ชัน db_query)</div>
+<pre><code>// ค่าเชื่อมต่อ (SUPABASE_URL / SUPABASE_KEY) และฟังก์ชัน sb_request()
+// ใช้ร่วมกับระบบ CatCare Shop ตัวจริง ไม่ต้องตั้งค่าซ้ำ
+require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../inc/supabase.php';
+
+
+/**
+ * ส่งคำสั่งไปยังฐานข้อมูล Supabase
+ *
+ * ฟังก์ชันนี้คือ "ประตูเดียว" ที่ชั้น Data Access ใช้คุยกับฐานข้อมูล
+ * ตัวมันเองไม่รู้จักตาราง products หรือคอลัมน์ใด ๆ ทั้งสิ้น
+ * รู้แค่วิธี "ส่ง HTTP ไปหา Supabase แล้วเอาผลลัพธ์กลับมา"
+ *
+ * @param  string     $method  GET | POST | PATCH | DELETE
+ * @param  string     $path    เช่น "products?select=*&amp;order=name.asc"
+ * @param  array|null $data    ข้อมูลที่จะส่งไป (ใช้กับ POST / PATCH)
+ * @return array               ข้อมูลที่ได้กลับมาเป็น array
+ */
+function db_query($method, $path, $data = null)
+{
+    return sb_request($method, $path, $data);
+}</code></pre>
+<p>ฟังก์ชัน <code>db_query()</code> คือ <b>"ประตูเดียว"</b> ที่ชั้น Data Access ใช้คุยกับฐานข้อมูล รับพารามิเตอร์ 3 ตัว คือ <code>$method</code> (GET | POST | PATCH | DELETE) <code>$path</code> (เช่น <code>"products?select=*&amp;order=name.asc"</code>) และ <code>$data</code> (ข้อมูลที่จะส่งไป ใช้กับ POST / PATCH) แล้วคืนข้อมูลที่ได้กลับมาเป็น array</p>
+<p>ตัวฟังก์ชันเอง <b>ไม่รู้จักตาราง <code>products</code> หรือคอลัมน์ใด ๆ ทั้งสิ้น</b> รู้แค่วิธี "ส่ง HTTP ไปหา Supabase แล้วเอาผลลัพธ์กลับมา" โดยใช้ค่าเชื่อมต่อ (SUPABASE_URL / SUPABASE_KEY) และฟังก์ชัน <code>sb_request()</code> ของระบบ CatCare Shop ตัวจริงที่มีอยู่แล้วใน <code>inc/supabase.php</code> จึงไม่ต้องตั้งค่าซ้ำ สองบรรทัด <code>require_once</code> ด้านบนคือจุดเดียวของกรณีศึกษาที่ดึง <code>config.php</code> เข้ามา</p>
+
+<h4>ข้อความ error ล่าสุดจากฐานข้อมูล: db_last_error()</h4>
+<div class="code-title">layered-demo/4_database.php (ฟังก์ชัน db_last_error)</div>
+<pre><code>/**
+ * ข้อความ error ล่าสุดจากฐานข้อมูล (ถ้ามี)
+ *
+ * มีไว้ให้ชั้นบนตรวจสอบได้ว่าการเชื่อมต่อมีปัญหาหรือไม่
+ * เช่น ยังไม่ได้ใส่ค่าใน config.php หรือต่ออินเทอร์เน็ตไม่ได้
+ *
+ * @return string|null
+ */
+function db_last_error()
+{
+    return sb_error();
+}</code></pre>
+<p>ฟังก์ชันนี้มีไว้ให้ชั้นบนตรวจสอบได้ว่าการเชื่อมต่อมีปัญหาหรือไม่ เช่น ยังไม่ได้ใส่ค่าใน <code>config.php</code> หรือต่ออินเทอร์เน็ตไม่ได้</p>
+
+<div class="box key"><span class="box-title">📌 ข้อดีที่เห็นได้ชัด</span>ถ้าวันหนึ่งย้ายจาก Supabase ไปใช้ MySQL (หรือ SQLite) เราแก้แค่ไฟล์นี้กับชั้น Data Access ส่วนไฟล์ <code>1_presentation.php</code> และ <code>2_business.php</code> ไม่ต้องแก้แม้แต่บรรทัดเดียว คำอธิบายในไฟล์เรียกสิ่งนี้ว่า "ข้อดีที่สุด" ของ Layered Architecture</div>
+
+<details class="more"><summary>ดูโค้ดเต็ม: layered-demo/4_database.php (72 บรรทัด)</summary>
+<pre><code>&lt;?php
+// =====================================================================
+//  ชั้นที่ 4 : DATABASE LAYER  (ชั้นฐานข้อมูล)
+// ---------------------------------------------------------------------
+//  หน้าที่ของชั้นนี้ :  "เก็บข้อมูลจริง"  และเปิดช่องทางให้ต่อเข้ามาได้
+//
+//  ชั้นนี้ทำอะไรบ้าง
+//    1) เก็บโครงสร้างตาราง (schema) และข้อมูลจริงของร้าน CatCare Shop
+//    2) เปิด "การเชื่อมต่อ (connection)" ให้ชั้นบนเรียกใช้
+//
+//  ชั้นนี้ห้ามทำอะไร
+//    X ห้ามรู้จักกฎธุรกิจ  (ไม่รู้ว่าสต็อกเหลือน้อยกว่า 5 ถือว่า "เหลือน้อย")
+//    X ห้ามรู้จักหน้าจอ    (ไม่รู้ว่ารูปสินค้าจะแสดงขนาดเท่าไร)
+//
+//  ในระบบ CatCare Shop ฐานข้อมูลคือ PostgreSQL ที่อยู่บนคลาวด์ Supabase
+//  ติดต่อผ่าน REST API (เทคโนโลยีเบื้องหลังชื่อ PostgREST) จึงไม่ได้ส่ง
+//  คำสั่ง SQL ตรง ๆ แต่ "ยิง HTTP" ไปแทน
+//
+//      ตาราง products  -&gt;  https://xxxx.supabase.co/rest/v1/products
+//
+//      ดึงข้อมูล = GET     เพิ่มข้อมูล = POST
+//      แก้ไข     = PATCH   ลบข้อมูล   = DELETE
+//
+//  โครงสร้างตาราง products ที่ใช้ในบทเรียนนี้
+//      id         uuid  (PK)   รหัสสินค้า
+//      name       text         ชื่อสินค้า
+//      shortname  text         ชื่อย่อ
+//      price      int8         ราคาต่อชิ้น (บาท)
+//      stock      int8         จำนวนคงเหลือ
+//      image_url  text         ลิงก์รูปสินค้า
+//
+//  *** ถ้าวันหนึ่งย้ายไปใช้ MySQL หรือ SQLite ก็แก้แค่ไฟล์นี้กับชั้น Data Access
+//      โดยชั้น Business และ Presentation ไม่ต้องแก้แม้แต่บรรทัดเดียว
+//      นี่คือ "ข้อดีที่สุด" ของ Layered Architecture ***
+// =====================================================================
+
+// ค่าเชื่อมต่อ (SUPABASE_URL / SUPABASE_KEY) และฟังก์ชัน sb_request()
+// ใช้ร่วมกับระบบ CatCare Shop ตัวจริง ไม่ต้องตั้งค่าซ้ำ
+require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../inc/supabase.php';
+
+
+/**
+ * ส่งคำสั่งไปยังฐานข้อมูล Supabase
+ *
+ * ฟังก์ชันนี้คือ "ประตูเดียว" ที่ชั้น Data Access ใช้คุยกับฐานข้อมูล
+ * ตัวมันเองไม่รู้จักตาราง products หรือคอลัมน์ใด ๆ ทั้งสิ้น
+ * รู้แค่วิธี "ส่ง HTTP ไปหา Supabase แล้วเอาผลลัพธ์กลับมา"
+ *
+ * @param  string     $method  GET | POST | PATCH | DELETE
+ * @param  string     $path    เช่น "products?select=*&amp;order=name.asc"
+ * @param  array|null $data    ข้อมูลที่จะส่งไป (ใช้กับ POST / PATCH)
+ * @return array               ข้อมูลที่ได้กลับมาเป็น array
+ */
+function db_query($method, $path, $data = null)
+{
+    return sb_request($method, $path, $data);
+}
+
+
+/**
+ * ข้อความ error ล่าสุดจากฐานข้อมูล (ถ้ามี)
+ *
+ * มีไว้ให้ชั้นบนตรวจสอบได้ว่าการเชื่อมต่อมีปัญหาหรือไม่
+ * เช่น ยังไม่ได้ใส่ค่าใน config.php หรือต่ออินเทอร์เน็ตไม่ได้
+ *
+ * @return string|null
+ */
+function db_last_error()
+{
+    return sb_error();
+}</code></pre>
+</details>
+
+<h3 id="h-31d73e1">เบื้องหลังชั้นที่ 4: config.php และ inc/supabase.php ของระบบจริง</h3>
+<p>ชั้น Database ของกรณีศึกษาไม่ได้เขียนการเชื่อมต่อขึ้นใหม่ แต่ยืมไฟล์ 2 ไฟล์ของระบบ CatCare Shop ตัวจริงมาใช้ ซึ่งอยู่นอกโฟลเดอร์ <code>layered-demo/</code> การรู้จักสองไฟล์นี้ช่วยให้เข้าใจว่า "การยิง HTTP" ในชั้นที่ 4 เกิดขึ้นอย่างไร และจำเป็นสำหรับขั้นตั้งค่าในหัวข้อ 7</p>
+
+<h4>config.php: ค่าเชื่อมต่อ Supabase</h4>
+<div class="code-title">config.php</div>
+<pre><code>&lt;?php
+// =====================================================================
+// config.php - ไฟล์ตั้งค่าการเชื่อมต่อ Supabase
+// ---------------------------------------------------------------------
+// นักศึกษาแก้ไข 2 ค่าด้านล่างให้ตรงกับโปรเจค "CatCare-Mall" ของตัวเอง
+// หาได้จาก Supabase Dashboard &gt; Project Settings &gt; API Keys
+//
+// ⚠️ ห้ามอัปโหลดไฟล์นี้ขึ้น GitHub / ห้ามส่งต่อให้ผู้อื่น
+//    เพราะ Secret Key มีสิทธิ์เต็มเหนือฐานข้อมูลทั้งหมด
+// =====================================================================
+
+// 1) Project URL  เช่น https://abcdefghijk.supabase.co
+define('SUPABASE_URL', 'https://xxxxxxxxxxxxxxxxxxxxxx.supabase.co');
+
+// 2) Secret Key (ใช้ได้เฉพาะฝั่งเซิร์ฟเวอร์เท่านั้น)
+//    - Dashboard รุ่นใหม่ : "Secret key"      ขึ้นต้นด้วย  sb_secret_...
+//    - Dashboard รุ่นเก่า : "service_role"    ขึ้นต้นด้วย  eyJ...
+//
+//    ทำไมใช้ Secret Key ได้?  เพราะเว็บนี้เขียนด้วย PHP ที่ทำงานบนเซิร์ฟเวอร์
+//    กุญแจถูกส่งจากเซิร์ฟเวอร์ไป Supabase โดยตรง ไม่เคยไปโผล่ในเบราว์เซอร์ผู้ใช้
+//    (ถ้าเป็น JavaScript ฝั่งหน้าเว็บ ห้ามใช้เด็ดขาด ต้องใช้ Publishable/anon key)
+define('SUPABASE_KEY', 'ใส่_secret_key_ที่นี่');
+
+// ชื่อร้าน (แสดงบนแถบเมนู)
+define('SHOP_NAME', 'CatCare Shop');
+
+// เปิด/ปิดการแสดง error ของ PHP (ตอนสอนเปิดไว้จะ debug ง่าย)
+ini_set('display_errors', 1);
+error_reporting(E_ALL);
+
+// ตั้งเขตเวลาเป็นประเทศไทย
+date_default_timezone_set('Asia/Bangkok');</code></pre>
+<ul>
+<li>นักศึกษาแก้ไข 2 ค่าให้ตรงกับโปรเจค "CatCare-Mall" ของตัวเอง โดยหาได้จาก Supabase Dashboard &gt; Project Settings &gt; API Keys</li>
+<li><code>SUPABASE_URL</code> คือ Project URL เช่น <code>https://abcdefghijk.supabase.co</code></li>
+<li><code>SUPABASE_KEY</code> คือ Secret Key ซึ่งใช้ได้เฉพาะฝั่งเซิร์ฟเวอร์เท่านั้น ใน Dashboard รุ่นใหม่ชื่อ "Secret key" ขึ้นต้นด้วย <code>sb_secret_...</code> ส่วนรุ่นเก่าชื่อ "service_role" ขึ้นต้นด้วย <code>eyJ...</code></li>
+<li>ค่าอื่นในไฟล์: <code>SHOP_NAME</code> คือชื่อร้านที่แสดงบนแถบเมนู การเปิดแสดง error ของ PHP (ตอนสอนเปิดไว้จะ debug ง่าย) และการตั้งเขตเวลาเป็นประเทศไทย (<code>Asia/Bangkok</code>)</li>
+</ul>
+<div class="box warn"><span class="box-title">⚠️ ข้อควรระวังเรื่อง config.php และ Secret Key</span>
+<p><b>ห้ามอัปโหลดไฟล์ <code>config.php</code> ขึ้น GitHub และห้ามส่งต่อให้ผู้อื่น</b> เพราะ Secret Key มีสิทธิ์เต็มเหนือฐานข้อมูลทั้งหมด ค่าในไฟล์ตัวอย่างจึงเป็นเพียงตัวยึดตำแหน่ง (<code>https://xxxxxxxxxxxxxxxxxxxxxx.supabase.co</code> และ <code>ใส่_secret_key_ที่นี่</code>) ให้นักศึกษาใส่ค่าของตนเองในเครื่องเท่านั้น</p>
+<p><b>ทำไมที่นี่ใช้ Secret Key ได้:</b> เพราะเว็บนี้เขียนด้วย PHP ที่ทำงานบนเซิร์ฟเวอร์ กุญแจถูกส่งจากเซิร์ฟเวอร์ไป Supabase โดยตรง ไม่เคยไปโผล่ในเบราว์เซอร์ผู้ใช้ ถ้าเป็น JavaScript ฝั่งหน้าเว็บ ห้ามใช้เด็ดขาด ต้องใช้ Publishable/anon key</p>
+</div>
+
+<h4>inc/supabase.php: ฟังก์ชัน sb_request() ที่ยิง HTTP จริง</h4>
+<p>Supabase มี REST API ให้ใช้ (เทคโนโลยีเบื้องหลังคือ PostgREST) จึงไม่ต้องต่อฐานข้อมูลแบบ MySQL เดิม แต่ "ยิง HTTP" ไปหาคลาวด์แทน ฟังก์ชันกลาง <code>sb_request()</code> คือผู้ทำงานนี้ และเป็นฟังก์ชันที่ <code>db_query()</code> ของชั้นที่ 4 เรียกใช้</p>
+<div class="code-title">inc/supabase.php (ฟังก์ชัน sb_request และ sb_error)</div>
+<pre><code>/**
+ * ฟังก์ชันกลาง: ส่ง HTTP request ไปยัง Supabase แล้วแปลงผลลัพธ์ JSON เป็น array
+ *
+ * @param string $method  GET | POST | PATCH | DELETE
+ * @param string $path    เช่น "products?select=*&amp;order=name"
+ * @param array|null $data ข้อมูลที่จะส่งไป (ใช้กับ POST / PATCH)
+ * @return array          ข้อมูลที่ได้กลับมาเป็น array
+ */
+function sb_request($method, $path, $data = null)
+{
+    $url = rtrim(SUPABASE_URL, '/') . '/rest/v1/' . $path;
+
+    $headers = [
+        'apikey: ' . SUPABASE_KEY,                  // กุญแจของโปรเจค
+        'Authorization: Bearer ' . SUPABASE_KEY,    // ใช้สิทธิ์ตามชนิดของกุญแจ
+        'Content-Type: application/json',
+        'Prefer: return=representation',            // ขอให้ส่งแถวที่บันทึกกลับมาด้วย
+    ];
+
+    $ch = curl_init($url);
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_CUSTOMREQUEST, $method);
+    curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
+    curl_setopt($ch, CURLOPT_TIMEOUT, 20);
+
+    if ($data !== null) {
+        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data, JSON_UNESCAPED_UNICODE));
+    }
+
+    $response = curl_exec($ch);
+    $status   = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $curlErr  = curl_error($ch);
+    curl_close($ch);
+
+    // ต่อ internet ไม่ได้ / URL ผิด
+    if ($response === false) {
+        sb_error('เชื่อมต่อ Supabase ไม่ได้: ' . $curlErr);
+        return [];
+    }
+
+    // Supabase ตอบกลับมาเป็น error (เช่น key ผิด, ชื่อตารางผิด, RLS ปิดกั้น)
+    if ($status &gt;= 400) {
+        sb_error('Supabase ตอบกลับรหัส ' . $status . ' : ' . $response);
+        return [];
+    }
+
+    $result = json_decode($response, true);
+    return is_array($result) ? $result : [];
+}
+
+/** เก็บข้อความ error ล่าสุดไว้แสดงบนหน้าเว็บ */
+function sb_error($msg = null)
+{
+    static $last = null;
+    if ($msg !== null) { $last = $msg; }
+    return $last;
+}</code></pre>
+<ol class="steps">
+<li><b>ประกอบที่อยู่</b> จาก <code>SUPABASE_URL</code> ต่อด้วย <code>/rest/v1/</code> และ <code>$path</code> ที่ชั้นบนส่งมา</li>
+<li><b>แนบกุญแจยืนยันตัวตน</b> ไปกับ header ทุกครั้ง (<code>apikey</code> และ <code>Authorization</code>) พร้อมบอกว่าข้อมูลเป็น JSON และขอให้ส่งแถวที่บันทึกกลับมาด้วย (<code>Prefer: return=representation</code>)</li>
+<li><b>ส่งคำขอด้วย cURL</b> ตาม method ที่กำหนด รอได้ไม่เกิน 20 วินาที ถ้ามี <code>$data</code> จะแปลงเป็น JSON แนบไปด้วย</li>
+<li><b>ตรวจข้อผิดพลาด 2 กรณี:</b> ต่ออินเทอร์เน็ตไม่ได้หรือ URL ผิด และกรณี Supabase ตอบกลับเป็น error รหัส 400 ขึ้นไป (เช่น key ผิด ชื่อตารางผิด หรือ RLS ปิดกั้น) ทั้งสองกรณีจะบันทึกข้อความไว้ด้วย <code>sb_error()</code> แล้วคืน array ว่าง</li>
+<li><b>แปลงผลลัพธ์ JSON เป็น array</b> แล้วคืนให้ผู้เรียก</li>
+</ol>
+<p>ฟังก์ชัน <code>sb_error()</code> เก็บข้อความ error ล่าสุดไว้แสดงบนหน้าเว็บ ข้อความนี้เองที่เดินทางขึ้นไปทีละชั้นจนกลายเป็นกล่องแดงบนหน้าจอ:</p>
+<div class="flow"><span>sb_error()</span><b>→</b><span>db_last_error()</span><b>→</b><span>dao_last_error()</span><b>→</b><span>$result['error']</span><b>→</b><span>กล่องแดงในหน้าเว็บ</span></div>
+<p><b>กุญแจ 2 ชนิดของ Supabase:</b> Publishable / anon key ถูกจำกัดด้วยกฎ RLS ของแต่ละตาราง ส่วน Secret / service_role ข้าม RLS ทั้งหมด จึงใช้ได้เฉพาะฝั่งเซิร์ฟเวอร์ โปรเจคนี้เป็น PHP ฝั่งเซิร์ฟเวอร์ จึงใช้ Secret Key</p>
+<p>นอกจากฟังก์ชันกลางแล้ว ไฟล์นี้ยังมี "ฟังก์ชันย่อ" ให้หน้าเว็บของระบบจริงเรียกใช้ง่าย ซึ่งจะกลับมาเกี่ยวข้องในหัวข้อ 6</p>
+<div class="table-wrap"><table>
+<thead><tr><th>ฟังก์ชันย่อ</th><th>งานที่ทำ</th><th>ตัวอย่างการเรียก</th></tr></thead>
+<tbody>
+<tr><td><code>sb_select($table, $query)</code></td><td>ดึงข้อมูลหลายแถว</td><td><code>sb_select('products', 'order=name.asc')</code></td></tr>
+<tr><td><code>sb_find($table, $id)</code></td><td>ดึงข้อมูลแถวเดียวตาม id</td><td><code>sb_find('products', $id)</code></td></tr>
+<tr><td><code>sb_insert($table, $row)</code></td><td>เพิ่มข้อมูล 1 แถว</td><td><code>sb_insert('products', ['name'=&gt;'อาหารแมว', 'price'=&gt;200])</code></td></tr>
+<tr><td><code>sb_update($table, $id, $row)</code></td><td>แก้ไขข้อมูลตาม id</td><td></td></tr>
+<tr><td><code>sb_delete($table, $id)</code></td><td>ลบข้อมูลตาม id</td><td></td></tr>
+<tr><td><code>sb_delete_by($table, $column, $value)</code></td><td>ลบข้อมูลโดยระบุคอลัมน์อื่นที่ไม่ใช่ id</td><td><code>sb_delete_by('order_items', 'order_id', $id)</code> คือลบรายการสินค้าทั้งหมดของคำสั่งซื้อนี้</td></tr>
+<tr><td><code>sb_count($table)</code></td><td>นับจำนวนแถวในตาราง (ดึงเฉพาะ id มานับ เพื่อความง่าย)</td><td></td></tr>
+</tbody>
+</table></div>
+<details class="more"><summary>ดูโค้ดเต็ม: inc/supabase.php (124 บรรทัด)</summary>
+<pre><code>&lt;?php
+// =====================================================================
+// inc/supabase.php - ฟังก์ชันสำหรับคุยกับฐานข้อมูล Supabase
+// ---------------------------------------------------------------------
+// Supabase มี REST API ให้ใช้ฟรี (ชื่อเทคโนโลยีเบื้องหลังคือ PostgREST)
+// เราจึงไม่ต้องต่อฐานข้อมูลแบบ MySQL เดิม แต่ "ยิง HTTP" ไปหา cloud แทน
+//
+//   ตาราง products    -&gt;  https://xxxx.supabase.co/rest/v1/products
+//
+//   ดึงข้อมูล   = GET      เพิ่มข้อมูล = POST
+//   แก้ไข      = PATCH    ลบข้อมูล   = DELETE
+//
+// การยืนยันตัวตน: แนบกุญแจไปกับ header ทุกครั้ง (apikey + Authorization)
+//   - Publishable / anon key -&gt; ถูกจำกัดด้วยกฎ RLS ของแต่ละตาราง
+//   - Secret / service_role  -&gt; ข้าม RLS ทั้งหมด ใช้ได้เฉพาะฝั่งเซิร์ฟเวอร์
+// โปรเจคนี้เป็น PHP ฝั่งเซิร์ฟเวอร์ จึงใช้ Secret Key (ดูคำอธิบายใน config.php)
+// =====================================================================
+
+/**
+ * ฟังก์ชันกลาง: ส่ง HTTP request ไปยัง Supabase แล้วแปลงผลลัพธ์ JSON เป็น array
+ *
+ * @param string $method  GET | POST | PATCH | DELETE
+ * @param string $path    เช่น "products?select=*&amp;order=name"
+ * @param array|null $data ข้อมูลที่จะส่งไป (ใช้กับ POST / PATCH)
+ * @return array          ข้อมูลที่ได้กลับมาเป็น array
+ */
+function sb_request($method, $path, $data = null)
+{
+    $url = rtrim(SUPABASE_URL, '/') . '/rest/v1/' . $path;
+
+    $headers = [
+        'apikey: ' . SUPABASE_KEY,                  // กุญแจของโปรเจค
+        'Authorization: Bearer ' . SUPABASE_KEY,    // ใช้สิทธิ์ตามชนิดของกุญแจ
+        'Content-Type: application/json',
+        'Prefer: return=representation',            // ขอให้ส่งแถวที่บันทึกกลับมาด้วย
+    ];
+
+    $ch = curl_init($url);
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_CUSTOMREQUEST, $method);
+    curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
+    curl_setopt($ch, CURLOPT_TIMEOUT, 20);
+
+    if ($data !== null) {
+        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data, JSON_UNESCAPED_UNICODE));
+    }
+
+    $response = curl_exec($ch);
+    $status   = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $curlErr  = curl_error($ch);
+    curl_close($ch);
+
+    // ต่อ internet ไม่ได้ / URL ผิด
+    if ($response === false) {
+        sb_error('เชื่อมต่อ Supabase ไม่ได้: ' . $curlErr);
+        return [];
+    }
+
+    // Supabase ตอบกลับมาเป็น error (เช่น key ผิด, ชื่อตารางผิด, RLS ปิดกั้น)
+    if ($status &gt;= 400) {
+        sb_error('Supabase ตอบกลับรหัส ' . $status . ' : ' . $response);
+        return [];
+    }
+
+    $result = json_decode($response, true);
+    return is_array($result) ? $result : [];
+}
+
+/** เก็บข้อความ error ล่าสุดไว้แสดงบนหน้าเว็บ */
+function sb_error($msg = null)
+{
+    static $last = null;
+    if ($msg !== null) { $last = $msg; }
+    return $last;
+}
+
+// ---------------------------------------------------------------------
+// ฟังก์ชันย่อ ๆ ให้เรียกใช้ง่าย
+// ---------------------------------------------------------------------
+
+/** ดึงข้อมูลหลายแถว  เช่น sb_select('products', 'order=name.asc') */
+function sb_select($table, $query = 'select=*')
+{
+    return sb_request('GET', $table . '?' . $query);
+}
+
+/** ดึงข้อมูลแถวเดียวตาม id  เช่น sb_find('products', $id) */
+function sb_find($table, $id)
+{
+    $rows = sb_request('GET', $table . '?id=eq.' . urlencode($id) . '&amp;select=*&amp;limit=1');
+    return $rows[0] ?? null;
+}
+
+/** เพิ่มข้อมูล 1 แถว  เช่น sb_insert('products', ['name'=&gt;'อาหารแมว', 'price'=&gt;200]) */
+function sb_insert($table, $row)
+{
+    return sb_request('POST', $table, [$row]);
+}
+
+/** แก้ไขข้อมูลตาม id */
+function sb_update($table, $id, $row)
+{
+    return sb_request('PATCH', $table . '?id=eq.' . urlencode($id), $row);
+}
+
+/** ลบข้อมูลตาม id */
+function sb_delete($table, $id)
+{
+    return sb_request('DELETE', $table . '?id=eq.' . urlencode($id));
+}
+
+/** ลบข้อมูลโดยระบุคอลัมน์อื่นที่ไม่ใช่ id
+ *  เช่น sb_delete_by('order_items', 'order_id', $id) = ลบรายการสินค้าทั้งหมดของคำสั่งซื้อนี้
+ */
+function sb_delete_by($table, $column, $value)
+{
+    return sb_request('DELETE', $table . '?' . $column . '=eq.' . urlencode($value));
+}
+
+/** นับจำนวนแถวในตาราง (ดึงเฉพาะ id มานับ เพื่อความง่าย) */
+function sb_count($table)
+{
+    return count(sb_select($table, 'select=id'));
+}</code></pre>
+</details>
+
+<h4>ไฟล์อื่นในโฟลเดอร์ inc/ ของระบบจริง</h4>
+<p>ใน <a class="orig" href="../ch4/catcarel.zip" target="_blank" rel="noopener" title="เปิดไฟล์ต้นฉบับ"><code>ch4/catcarel.zip</code></a> ยังมีไฟล์ของระบบ CatCare Shop ตัวจริงอีก 3 ไฟล์ในโฟลเดอร์ <code>inc/</code> ไฟล์เหล่านี้ไม่ถูกเรียกใช้โดย <code>layered-demo/</code> (ชั้นที่ 4 ดึงเฉพาะ <code>config.php</code> และ <code>inc/supabase.php</code>) แต่ช่วยให้เห็นหน้าตาของระบบจริงที่หัวข้อ 6 จะกล่าวถึง</p>
+<div class="table-wrap"><table>
+<thead><tr><th>ไฟล์</th><th>หน้าที่</th><th>ข้อสังเกต</th></tr></thead>
+<tbody>
+<tr><td><code>inc/header.php</code></td><td>ส่วนหัวของทุกหน้า (เมนู และการเปิดแท็ก html)</td><td>ดึง <code>config.php</code>, <code>supabase.php</code>, <code>auth.php</code> เข้ามา มีฟังก์ชัน <code>e()</code> แบบเดียวกับใน <code>1_presentation.php</code> มีเมนูไปยัง index.php, products.php, customers.php, orders.php และแสดงกล่องแดงเมื่อ <code>sb_error()</code> มีข้อความ</td></tr>
+<tr><td><code>inc/auth.php</code></td><td>ระบบล็อกอินอย่างง่าย ใช้ตาราง <code>users</code> บน Supabase</td><td>มี <code>auth_login()</code>, <code>auth_logout()</code>, <code>auth_user()</code>, <code>auth_required()</code> ตัวอย่างนี้เก็บรหัสผ่านเป็นข้อความธรรมดาเพื่อให้เข้าใจง่าย ระบบใช้งานจริงต้องเข้ารหัสด้วย <code>password_hash()</code> เสมอ</td></tr>
+<tr><td><code>inc/footer.php</code></td><td>ส่วนท้ายของทุกหน้า</td><td>ปิดกล่องเนื้อหา แสดงชื่อร้าน และโหลด JavaScript ของ Bootstrap</td></tr>
+</tbody>
+</table></div>
+<details class="more"><summary>ดูโค้ดเต็ม: inc/header.php, inc/auth.php และ inc/footer.php</summary>
+<div class="code-title">inc/header.php</div>
+<pre><code>&lt;?php
+// =====================================================================
+// inc/header.php - ส่วนหัวของทุกหน้า (เมนู + เปิด &lt;html&gt;)
+// =====================================================================
+require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/supabase.php';
+require_once __DIR__ . '/auth.php';
+
+// ฟังก์ชันช่วยแสดงข้อความให้ปลอดภัย (กัน HTML แปลกปลอม)
+function e($text) { return htmlspecialchars((string)$text, ENT_QUOTES, 'UTF-8'); }
+
+// ฟังก์ชันช่วยไฮไลต์เมนูหน้าปัจจุบัน
+function active($file) {
+    return basename($_SERVER['PHP_SELF']) === $file ? 'active fw-bold' : '';
+}
+
+$pageTitle = $pageTitle ?? SHOP_NAME;
+?&gt;
+&lt;!DOCTYPE html&gt;
+&lt;html lang="th"&gt;
+&lt;head&gt;
+&lt;meta charset="UTF-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;&lt;?= e($pageTitle) ?&gt; | &lt;?= e(SHOP_NAME) ?&gt;&lt;/title&gt;
+&lt;link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"&gt;
+&lt;style&gt;
+  body   { background:#f7f4ef; font-family:"Segoe UI", Tahoma, sans-serif; }
+  .navbar-brand { font-weight:700; }
+  .card  { border:none; box-shadow:0 2px 10px rgba(0,0,0,.06); }
+  .thumb { width:60px; height:60px; object-fit:cover; border-radius:8px; background:#eee; }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+
+&lt;nav class="navbar navbar-expand-lg navbar-dark" style="background:#6c4f3d;"&gt;
+  &lt;div class="container"&gt;
+    &lt;a class="navbar-brand" href="index.php"&gt;🐱 &lt;?= e(SHOP_NAME) ?&gt;&lt;/a&gt;
+    &lt;button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu"&gt;
+      &lt;span class="navbar-toggler-icon"&gt;&lt;/span&gt;
+    &lt;/button&gt;
+    &lt;div class="collapse navbar-collapse" id="menu"&gt;
+      &lt;?php if (auth_user()): ?&gt;
+      &lt;ul class="navbar-nav me-auto"&gt;
+        &lt;li class="nav-item"&gt;&lt;a class="nav-link &lt;?= active('index.php') ?&gt;"     href="index.php"&gt;หน้าหลัก&lt;/a&gt;&lt;/li&gt;
+        &lt;li class="nav-item"&gt;&lt;a class="nav-link &lt;?= active('products.php') ?&gt;"  href="products.php"&gt;สินค้า&lt;/a&gt;&lt;/li&gt;
+        &lt;li class="nav-item"&gt;&lt;a class="nav-link &lt;?= active('customers.php') ?&gt;" href="customers.php"&gt;ลูกค้า&lt;/a&gt;&lt;/li&gt;
+        &lt;li class="nav-item"&gt;&lt;a class="nav-link &lt;?= active('orders.php') ?&gt;"    href="orders.php"&gt;คำสั่งซื้อ&lt;/a&gt;&lt;/li&gt;
+      &lt;/ul&gt;
+      &lt;span class="navbar-text text-white me-3"&gt;👤 &lt;?= e(auth_user()) ?&gt;&lt;/span&gt;
+      &lt;a class="btn btn-sm btn-light" href="logout.php"&gt;ออกจากระบบ&lt;/a&gt;
+      &lt;?php endif; ?&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/nav&gt;
+
+&lt;div class="container my-4"&gt;
+&lt;?php if (sb_error()): ?&gt;
+  &lt;div class="alert alert-danger"&gt;
+    &lt;strong&gt;เกิดข้อผิดพลาดจาก Supabase&lt;/strong&gt;&lt;br&gt;
+    &lt;small&gt;&lt;?= e(sb_error()) ?&gt;&lt;/small&gt;
+  &lt;/div&gt;
+&lt;?php endif; ?&gt;</code></pre>
+<div class="code-title">inc/auth.php</div>
+<pre><code>&lt;?php
+// =====================================================================
+// inc/auth.php - ระบบล็อกอินอย่างง่าย (ใช้ตาราง users บน Supabase)
+// ---------------------------------------------------------------------
+// หมายเหตุสำหรับการเรียนการสอน:
+// ตัวอย่างนี้เก็บรหัสผ่านเป็น "ข้อความธรรมดา" เพื่อให้เข้าใจง่าย
+// ระบบใช้งานจริงต้องเข้ารหัสด้วย password_hash() เสมอ
+// =====================================================================
+
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+/** ตรวจสอบ username/password กับตาราง users บน Supabase */
+function auth_login($username, $password)
+{
+    $query = 'username=eq.' . urlencode($username)
+           . '&amp;password=eq.' . urlencode($password)
+           . '&amp;select=id,username&amp;limit=1';
+
+    $rows = sb_select('users', $query);
+
+    if (count($rows) &gt; 0) {
+        $_SESSION['user'] = $rows[0]['username'];   // จำชื่อผู้ใช้ไว้ใน session
+        return true;
+    }
+    return false;
+}
+
+/** ออกจากระบบ */
+function auth_logout()
+{
+    $_SESSION = [];
+    session_destroy();
+}
+
+/** ชื่อผู้ใช้ที่ล็อกอินอยู่ (ถ้าไม่ได้ล็อกอินจะได้ null) */
+function auth_user()
+{
+    return $_SESSION['user'] ?? null;
+}
+
+/** เรียกไว้บนสุดของหน้าที่ต้องล็อกอินก่อนถึงจะเข้าได้ */
+function auth_required()
+{
+    if (auth_user() === null) {
+        header('Location: login.php');
+        exit;
+    }
+}</code></pre>
+<div class="code-title">inc/footer.php</div>
+<pre><code>&lt;/div&gt;&lt;!-- /container --&gt;
+
+&lt;footer class="text-center text-muted py-4"&gt;
+  &lt;small&gt;&lt;?= e(SHOP_NAME) ?&gt; &amp;middot; ตัวอย่างการใช้งาน Cloud Database ด้วย Supabase + PHP&lt;/small&gt;
+&lt;/footer&gt;
+
+&lt;script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</details>
+
+<h3 id="s4-5">4.5 ตารางสรุป: อะไรอยู่ชั้นไหน</h3>
+<p>เมื่ออ่านโค้ดครบทั้ง 4 ชั้นแล้ว ตารางนี้ใช้เป็นแผนที่ตรวจโค้ดได้ทันที: พบสิ่งใดในไฟล์ ให้ถามว่าอยู่ถูกชั้นหรือไม่</p>
+<div class="table-wrap"><table>
+<thead><tr><th>สิ่งที่พบในโค้ด</th><th>ต้องอยู่ชั้นใด</th></tr></thead>
+<tbody>
+<tr><td>แท็ก HTML, Bootstrap, การ์ดสินค้า, แท็ก img</td><td><b>Presentation</b></td></tr>
+<tr><td><code>$_GET</code>, <code>htmlspecialchars()</code></td><td><b>Presentation</b></td></tr>
+<tr><td>การเลือกสีของป้ายสถานะ</td><td><b>Presentation</b></td></tr>
+<tr><td>การเลือกรูปสำรองเมื่อสินค้าไม่มีรูป</td><td><b>Presentation</b></td></tr>
+<tr><td>เกณฑ์ว่าสต็อกน้อยกว่า 5 คือเหลือน้อย</td><td><b>Business Logic</b></td></tr>
+<tr><td>การคำนวณมูลค่าสต็อก และยอดสรุป</td><td><b>Business Logic</b></td></tr>
+<tr><td>การจำกัดความยาวคำค้น</td><td><b>Business Logic</b></td></tr>
+<tr><td>การประกอบ URL เช่น <code>products?select=...&amp;order=name.asc</code></td><td><b>Data Access</b></td></tr>
+<tr><td><code>urlencode()</code> ของคำค้น</td><td><b>Data Access</b></td></tr>
+<tr><td>SUPABASE_URL, SUPABASE_KEY, การยิง HTTP</td><td><b>Database</b></td></tr>
+<tr><td>โครงสร้างตารางและชนิดของคอลัมน์</td><td><b>Database</b></td></tr>
+</tbody>
+</table></div>
+
+<h2 id="s5">5. เปรียบเทียบกับโค้ดที่ไม่แบ่งชั้น</h2>
+<p>ไฟล์ <code>0_no_layer_bad_example.php</code> แสดงรายการสินค้าได้ผลลัพธ์เหมือนกับ <code>1_presentation.php</code> แต่ยัด HTML, กฎธุรกิจ และการเรียกฐานข้อมูลไว้ในไฟล์เดียว โค้ดลักษณะนี้คือโค้ดแบบไม่แบ่งชั้น หรือ Spaghetti Code ที่กล่าวถึงในวัตถุประสงค์ข้อสุดท้าย ลองอ่านโค้ดด้านล่างแล้วเปรียบเทียบกับโค้ด 4 ชั้นในหัวข้อ 4</p>
+<div class="box warn"><span class="box-title">⚠️ ไฟล์นี้มีไว้ดูเป็นตัวอย่างที่ไม่ดีเท่านั้น</span>คำอธิบายที่หัวไฟล์ระบุชัดว่า ไฟล์นี้มีไว้ "ดูเป็นตัวอย่างที่ไม่ดี" เท่านั้น ห้ามเอาไปใช้จริง จุดประสงค์คือใช้เปรียบเทียบให้เห็นปัญหาของการไม่แบ่งชั้น</div>
+
+<h3 id="h-b86892f">โค้ดแบบไม่แบ่งชั้น: ทุกชั้นปนกันหมด</h3>
+<p>ส่วนต้นไฟล์เป็น PHP ที่ทำงานของ 3 ชั้นติดต่อกันโดยไม่มีเส้นแบ่ง คอมเมนต์ในโค้ดชี้ไว้เองว่าบรรทัดใดเป็นงานของชั้นใด</p>
+<div class="code-title">layered-demo/0_no_layer_bad_example.php (ส่วน PHP ต้นไฟล์)</div>
+<pre><code>require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../inc/supabase.php';
+
+// การเรียกฐานข้อมูลปนอยู่กลางหน้าเว็บ  &lt;- Data Access + Database
+$keyword = trim($_GET['q'] ?? '');
+$query   = 'select=*&amp;order=name.asc';
+if ($keyword !== '') {
+    $query .= '&amp;name=ilike.*' . urlencode($keyword) . '*';
+}
+$rows = sb_request('GET', 'products?' . $query);
+
+// กฎธุรกิจปนอยู่กลางหน้าเว็บ  &lt;- Business Logic
+$totalValue = 0;
+foreach ($rows as $r) {
+    $totalValue += (int) $r['price'] * (int) $r['stock'];
+}</code></pre>
+<ul>
+<li><b>ดึงไฟล์ของชั้นล่างสุดเข้ามาเอง:</b> หน้าเว็บ <code>require</code> ทั้ง <code>config.php</code> และ <code>inc/supabase.php</code> โดยตรง แล้วเรียก <code>sb_request()</code> เอง เท่ากับหน้าเว็บคุยกับฐานข้อมูลตรง ๆ ไม่มีชั้นใดคั่นกลาง</li>
+<li><b>การเรียกฐานข้อมูลปนอยู่กลางหน้าเว็บ</b> (งานของ Data Access + Database): การประกอบคำสั่ง <code>select=*&amp;order=name.asc</code> การต่อเงื่อนไข <code>ilike</code> และการยิงคำขอไปยัง Supabase อยู่ในไฟล์เดียวกับ HTML สังเกตด้วยว่าใช้ <code>select=*</code> คือดึงทุกคอลัมน์ ต่างจาก <code>dao_get_products()</code> ที่เลือกเฉพาะคอลัมน์ที่ต้องใช้</li>
+<li><b>กฎธุรกิจปนอยู่กลางหน้าเว็บ</b> (งานของ Business Logic): การคำนวณมูลค่าสต็อกรวม <code>$totalValue</code> จากราคาคูณจำนวนคงเหลือ (กฎ 4 และ 5) ถูกเขียนไว้ในหน้าเว็บ</li>
+<li><b>กฎที่ 1 ทำไม่ครบ:</b> คำค้นถูกตัดช่องว่างด้วย <code>trim()</code> แต่ไม่มีการจำกัดความยาว 50 ตัวอักษรอย่างใน <code>biz_get_product_list()</code> เมื่อกฎไม่มีที่อยู่ประจำ ก็ตรวจได้ยากว่าทำครบทุกข้อหรือยัง</li>
+</ul>
+
+<p>และที่แย่กว่านั้น คือกฎ <b>"สต็อกน้อยกว่า 5 คือเหลือน้อย"</b> ไปซ่อนอยู่กลางกอง HTML ตอนแสดงผล ทำให้ตามหาและแก้ไขยากมากเมื่อระบบใหญ่ขึ้น</p>
+<div class="code-title">layered-demo/0_no_layer_bad_example.php (ส่วน HTML ที่มีกฎธุรกิจฝังอยู่)</div>
+<pre><code>  &lt;?php foreach ($rows as $r): ?&gt;
+    &lt;div style="display:inline-block; width:200px; vertical-align:top; margin:8px;"&gt;
+      &lt;img src="&lt;?= htmlspecialchars($r['image_url'] ?: 'https://placehold.co/200x150', ENT_QUOTES, 'UTF-8') ?&gt;"
+           width="200" height="150" style="object-fit:cover;"&gt;
+      &lt;div&gt;&lt;?= htmlspecialchars($r['name'], ENT_QUOTES, 'UTF-8') ?&gt;&lt;/div&gt;
+      &lt;div&gt;&lt;?= number_format((int) $r['price']) ?&gt; บาท&lt;/div&gt;
+
+      &lt;!-- กฎธุรกิจ "เหลือน้อยกว่า 5" ฝังอยู่ในโค้ดแสดงผล แก้ทีต้องไล่หาทั้งไฟล์ --&gt;
+      &lt;?php if ((int) $r['stock'] === 0): ?&gt;
+        &lt;div style="color:red;"&gt;สินค้าหมด&lt;/div&gt;
+      &lt;?php elseif ((int) $r['stock'] &lt; 5): ?&gt;
+        &lt;div style="color:orange;"&gt;เหลือน้อย &lt;?= (int) $r['stock'] ?&gt;&lt;/div&gt;
+      &lt;?php else: ?&gt;
+        &lt;div style="color:green;"&gt;คงเหลือ &lt;?= (int) $r['stock'] ?&gt;&lt;/div&gt;
+      &lt;?php endif; ?&gt;
+    &lt;/div&gt;
+  &lt;?php endforeach; ?&gt;</code></pre>
+<p>ในช่วงนี้เงื่อนไข <code>(int) $r['stock'] === 0</code> (กฎ 2) และ <code>(int) $r['stock'] &lt; 5</code> (กฎ 3) อยู่ติดกับการเลือกสี <code>color:red</code> / <code>color:orange</code> / <code>color:green</code> ในบรรทัดเดียวกัน กฎของธุรกิจกับเรื่องของหน้าตาจึงแยกออกจากกันไม่ได้ คอมเมนต์ในไฟล์เตือนไว้เองว่า กฎ "เหลือน้อยกว่า 5" ฝังอยู่ในโค้ดแสดงผล แก้ทีต้องไล่หาทั้งไฟล์ และตัวเลข 5 ก็เขียนตรง ๆ ไม่ได้เป็นค่าคงที่ที่มีชื่ออย่าง <code>LOW_STOCK_LEVEL</code></p>
+
+<details class="more"><summary>ดูโค้ดเต็ม: layered-demo/0_no_layer_bad_example.php (65 บรรทัด)</summary>
+<pre><code>&lt;?php
+// =====================================================================
+//  ตัวอย่าง "แบบไม่แบ่งชั้น" (Spaghetti Code) — ใช้เปรียบเทียบให้เห็นปัญหา
+// ---------------------------------------------------------------------
+//  ไฟล์นี้แสดงรายการสินค้าได้เหมือน 1_presentation.php
+//  แต่ยัด HTML + กฎธุรกิจ + การเรียกฐานข้อมูล ไว้ในไฟล์เดียว
+//
+//  ปัญหาที่เกิดขึ้น (ให้นักศึกษาสังเกต)
+//    1. เลข 5 ที่ใช้ตัดสินว่า "เหลือน้อย" ซ่อนอยู่กลางกอง HTML หาไม่เจอ
+//    2. เปลี่ยนฐานข้อมูลจาก Supabase เป็น MySQL = ต้องรื้อไฟล์นี้ใหม่ทั้งไฟล์
+//    3. อยากทำแอปมือถือที่ใช้กฎเดียวกัน ต้องเขียนกฎซ้ำอีกรอบ (copy-paste)
+//    4. ทดสอบกฎธุรกิจไม่ได้เลย เพราะต้องเปิดเบราว์เซอร์ดูเองทุกครั้ง
+//    5. คน 3 คนแก้ไฟล์เดียวกันพร้อมกัน = ชนกันตลอด
+//
+//  *** ไฟล์นี้มีไว้ "ดูเป็นตัวอย่างที่ไม่ดี" เท่านั้น ห้ามเอาไปใช้จริง ***
+// =====================================================================
+
+require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../inc/supabase.php';
+
+// การเรียกฐานข้อมูลปนอยู่กลางหน้าเว็บ  &lt;- Data Access + Database
+$keyword = trim($_GET['q'] ?? '');
+$query   = 'select=*&amp;order=name.asc';
+if ($keyword !== '') {
+    $query .= '&amp;name=ilike.*' . urlencode($keyword) . '*';
+}
+$rows = sb_request('GET', 'products?' . $query);
+
+// กฎธุรกิจปนอยู่กลางหน้าเว็บ  &lt;- Business Logic
+$totalValue = 0;
+foreach ($rows as $r) {
+    $totalValue += (int) $r['price'] * (int) $r['stock'];
+}
+?&gt;
+&lt;!doctype html&gt;
+&lt;html lang="th"&gt;
+&lt;head&gt;&lt;meta charset="utf-8"&gt;&lt;title&gt;ตัวอย่างที่ไม่ดี — ไม่แบ่งชั้น&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+  &lt;h3&gt;รายการสินค้า (แบบไม่แบ่งชั้น)&lt;/h3&gt;
+  &lt;p&gt;มูลค่าสต็อกรวม &lt;?= number_format($totalValue) ?&gt; บาท&lt;/p&gt;
+
+  &lt;form method="get"&gt;
+    &lt;input type="text" name="q" value="&lt;?= htmlspecialchars($keyword, ENT_QUOTES, 'UTF-8') ?&gt;"&gt;
+    &lt;button&gt;ค้นหา&lt;/button&gt;
+  &lt;/form&gt;
+
+  &lt;?php foreach ($rows as $r): ?&gt;
+    &lt;div style="display:inline-block; width:200px; vertical-align:top; margin:8px;"&gt;
+      &lt;img src="&lt;?= htmlspecialchars($r['image_url'] ?: 'https://placehold.co/200x150', ENT_QUOTES, 'UTF-8') ?&gt;"
+           width="200" height="150" style="object-fit:cover;"&gt;
+      &lt;div&gt;&lt;?= htmlspecialchars($r['name'], ENT_QUOTES, 'UTF-8') ?&gt;&lt;/div&gt;
+      &lt;div&gt;&lt;?= number_format((int) $r['price']) ?&gt; บาท&lt;/div&gt;
+
+      &lt;!-- กฎธุรกิจ "เหลือน้อยกว่า 5" ฝังอยู่ในโค้ดแสดงผล แก้ทีต้องไล่หาทั้งไฟล์ --&gt;
+      &lt;?php if ((int) $r['stock'] === 0): ?&gt;
+        &lt;div style="color:red;"&gt;สินค้าหมด&lt;/div&gt;
+      &lt;?php elseif ((int) $r['stock'] &lt; 5): ?&gt;
+        &lt;div style="color:orange;"&gt;เหลือน้อย &lt;?= (int) $r['stock'] ?&gt;&lt;/div&gt;
+      &lt;?php else: ?&gt;
+        &lt;div style="color:green;"&gt;คงเหลือ &lt;?= (int) $r['stock'] ?&gt;&lt;/div&gt;
+      &lt;?php endif; ?&gt;
+    &lt;/div&gt;
+  &lt;?php endforeach; ?&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</details>
+
+<h3 id="h-f1e8fa0">ปัญหา 5 ข้อของโค้ดที่ไม่แบ่งชั้น</h3>
+<p>คำอธิบายที่หัวไฟล์ <code>0_no_layer_bad_example.php</code> ชี้ปัญหาที่เกิดขึ้นไว้ให้สังเกต 5 ข้อ</p>
+<div class="box bad"><span class="box-title">❌ ปัญหาที่เกิดขึ้นเมื่อยัดทุกชั้นไว้ในไฟล์เดียว</span>
+<ol>
+<li>เลข 5 ที่ใช้ตัดสินว่า "เหลือน้อย" ซ่อนอยู่กลางกอง HTML หาไม่เจอ</li>
+<li>เปลี่ยนฐานข้อมูลจาก Supabase เป็น MySQL เท่ากับต้องรื้อไฟล์นี้ใหม่ทั้งไฟล์</li>
+<li>อยากทำแอปมือถือที่ใช้กฎเดียวกัน ต้องเขียนกฎซ้ำอีกรอบ (copy-paste)</li>
+<li>ทดสอบกฎธุรกิจไม่ได้เลย เพราะต้องเปิดเบราว์เซอร์ดูเองทุกครั้ง</li>
+<li>คน 3 คนแก้ไฟล์เดียวกันพร้อมกัน เท่ากับชนกันตลอด</li>
+</ol></div>
+
+<h3 id="h-87e80fd">แกะโค้ดที่ปนกัน: แต่ละส่วนควรอยู่ชั้นใด</h3>
+<p>เมื่อนำตารางสรุปในหัวข้อ 4.5 มาตรวจไฟล์นี้ทีละส่วน จะเห็นว่าทุกชิ้นมี "บ้าน" ของตัวเองอยู่แล้วในโค้ดฉบับแบ่งชั้น ตารางนี้ใช้เป็นแผนที่สำหรับแบบฝึกหัดข้อ 6 ในหัวข้อ 8.2 ได้โดยตรง</p>
+<div class="table-wrap compact"><table>
+<thead><tr><th>สิ่งที่พบในไฟล์ที่ไม่แบ่งชั้น</th><th>ควรอยู่ชั้นใด</th><th>ในฉบับแบ่งชั้นอยู่ที่ใด</th></tr></thead>
+<tbody>
+<tr><td>รับคำค้นจาก <code>$_GET['q']</code></td><td>Presentation</td><td>ต้นไฟล์ <code>1_presentation.php</code></td></tr>
+<tr><td><code>trim()</code> ตัดช่องว่างคำค้น (กฎ 1)</td><td>Business Logic</td><td>ขั้นที่ 1 ของ <code>biz_get_product_list()</code> พร้อมการจำกัดความยาว</td></tr>
+<tr><td>ประกอบ <code>select=*&amp;order=name.asc</code> ต่อเงื่อนไข <code>ilike</code> และ <code>urlencode()</code></td><td>Data Access</td><td><code>dao_get_products()</code> ใน <code>3_dataaccess.php</code></td></tr>
+<tr><td><code>require</code> <code>config.php</code> กับ <code>inc/supabase.php</code> และเรียก <code>sb_request()</code></td><td>Database</td><td><code>db_query()</code> ใน <code>4_database.php</code></td></tr>
+<tr><td>คำนวณ <code>$totalValue</code> จากราคาคูณจำนวนคงเหลือ (กฎ 4 และ 5)</td><td>Business Logic</td><td>ขั้นที่ 3 และ 4 ของ <code>biz_get_product_list()</code> (<code>stock_value</code> และ <code>total_value</code>)</td></tr>
+<tr><td>เงื่อนไข <code>stock === 0</code> และ <code>stock &lt; 5</code> (กฎ 2 และ 3)</td><td>Business Logic</td><td>ขั้นที่ 3 ของ <code>biz_get_product_list()</code> ซึ่งคืนรหัส <code>'out'</code> / <code>'low'</code> / <code>'ok'</code></td></tr>
+<tr><td>การเลือกสี <code>red</code> / <code>orange</code> / <code>green</code> และข้อความบนป้าย</td><td>Presentation</td><td><code>status_badge()</code> ใน <code>1_presentation.php</code></td></tr>
+<tr><td>แท็ก HTML แบบฟอร์มค้นหา รูปสินค้า รูปสำรอง และ <code>htmlspecialchars()</code></td><td>Presentation</td><td>ส่วน HTML และฟังก์ชัน <code>e()</code> ใน <code>1_presentation.php</code></td></tr>
+</tbody>
+</table></div>
+
+<h3 id="h-52c97df">ตารางเปรียบเทียบ: แบบไม่แบ่งชั้น กับ แบบแบ่งชั้น (Layered)</h3>
+<p>เมื่อมีงานแก้ไขเข้ามาจริง สองแบบนี้ให้ผลต่างกันอย่างไร เทียบได้ 7 ประเด็น</p>
+<div class="table-wrap"><table>
+<thead><tr><th>ประเด็น</th><th>แบบไม่แบ่งชั้น</th><th>แบบแบ่งชั้น (Layered)</th></tr></thead>
+<tbody>
+<tr><td>เปลี่ยนเกณฑ์ "เหลือน้อย"</td><td>ต้องไล่หาเลข 5 ในกอง HTML</td><td>แก้ค่าคงที่ 1 บรรทัดในชั้น Business</td></tr>
+<tr><td>เปลี่ยนสีป้ายสถานะ</td><td>เสี่ยงแก้กฎธุรกิจพลาดไปด้วย</td><td>แก้เฉพาะชั้น Presentation</td></tr>
+<tr><td>เปลี่ยนฐานข้อมูล</td><td>รื้อทั้งไฟล์</td><td>แก้ชั้น Data Access + Database</td></tr>
+<tr><td>นำกฎไปใช้ที่อื่น (แอปมือถือ / API)</td><td>ต้องคัดลอกโค้ดซ้ำ</td><td>เรียกฟังก์ชัน <code>biz_*</code> เดิมได้เลย</td></tr>
+<tr><td>การทดสอบ (Testing)</td><td>ต้องเปิดเบราว์เซอร์ดูเอง</td><td>ทดสอบฟังก์ชัน <code>biz_*</code> ได้โดยตรง</td></tr>
+<tr><td>ทำงานเป็นทีม</td><td>ทุกคนแก้ไฟล์เดียวกัน ชนกันตลอด</td><td>แบ่งงานตามชั้นได้</td></tr>
+<tr><td>ความยาวโค้ดตอนเริ่มต้น</td><td>สั้นกว่า เขียนเร็วกว่า</td><td>ยาวกว่าเล็กน้อย ไฟล์เยอะกว่า</td></tr>
+</tbody>
+</table></div>
+<p>ประเด็นสุดท้ายคือข้อที่แบบไม่แบ่งชั้นได้เปรียบ จึงต้องมองเป็นการแลกเปลี่ยน ไม่ใช่ว่าแบบแบ่งชั้นดีกว่าทุกด้าน</p>
+<div class="box key"><span class="box-title">📌 สรุปการเปรียบเทียบ</span>การแบ่งชั้นทำให้ <b>เขียนครั้งแรกช้ากว่าเล็กน้อย</b> แต่ <b>ประหยัดเวลาอย่างมาก</b> เมื่อระบบต้องแก้ไข ต่อยอด หรือทำงานร่วมกันหลายคน ซึ่งเป็นสิ่งที่เกิดขึ้นเสมอในงานจริง</div>
+
+<h2 id="s6">6. เชื่อมโยงกับระบบ CatCare Shop ของจริง</h2>
+<p>กรณีศึกษานี้ตัดมาเพียงฟังก์ชันเดียว คำถามต่อมาคือ ระบบ CatCare Shop ตัวจริงแบ่งชั้นไว้ถึงระดับใด ตารางต่อไปนี้จับคู่แต่ละชั้นของกรณีศึกษากับไฟล์ของระบบจริง</p>
+<div class="table-wrap"><table>
+<thead><tr><th>ชั้น</th><th>ในกรณีศึกษานี้</th><th>ในระบบ CatCare Shop จริง</th></tr></thead>
+<tbody>
+<tr><td><b>Presentation</b></td><td><code>1_presentation.php</code></td><td><code>products.php</code>, <code>orders.php</code>, <code>product_form.php</code> ...</td></tr>
+<tr><td><b>Business Logic</b></td><td><code>2_business.php</code></td><td>ตรรกะที่แทรกอยู่ในไฟล์หน้าเว็บ (ยังไม่ได้แยกชั้น)</td></tr>
+<tr><td><b>Data Access</b></td><td><code>3_dataaccess.php</code></td><td><code>inc/supabase.php</code>: <code>sb_select()</code>, <code>sb_find()</code> ...</td></tr>
+<tr><td><b>Database</b></td><td><code>4_database.php</code> + <code>config.php</code></td><td>PostgreSQL บนคลาวด์ Supabase</td></tr>
+</tbody>
+</table></div>
+<div class="box key"><span class="box-title">📌 ข้อสังเกตสำคัญ</span>ระบบ CatCare Shop ปัจจุบัน <b>แยกชั้น Data Access ออกมาแล้ว</b> (<code>inc/supabase.php</code>) แต่ <b>ยังไม่ได้แยกชั้น Business Logic ออกจากหน้าเว็บ</b> กฎของร้านจึงยังแทรกอยู่ในไฟล์หน้าเว็บ เหมือนที่เห็นในตัวอย่างที่ไม่ดีของหัวข้อ 5</div>
+<p>ฟังก์ชันย่อ <code>sb_select()</code>, <code>sb_find()</code> และฟังก์ชันอื่นในตารางของหัวข้อ "เบื้องหลังชั้นที่ 4" คือชั้น Data Access ของระบบจริงนั่นเอง หน้าเว็บของระบบจริงเรียกฟังก์ชันเหล่านี้เพื่ออ่านและเขียนข้อมูล โดยไม่ต้องประกอบคำขอ HTTP เอง</p>
+<div class="box task"><span class="box-title">✍️ กิจกรรม: หากฎธุรกิจที่ยังปนอยู่ในหน้าเว็บ</span>
+<p>ลองเปิดไฟล์ <code>products.php</code> ของระบบจริงเทียบกับ <code>1_presentation.php</code> แล้วหาว่ามีกฎธุรกิจข้อใดบ้างที่ควรย้ายออกไป (กิจกรรมนี้คือคำถามข้อ 6 ในหัวข้อ 8.1)</p>
+<p>ไฟล์หน้าเว็บของระบบจริง เช่น <code>products.php</code> ไม่ได้รวมอยู่ใน <a class="orig" href="../ch4/catcarel.zip" target="_blank" rel="noopener" title="เปิดไฟล์ต้นฉบับ"><code>ch4/catcarel.zip</code></a> (ใน zip มีเฉพาะ <code>config.php</code> โฟลเดอร์ <code>inc/</code> และ <code>layered-demo/</code>) จึงต้องเปิดจากโปรเจค CatCare Shop ฉบับเต็ม ระหว่างอ่านให้ใช้ตารางในหัวข้อ 4.5 เป็นเกณฑ์: บรรทัดใดเป็นเกณฑ์ตัดสิน การคำนวณ หรือการตรวจข้อมูลที่ผู้ใช้กรอก บรรทัดนั้นคือกฎธุรกิจที่ควรย้ายไปชั้น Business Logic</p>
+</div>
+
+<h2 id="s7">7. วิธีทดลองใช้งาน</h2>
+<p>อ่านโค้ดแล้วควรรันจริง เพราะการทดลองแต่ละข้อทำให้เห็นว่ากฎข้อใดทำงานที่ชั้นใด สิ่งที่ต้องมีคือ XAMPP (เพื่อรัน PHP) และโปรเจค <b>CatCare-Mall</b> บน Supabase ที่มีตาราง <code>products</code> อยู่แล้ว ไม่ต้องสร้างตารางใหม่</p>
+<ol class="steps">
+<li><b>ขั้นที่ 1: ตั้งค่าการเชื่อมต่อ</b> ตั้งค่า <code>SUPABASE_URL</code> และ <code>SUPABASE_KEY</code> ในไฟล์ <code>config.php</code> ให้เรียบร้อย (ไฟล์นี้อยู่ในโฟลเดอร์ <code>catcare/</code> เหนือโฟลเดอร์ <code>layered-demo/</code> หนึ่งระดับ และค่าทั้งสองหาได้จาก Supabase Dashboard &gt; Project Settings &gt; API Keys ตามที่อธิบายไว้ในหัวข้อ "เบื้องหลังชั้นที่ 4")</li>
+<li><b>ขั้นที่ 2: วางโฟลเดอร์</b> คัดลอกโฟลเดอร์ <code>catcare</code> <b>ทั้งหมด</b> ไว้ใน <code>htdocs</code> ของ XAMPP ต้องคัดลอกทั้งโฟลเดอร์ ไม่ใช่เฉพาะ <code>layered-demo/</code> เพราะ <code>4_database.php</code> ดึง <code>config.php</code> และ <code>inc/supabase.php</code> จากโฟลเดอร์ชั้นนอก</li>
+<li><b>ขั้นที่ 3: เปิดหน้าเว็บ</b> เปิด <code>http://localhost/catcare/layered-demo/1_presentation.php</code> ในเบราว์เซอร์ (ไฟล์ชั้นที่ 1 เป็นไฟล์เดียวที่ผู้ใช้ติดต่อโดยตรง ตามแผนผังทิศทางการเรียกใช้ในหัวข้อ 3.3)</li>
+<li><b>ขั้นที่ 4: ทดลองและบันทึกผล</b> ทดลองตามสถานการณ์ในตารางด้านล่าง แล้วบันทึกผลที่ได้</li>
+</ol>
+<p>ถ้าสินค้ายังไม่มีรูป ระบบจะแสดงรูปสำรองให้อัตโนมัติ จึงทดลองได้ทันทีแม้ตาราง <code>products</code> ยังไม่มีลิงก์รูป</p>
+
+<h3 id="h-0eccd32">สถานการณ์ทดลอง 7 รายการและผลลัพธ์ที่ควรได้</h3>
+<div class="box task"><span class="box-title">✍️ ใบบันทึกผลการทดลอง</span>
+<p>ทำทีละสถานการณ์ เทียบผลที่เห็นบนหน้าจอกับผลลัพธ์ที่ควรได้ แล้วบันทึกลงช่องสุดท้าย คอลัมน์ "กฎที่ถูกใช้" หมายถึงหมายเลขกฎธุรกิจในหัวข้อ 3.1</p>
+<div class="table-wrap compact"><table>
+<thead><tr><th>ที่</th><th>สถานการณ์ทดลอง</th><th>ผลลัพธ์ที่ควรได้</th><th>กฎที่ถูกใช้</th><th>บันทึกผลที่ได้</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>เปิดหน้าเว็บโดยไม่ใส่คำค้น</td><td>เห็นสินค้าทั้งหมดพร้อมรูป และข้อมูลสรุป 3 ช่อง</td><td>5</td><td><span class="blank"></span></td></tr>
+<tr><td>2</td><td>พิมพ์คำค้น เช่น "อาหาร"</td><td>เห็นเฉพาะสินค้าที่ชื่อมีคำนั้น ตัวเลขสรุปเปลี่ยนตาม</td><td>1, 5</td><td><span class="blank"></span></td></tr>
+<tr><td>3</td><td>แก้สต็อกสินค้าใน Supabase เป็น 0</td><td>ป้ายเปลี่ยนเป็น "สินค้าหมด" สีแดง</td><td>2</td><td><span class="blank"></span></td></tr>
+<tr><td>4</td><td>แก้สต็อกเป็น 3</td><td>ป้ายเปลี่ยนเป็น "เหลือน้อย" สีเหลือง</td><td>3</td><td><span class="blank"></span></td></tr>
+<tr><td>5</td><td>แก้ <code>LOW_STOCK_LEVEL</code> เป็น 10 ใน <code>2_business.php</code></td><td>เกณฑ์ "เหลือน้อย" เปลี่ยนทันที โดยไม่ต้องแตะไฟล์อื่น</td><td>3</td><td><span class="blank"></span></td></tr>
+<tr><td>6</td><td>ลบค่า <code>image_url</code> ของสินค้าหนึ่งรายการ</td><td>แสดงรูปสำรองแทน (งานของชั้น Presentation)</td><td>ไม่มี</td><td><span class="blank"></span></td></tr>
+<tr><td>7</td><td>ใส่ <code>SUPABASE_KEY</code> ผิด</td><td>ขึ้นกล่องแดงแจ้งว่าติดต่อฐานข้อมูลไม่ได้</td><td>ไม่มี</td><td><span class="blank"></span></td></tr>
+</tbody>
+</table></div>
+<p>สถานการณ์ที่ 1 ถึง 4, 6 และ 7 มาจากเอกสารกรณีศึกษา ส่วนสถานการณ์ที่ 5 มาจาก <code>README.md</code> ซึ่งเป็นการทดลองเดียวกับกล่อง "ทดลองแก้กฎ" ในหัวข้อ 4.2</p>
+</div>
+
+<h4>เบื้องหลังของผลแต่ละข้อ: โค้ดบรรทัดใดทำให้เกิดผลนั้น</h4>
+<ul>
+<li><b>ข้อ 1:</b> คำค้นเป็นค่าว่าง <code>dao_get_products()</code> จึงไม่ต่อเงื่อนไข <code>ilike</code> และดึงสินค้าทั้งหมด จากนั้นขั้นที่ 4 ของ <code>biz_get_product_list()</code> สรุปจำนวนรายการ จำนวนที่ต้องเติม และมูลค่าสต็อกรวม (กฎ 5)</li>
+<li><b>ข้อ 2:</b> คำค้นผ่านการทำความสะอาดตามกฎ 1 ก่อน แล้วชั้น Data Access จึงต่อเงื่อนไข <code>name=ilike.*คำค้น*</code> ตัวเลขสรุปเปลี่ยนตามเพราะคำนวณจากรายการที่ค้นได้เท่านั้น</li>
+<li><b>ข้อ 3 และ 4:</b> ชั้น Business ให้สถานะ <code>'out'</code> เมื่อสต็อกเป็น 0 และ <code>'low'</code> เมื่อสต็อกน้อยกว่า 5 แล้ว <code>status_badge()</code> ในชั้น Presentation แปลรหัสเป็นป้ายสีแดงและสีเหลืองตามลำดับ</li>
+<li><b>ข้อ 5:</b> แก้ค่าคงที่บรรทัดเดียวที่ต้นไฟล์ <code>2_business.php</code> สินค้าที่สต็อก 5 ถึง 9 จะเปลี่ยนเป็น "เหลือน้อย" ทันที และตัวเลข "ต้องเติมสต็อก" ในกล่องสรุปเปลี่ยนตาม โดยไม่ได้แก้หน้าเว็บหรือฐานข้อมูล</li>
+<li><b>ข้อ 6:</b> เป็นผลของ <code>$p['image_url'] ?: 'https://placehold.co/400x300?text=CatCare'</code> ในชั้น Presentation ไม่มีกฎธุรกิจข้อใดเกี่ยวข้อง จึงเป็นตัวอย่างของ "เรื่องของหน้าตา"</li>
+<li><b>ข้อ 7:</b> Supabase ตอบกลับเป็น error <code>sb_request()</code> จึงบันทึกข้อความไว้และคืน array ว่าง ข้อความเดินทางขึ้นมาทีละชั้นผ่าน <code>db_last_error()</code> และ <code>dao_last_error()</code> จนถึง <code>$result['error']</code> แล้วหน้าเว็บแสดงเป็นกล่องแดง พร้อมคำแนะนำให้ตรวจค่าใน <code>config.php</code></li>
+</ul>
+
+<div class="box warn"><span class="box-title">⚠️ ข้อควรระวัง</span><b>ห้ามอัปโหลด <code>config.php</code> ขึ้น GitHub</b> เพราะ Secret Key มีสิทธิ์เต็มเหนือฐานข้อมูลทั้งโปรเจค เมื่อทดลองข้อ 7 เสร็จแล้วให้ใส่ค่ากุญแจที่ถูกต้องกลับคืนในเครื่องของตนเองเท่านั้น และไม่ส่งไฟล์นี้ต่อให้ผู้อื่น</div>
+
+<h3 id="h-8b4d2a5">สิ่งที่ README.md ของโฟลเดอร์ layered-demo บอกไว้</h3>
+<p>ไฟล์ <code>README.md</code> ใน <code>layered-demo/</code> เป็นคู่มือฉบับย่อของกรณีศึกษานี้ เหมาะสำหรับเปิดดูเร็ว ๆ ระหว่างทดลอง เนื้อหาแบ่งเป็น 6 ส่วน และทุกส่วนอธิบายไว้แล้วในหน้านี้</p>
+<div class="table-wrap compact"><table>
+<thead><tr><th>ส่วนใน README.md</th><th>ใจความ</th><th>อ่านรายละเอียดได้ที่</th></tr></thead>
+<tbody>
+<tr><td>คำแนะนำตัว</td><td>ตัวอย่างสอนสถาปัตยกรรมแบบแบ่งชั้น โดยตัดออกมาเพียง 1 ฟังก์ชันจากระบบ CatCare Shop คือ "แสดงรายการสินค้าพร้อมรูป" เพื่อให้เห็นการแบ่งชั้นชัดเจนโดยไม่ต้องอ่านโค้ดทั้งระบบ ฐานข้อมูลใช้ PostgreSQL บน Supabase ตัวเดียวกับระบบจริง</td><td>หัวข้อ 3</td></tr>
+<tr><td>ไฟล์ในโฟลเดอร์นี้</td><td>ตาราง 5 ไฟล์ พร้อมชั้นและหน้าที่</td><td>หัวข้อ 3.2</td></tr>
+<tr><td>ทิศทางการเรียกใช้ (ห้ามข้ามชั้น)</td><td>แผนผังจากผู้ใช้ลงไปถึง Supabase</td><td>หัวข้อ 3.3</td></tr>
+<tr><td>กฎธุรกิจที่ใช้ในตัวอย่าง</td><td>กฎ 5 ข้อ ทุกข้ออยู่ในชั้น Business และข้อสังเกตว่าสีของป้ายสถานะ (แดง/เหลือง/เขียว) กับรูปสำรองเมื่อไม่มีรูปสินค้าอยู่ในชั้น Presentation เพราะเป็นเรื่องหน้าตา ไม่ใช่กฎของธุรกิจ</td><td>หัวข้อ 3.1</td></tr>
+<tr><td>วิธีรัน และสถานการณ์ทดลอง</td><td>ขั้นตอน 3 ขั้น และตารางการทดลอง</td><td>หัวข้อ 7</td></tr>
+<tr><td>แบบฝึกหัดที่พิสูจน์ว่าแบ่งชั้นถูกต้อง</td><td>โจทย์ 4 ข้อที่ควรแก้แค่ชั้นเดียว</td><td>หัวข้อ 8.2</td></tr>
+</tbody>
+</table></div>
+<p>README ยังอ้างถึงเอกสารประกอบฉบับเต็มในชื่อ <code>CaseStudy_Layered_Architecture.docx</code> ซึ่งเป็นเอกสารกรณีศึกษาเรื่องเดียวกับ <a class="orig" href="../ch4/CaseStudy_Layered_Architecture.pdf" target="_blank" rel="noopener" title="เปิดไฟล์ต้นฉบับ"><code>ch4/CaseStudy_Layered_Architecture.pdf</code></a></p>
+
+<h2 id="s8">8. คำถามท้ายบทและแบบฝึกหัด</h2>
+<p>หัวข้อนี้มี 3 ส่วน: คำถามเพื่อความเข้าใจ 6 ข้อ แบบฝึกหัดปฏิบัติ 6 ข้อ (รวม 100 คะแนน) และเกณฑ์การประเมิน 6 ด้าน</p>
+
+<h3 id="s8-1">8.1 คำถามเพื่อความเข้าใจ</h3>
+<p>ลองตอบด้วยตนเองก่อน แล้วจึงเปิดดูแนวคิดในการตอบ คำถามชุดนี้ไม่มีเฉลยทางการ แนวคิดที่ให้ไว้เรียบเรียงจากเนื้อหาของหน้านี้ ใช้สำหรับตรวจความคิดของตนเอง</p>
+<details class="quiz"><summary>1) เพราะเหตุใดการตัดสินว่า "สต็อกน้อยกว่า 5 คือเหลือน้อย" จึงต้องอยู่ในชั้น Business Logic ไม่ใช่ชั้น Presentation</summary><p><b>แนวคิดในการตอบ:</b> เพราะเป็น "กฎของธุรกิจ" (กฎข้อ 3) ไม่ใช่ "เรื่องของหน้าตา" เจ้าของร้านเป็นผู้กำหนดเกณฑ์นี้และอาจเปลี่ยนได้ เมื่อเก็บไว้ในชั้น Business Logic เป็นค่าคงที่ <code>LOW_STOCK_LEVEL</code> จะแก้ได้ในบรรทัดเดียว นำไปใช้ซ้ำกับหน้าจออื่น (แอปมือถือ / API) ได้ และทดสอบฟังก์ชัน <code>biz_*</code> ได้โดยตรง ถ้าไปอยู่ในชั้น Presentation จะเกิดปัญหาอย่างในไฟล์ <code>0_no_layer_bad_example.php</code> คือเลข 5 ซ่อนอยู่กลางกอง HTML ต้องไล่หาทั้งไฟล์ และต้องคัดลอกกฎซ้ำเมื่อมีหน้าจอใหม่</p></details>
+<details class="quiz"><summary>2) ในทางกลับกัน เพราะเหตุใดการเลือกว่าป้ายเหลือน้อยเป็นสีเหลือง จึงอยู่ในชั้น Presentation ได้</summary><p><b>แนวคิดในการตอบ:</b> เพราะสีของป้ายเป็น "เรื่องของหน้าตา" ล้วน ๆ ฟังก์ชัน <code>status_badge()</code> ไม่ได้ตัดสินว่าสินค้าเหลือน้อยหรือไม่ ชั้น Business ตัดสินมาให้แล้วเป็นรหัส <code>'low'</code> ชั้น Presentation เพียงแปลรหัสเป็นสีและข้อความ ถ้าอยากเปลี่ยนสีเหลืองเป็นสีส้มก็แก้ที่นี่โดยไม่กระทบกฎธุรกิจ</p></details>
+<details class="quiz"><summary>3) เพราะเหตุใดชั้น Business Logic จึงต้องใช้ return แทน echo จงอธิบายพร้อมยกตัวอย่างผลเสียที่จะเกิดขึ้น</summary><p><b>แนวคิดในการตอบ:</b> การ <code>echo</code> เท่ากับไปทำหน้าที่ของชั้น Presentation (ผิดกฎที่ 1 แต่ละชั้นมีหน้าที่เดียว) ชั้น Business จึงต้อง "คืนค่าผลลัพธ์" เป็น array แล้วให้ชั้น Presentation เป็นคนแสดงผลเอง ตัวอย่างผลเสีย: ถ้า <code>biz_get_product_list()</code> พิมพ์ HTML ของการ์ดสินค้าออกมาเอง จะนำกฎธุรกิจชุดนี้ไปใช้กับหน้าจออื่น เช่น แอปมือถือ ไม่ได้อีก ต้องเขียนกฎซ้ำอีกรอบ และเมื่ออยากเปลี่ยนการ์ดเป็นตารางก็ต้องเข้าไปแก้ไฟล์ของชั้น Business ทั้งที่กฎไม่ได้เปลี่ยน</p></details>
+<details class="quiz"><summary>4) หากพบข้อความ products?select=* อยู่ในไฟล์ 1_presentation.php ถือว่าผิดกฎข้อใด และควรย้ายไปไว้ที่ใด</summary><p><b>แนวคิดในการตอบ:</b> ผิดกฎที่ 1 เพราะการประกอบคำสั่งค้นข้อมูลเป็นหน้าที่ของชั้น Data Access ไม่ใช่ชั้น Presentation และเมื่อหน้าเว็บมีคำสั่งค้นข้อมูลอยู่เอง ก็ต้องส่งคำสั่งนั้นไปถึงฐานข้อมูลโดยไม่ผ่านชั้น Business จึงผิดกฎที่ 2 (ห้ามข้ามชั้น) ไปด้วย ควรย้ายไปไว้ในฟังก์ชัน <code>dao_*</code> ของไฟล์ <code>3_dataaccess.php</code> เพราะคำสั่งค้นข้อมูลต้องปรากฏเฉพาะในไฟล์นั้นไฟล์เดียว</p></details>
+<details class="quiz"><summary>5) จงเทียบให้เห็นว่า products?name=ilike.*อาหาร* ตรงกับคำสั่ง SQL แบบใด</summary><p><b>แนวคิดในการตอบ:</b> ตรงกับการค้นหาชื่อที่มีคำว่า อาหาร คือ <code>WHERE name ILIKE '%อาหาร%'</code> ของตาราง <code>products</code> โดย <code>ilike</code> คือการค้นหาแบบไม่สนตัวพิมพ์เล็ก/ใหญ่ และเครื่องหมาย <code>*</code> ทำหน้าที่เป็นตัวแทนอักษรใด ๆ เช่นเดียวกับ <code>%</code> ใน SQL</p></details>
+<details class="quiz"><summary>6) เปิดไฟล์ products.php ของระบบจริง แล้วระบุว่ามีกฎธุรกิจข้อใดบ้างที่ควรย้ายออกไปไว้ในชั้น Business Logic</summary><p><b>แนวคิดในการตอบ:</b> คำตอบขึ้นกับโค้ดในไฟล์จริงที่เปิดอ่าน วิธีหาคือใช้ตารางในหัวข้อ 4.5 เป็นเกณฑ์ แล้วมองหาสิ่งที่เป็นการตัดสินใจตามกฎของร้านซึ่งแทรกอยู่ในหน้าเว็บ เช่น เกณฑ์ตัดสินจากตัวเลข (อย่างสต็อกเท่าไรถือว่าเหลือน้อย) การคำนวณ (อย่างมูลค่าสต็อกและยอดสรุป) และการตรวจหรือจำกัดข้อมูลที่ผู้ใช้กรอก สิ่งเหล่านี้ควรย้ายไปเป็นฟังก์ชัน <code>biz_*</code> ส่วนสี ข้อความ และโครง HTML ให้คงอยู่ในหน้าเว็บ ไฟล์ <code>0_no_layer_bad_example.php</code> ในหัวข้อ 5 ใช้เป็นตัวอย่างฝึกสายตาได้ก่อนเปิดไฟล์จริง</p></details>
+
+<h3 id="s8-2">8.2 แบบฝึกหัดปฏิบัติ</h3>
+<div class="box task"><span class="box-title">✍️ แบบฝึกหัดปฏิบัติ 6 ข้อ</span>
+<p>แบบฝึกหัด 4 ข้อแรกออกแบบมาให้ <b>"แก้ได้เพียงชั้นเดียว"</b> ถ้าต้องแก้มากกว่า 1 ชั้น แสดงว่ายังแบ่งชั้นไม่สะอาดพอ</p>
+<div class="table-wrap"><table>
+<thead><tr><th>ข้อ</th><th>โจทย์</th><th>ควรแก้แค่ชั้น</th><th>คะแนน</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>เปลี่ยนเกณฑ์ "เหลือน้อย" จาก 5 เป็น 10</td><td>Business Logic</td><td>10</td></tr>
+<tr><td>2</td><td>เปลี่ยนสีป้าย "เหลือน้อย" จากเหลืองเป็นส้ม</td><td>Presentation</td><td>10</td></tr>
+<tr><td>3</td><td>เรียงสินค้าตามราคาจากมากไปน้อยแทนการเรียงตามชื่อ</td><td>Data Access</td><td>10</td></tr>
+<tr><td>4</td><td>เปลี่ยนจากการ์ดสินค้าเป็นตารางแบบมีรูปย่อ</td><td>Presentation</td><td>15</td></tr>
+<tr><td>5</td><td>เพิ่มการสรุป "ราคาเฉลี่ยต่อชิ้น" ในกล่องสรุป</td><td>Business + Presentation</td><td>20</td></tr>
+<tr><td>6</td><td>แก้ไฟล์ <code>0_no_layer_bad_example.php</code> ให้แยกออกเป็น 4 ชั้นอย่างถูกต้อง</td><td>ทั้ง 4 ชั้น</td><td>35</td></tr>
+</tbody>
+</table></div>
+<p>โจทย์ 4 ข้อแรกเป็นชุดเดียวกับที่ <code>README.md</code> เรียกว่า "แบบฝึกหัดที่พิสูจน์ว่าแบ่งชั้นถูกต้อง" ซึ่งย้ำหลักเดียวกันว่า ถ้าโจทย์ข้อใดทำให้ต้องแก้มากกว่า 1 ชั้น แสดงว่าการแบ่งชั้นยังไม่สะอาดพอ</p>
+</div>
+<details class="quiz"><summary>แนวคิดในการทำแบบฝึกหัดทั้ง 6 ข้อ (เป็นแนวทาง ไม่ใช่เฉลยทางการ)</summary>
+<ol>
+<li><b>ข้อ 1:</b> แก้ค่าคงที่ <code>LOW_STOCK_LEVEL</code> ที่ต้นไฟล์ <code>2_business.php</code> จาก 5 เป็น 10 เพียงบรรทัดเดียว หน้าเว็บและฐานข้อมูลไม่ต้องแตะ</li>
+<li><b>ข้อ 2:</b> แก้เฉพาะกรณี <code>'low'</code> ในฟังก์ชัน <code>status_badge()</code> ของ <code>1_presentation.php</code> ซึ่งเป็นจุดเดียวที่กำหนดสีของป้าย ไม่ต้องแก้เงื่อนไขใดในชั้น Business</li>
+<li><b>ข้อ 3:</b> แก้ส่วน <code>order=name.asc</code> ในฟังก์ชัน <code>dao_get_products()</code> ของ <code>3_dataaccess.php</code> ให้เรียงตามคอลัมน์ <code>price</code> จากมากไปน้อย (รูปแบบเดียวกันคือ ชื่อคอลัมน์ตามด้วยทิศทาง เช่น <code>price.desc</code>) การเรียงลำดับเป็นส่วนหนึ่งของคำสั่งค้นข้อมูล จึงเป็นงานของชั้น Data Access</li>
+<li><b>ข้อ 4:</b> เขียนส่วนที่ 3 ของ HTML ใน <code>1_presentation.php</code> ใหม่ให้เป็นตาราง โดยยังวนรอบ <code>$products</code> ชุดเดิม และยังใช้ <code>e()</code> กับ <code>status_badge()</code> เหมือนเดิม ข้อมูลที่ชั้น Business ส่งมาไม่เปลี่ยนเลย</li>
+<li><b>ข้อ 5:</b> ต้องแก้ 2 ชั้นเพราะมีทั้งการคำนวณและการแสดงผล การคำนวณ "ราคาเฉลี่ยต่อชิ้น" เป็นกฎธุรกิจ จึงเพิ่มในขั้นที่ 4 ของ <code>biz_get_product_list()</code> เป็นค่าใหม่ใน <code>$summary</code> (ควรเขียนคอมเมนต์บอกสูตรที่ใช้ให้ชัด และระวังกรณีที่ไม่มีสินค้าเลย) จากนั้นเพิ่มกล่องสรุปอีกหนึ่งช่องใน <code>1_presentation.php</code> เพื่อนำค่านั้นมาแสดง หน้าเว็บต้องไม่คำนวณเอง</li>
+<li><b>ข้อ 6:</b> ใช้ตาราง "แกะโค้ดที่ปนกัน" ในหัวข้อ 5 เป็นแผนที่ ย้ายแต่ละส่วนไปไว้ในไฟล์ของชั้นที่ถูกต้อง ให้แต่ละไฟล์ <code>require</code> เฉพาะไฟล์ที่อยู่ล่างถัดไป ให้ชั้น Business คืนค่าด้วย <code>return</code> แล้วตรวจงานด้วยสถานการณ์ทดลองในหัวข้อ 7 และเกณฑ์ในหัวข้อ 8.3 เมื่อเสร็จแล้วเทียบกับไฟล์ <code>1_presentation.php</code> ถึง <code>4_database.php</code> ได้</li>
+</ol>
+</details>
+
+<h3 id="s8-3">8.3 เกณฑ์การประเมิน</h3>
+<p>งานแบบฝึกหัดประเมินจาก 6 เกณฑ์ แต่ละเกณฑ์มี 3 ระดับ คือ ดีมาก (4) พอใช้ (2) และต้องปรับปรุง (0)</p>
+<div class="table-wrap"><table>
+<thead><tr><th>เกณฑ์</th><th>ดีมาก (4)</th><th>พอใช้ (2)</th><th>ต้องปรับปรุง (0)</th></tr></thead>
+<tbody>
+<tr><td><b>การแบ่งชั้น</b></td><td>แต่ละชั้นทำหน้าที่ของตนครบ ไม่ปนกัน</td><td>มีบางส่วนปนชั้นกัน</td><td>ทุกอย่างอยู่ไฟล์เดียว</td></tr>
+<tr><td><b>การไม่ข้ามชั้น</b></td><td>เรียกเฉพาะชั้นล่างถัดไป</td><td>มีข้ามชั้น 1-2 จุด</td><td>ข้ามชั้นเป็นประจำ</td></tr>
+<tr><td><b>แยกกฎธุรกิจกับหน้าตา</b></td><td>แยกได้ถูกต้องทุกจุด</td><td>สับสนบางจุด</td><td>ปนกันทั้งหมด</td></tr>
+<tr><td><b>ความถูกต้องของผลลัพธ์</b></td><td>ผ่านทุกสถานการณ์ทดลอง</td><td>ผ่านบางส่วน</td><td>โปรแกรมทำงานไม่ได้</td></tr>
+<tr><td><b>ความปลอดภัย</b></td><td>ใช้ <code>htmlspecialchars</code> และ <code>urlencode</code> ครบ</td><td>ใช้บางจุด</td><td>ไม่ใช้เลย</td></tr>
+<tr><td><b>คอมเมนต์อธิบาย</b></td><td>อธิบายชัดเจนทุกฟังก์ชัน</td><td>มีบางส่วน</td><td>ไม่มีคอมเมนต์</td></tr>
+</tbody>
+</table></div>
+<p>ก่อนส่งงาน ใช้ระดับ "ดีมาก" ของทั้ง 6 เกณฑ์เป็นรายการตรวจงานของตนเองได้</p>
+<ul class="checklist">
+<li>แต่ละชั้นทำหน้าที่ของตนครบ ไม่มีงานของชั้นอื่นปนอยู่</li>
+<li>ทุกไฟล์เรียกเฉพาะชั้นล่างถัดไป ไม่มีการข้ามชั้น</li>
+<li>กฎธุรกิจอยู่ในชั้น Business ส่วนเรื่องหน้าตาอยู่ในชั้น Presentation ถูกต้องทุกจุด</li>
+<li>ผลลัพธ์ผ่านทุกสถานการณ์ทดลองในหัวข้อ 7</li>
+<li>ใช้ <code>htmlspecialchars</code> กับข้อความที่พิมพ์ลง HTML และ <code>urlencode</code> กับคำค้นครบทุกจุด</li>
+<li>มีคอมเมนต์อธิบายชัดเจนทุกฟังก์ชัน</li>
+</ul>
+
+<h2 id="s9">9. สรุปบทเรียน</h2>
+<div class="box key"><span class="box-title">📌 ประเด็นสำคัญ</span>
+<ul>
+<li>Layered Architecture คือการแบ่งโปรแกรมเป็นชั้น ๆ ให้แต่ละชั้นมีหน้าที่เดียวและชัดเจน</li>
+<li>ทิศทางการเรียกใช้เป็นทางเดียวจากบนลงล่าง: Presentation → Business Logic → Data Access → Database</li>
+<li>ห้ามข้ามชั้น และชั้นล่างต้องไม่รู้จักชั้นบน</li>
+<li>แยกให้ออกระหว่าง "กฎของธุรกิจ" (อยู่ชั้น Business) กับ "เรื่องของหน้าตา" (อยู่ชั้น Presentation)</li>
+<li>จุดตรวจที่ง่ายที่สุด: คำสั่งค้นข้อมูลต้องอยู่ในชั้น Data Access เท่านั้น และ HTML ต้องอยู่ในชั้น Presentation เท่านั้น</li>
+<li>ผลลัพธ์ที่ได้คือ แก้ไขง่าย ทดสอบง่าย เปลี่ยนเทคโนโลยีได้โดยไม่รื้อทั้งระบบ และแบ่งงานเป็นทีมได้</li>
+</ul></div>
+<div class="flow"><span>Presentation</span><b>→</b><span>Business Logic</span><b>→</b><span>Data Access</span><b>→</b><span>Database</span></div>
+
+<h3 id="h-ddd7818">ตรวจความเข้าใจก่อนไปหน้าถัดไป</h3>
+<p>คำถามสั้น 4 ข้อนี้ใช้ตรวจว่าอ่านโค้ดของทั้ง 4 ชั้นได้จริง ส่วนคำถามท้ายบทฉบับเต็มอยู่ในหัวข้อ 8.1</p>
+<details class="quiz"><summary>สินค้าราคา 120 บาท คงเหลือ 4 ชิ้น ชั้น Business จะส่งค่า status และ stock_value เป็นอะไร และสินค้านี้ถูกนับใน need_restock หรือไม่</summary><p>สต็อก 4 ไม่เท่ากับ 0 แต่น้อยกว่า <code>LOW_STOCK_LEVEL</code> (5) จึงได้ <code>status</code> เป็น <code>'low'</code> (กฎ 3) ส่วน <code>stock_value</code> = 120 x 4 = 480 บาท (กฎ 4) และถูกนับใน <code>need_restock</code> เพราะขั้นที่ 4 นับทุกรายการที่สถานะไม่ใช่ <code>'ok'</code></p></details>
+<details class="quiz"><summary>ฟังก์ชัน biz_get_product_list(), dao_get_products() และ db_query() อยู่ในชั้นใด และไฟล์ของแต่ละชั้น require ไฟล์ใด</summary><p><code>biz_get_product_list()</code> อยู่ชั้น Business Logic (<code>2_business.php</code> ซึ่ง require <code>3_dataaccess.php</code>) <code>dao_get_products()</code> อยู่ชั้น Data Access (<code>3_dataaccess.php</code> ซึ่ง require <code>4_database.php</code>) และ <code>db_query()</code> อยู่ชั้น Database (<code>4_database.php</code> ซึ่ง require <code>config.php</code> กับ <code>inc/supabase.php</code>) ส่วน <code>1_presentation.php</code> require เฉพาะ <code>2_business.php</code> ทุกไฟล์จึงเรียกเฉพาะชั้นล่างถัดไปตามกฎที่ 2</p></details>
+<details class="quiz"><summary>เจ้าของร้านขอ 3 เรื่อง: (ก) เปลี่ยนสีป้าย "สินค้าหมด" (ข) ให้คำค้นยาวได้ 100 ตัวอักษร (ค) ย้ายฐานข้อมูลจาก Supabase ไป MySQL แต่ละเรื่องต้องแก้ไฟล์ใด</summary><p>(ก) แก้ <code>status_badge()</code> ใน <code>1_presentation.php</code> เพราะสีเป็นเรื่องของหน้าตา (ข) แก้ค่าคงที่ <code>MAX_KEYWORD_LEN</code> ใน <code>2_business.php</code> เพราะเป็นกฎธุรกิจข้อ 1 (ค) แก้ <code>4_database.php</code> กับชั้น Data Access (<code>3_dataaccess.php</code>) ส่วน <code>1_presentation.php</code> และ <code>2_business.php</code> ไม่ต้องแก้แม้แต่บรรทัดเดียว</p></details>
+<details class="quiz"><summary>เมื่อใส่ SUPABASE_KEY ผิด ข้อความผิดพลาดเดินทางจากชั้นล่างสุดขึ้นมาถึงหน้าจอได้อย่างไรโดยไม่ข้ามชั้น</summary><p><code>sb_request()</code> บันทึกข้อความด้วย <code>sb_error()</code> จากนั้นชั้น Database เปิดให้ถามผ่าน <code>db_last_error()</code> ชั้น Data Access ถามต่อผ่าน <code>dao_last_error()</code> ชั้น Business ใส่ค่าที่ได้ลงในคีย์ <code>'error'</code> ของผลลัพธ์ และชั้น Presentation ตรวจ <code>$result['error']</code> แล้วแสดงกล่องแดงว่าติดต่อฐานข้อมูลไม่ได้ แต่ละชั้นถามเฉพาะชั้นล่างถัดไปเท่านั้น</p></details>
+
+<div class="box bridge"><span class="box-title">➡️ ต่อไป: 4.2 Microservices Architecture</span>กรณีศึกษานี้แสดงการแบ่งโปรแกรมหนึ่งตัวออกเป็นชั้นตามหน้าที่ โดยทุกชั้นยังอยู่ในแอปพลิเคชันเดียวกันและใช้ฐานข้อมูลเดียวกัน หน้าถัดไปเปลี่ยนมุมมองไปสู่การแบ่งระบบออกเป็นบริการย่อยหลายตัวที่ติดต่อกันผ่าน API ซึ่งเป็นรูปแบบสถาปัตยกรรมแบบที่สองของบทที่ 4 และจะกลับมาใช้ร้าน CatCare Shop เป็นตัวอย่างอีกครั้งในภาคปฏิบัติ <a href="ch4-microservices.html">ไปหน้าถัดไป</a></div>
+<p class="sources">ที่มา: เรียบเรียงจาก <a class="orig" href="../ch4/CaseStudy_Layered_Architecture.pdf" target="_blank" rel="noopener" title="เปิดไฟล์ต้นฉบับ"><code>ch4/CaseStudy_Layered_Architecture.pdf</code></a> และ <a class="orig" href="../ch4/catcarel.zip" target="_blank" rel="noopener" title="เปิดไฟล์ต้นฉบับ"><code>ch4/catcarel.zip</code></a> (โฟลเดอร์ <code>layered-demo</code> พร้อม <code>config.php</code> และ <code>inc/</code>)</p>
+
+</article></main>
+</body>
+</html>

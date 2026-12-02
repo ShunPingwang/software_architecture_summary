@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>แบบฝึกหัด 3 Workshop Quality Attribute Scenario: Smart Canteen Queue (บทที่ 3) · สถาปัตยกรรมซอฟต์แวร์ 819710</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/toc.js"></script>
+<script src="assets/site.js"></script>
+</head>
+<body>
+<main><article class="content">
+
+<div class="chapter-kicker">แบบฝึกหัดและแบบทดสอบ · แบบฝึกหัด 3</div>
+<h1>Workshop Quality Attribute Scenario: Smart Canteen Queue</h1>
+<p class="lead">ใบงาน Workshop ของบทที่ 3 ที่ให้ลงมือกับระบบโรงอาหารขนาดเล็กครบทั้งกระบวนการ ตั้งแต่แยก FR กับ NFR พร้อมระบุ Quality Attribute เขียน Quality Attribute Scenario 3 ข้อให้วัดผลได้ ไปจนถึงแปลง Scenario ที่สำคัญที่สุดเป็น Architectural Requirement</p>
+
+<div class="box bridge"><span class="box-title">🔗 เชื่อมจากหน้าก่อน</span>Quiz 1 ในแบบฝึกหัด 2 ให้ฝึกแยก FR กับ NFR และเขียน Scenario เพียงข้อละหนึ่งเรื่องภายใต้เวลาจำกัด ใบงานชุดนี้ขยายทักษะเดียวกันให้เต็มรูปแบบ คือเริ่มจากปัญหาจริงของระบบหนึ่งระบบ แล้วไล่ไปทีละขั้นจนได้แนวทางสถาปัตยกรรมที่ตรวจได้ ซึ่งเป็นวิธีเดียวกับ Workshop ในหัวข้อ 3.10</div>
+
+<div class="box objectives"><span class="box-title">🎯 เมื่อจบหน้านี้ ผู้เรียนจะสามารถ</span>
+<ul>
+<li>แยก Functional Requirements (FR) และ Non-Functional Requirements (NFR) ได้ พร้อมให้เหตุผล</li>
+<li>เลือก Quality Attribute ที่เหมาะกับปัญหาของระบบได้</li>
+<li>เขียน Quality Attribute Scenario ที่ชัดเจนและวัดผลได้ ครบ 6 องค์ประกอบ</li>
+<li>เชื่อมโยง Scenario ไปสู่แนวคิดด้านสถาปัตยกรรมเบื้องต้นได้</li>
+</ul></div>
+
+<div class="box task"><span class="box-title">✍️ วิธีใช้แบบฝึกหัดชุดนี้</span>
+<ol>
+<li>อ่านระบบจำลองและปัญหาให้จบก่อน แล้วขีดเส้นใต้คำที่บอกอาการของปัญหา เช่น "ใช้งานพร้อมกันมาก" "หน้าเมนูช้า" เพราะคำเหล่านี้จะชี้ไปหา Quality Attribute</li>
+<li>ทำทั้ง 3 ส่วนด้วยตนเองลงกระดาษหรือไฟล์ก่อน โดยเฉพาะช่อง Response Measure ต้องมีตัวเลขเสมอ</li>
+<li>เมื่อเขียนเสร็จจึงเปิดกล่อง "เฉลย / ตัวอย่างคำตอบ" ใต้แต่ละข้อ ส่วนที่ 1 มีคำตอบที่ถูกเพียงแบบเดียว ส่วนที่ 2 และ 3 เป็นงานเขียน คำตอบของผู้เรียนไม่จำเป็นต้องตรงกับตัวอย่างทุกคำ แต่ต้องผ่านรายการ "จุดที่ผู้ตรวจมองหา"</li>
+<li>ถ้าติดตรงไหน ให้ทบทวน: ส่วนที่ 1 ดู <a href="ch3.html#s3-1">หัวข้อ 3.1 FR vs NFR</a> และ <a href="ch3.html#s3-2">หัวข้อ 3.2 Quality Attributes</a> ถึง <a href="ch3.html#s3-6">หัวข้อ 3.6 Security</a> ส่วนที่ 2 ดู <a href="ch3.html#s3-9">หัวข้อ 3.9 แม่แบบ 6 องค์ประกอบ</a> และ Step 4 ถึง Step 7 ใน <a href="ch3.html#s3-10">หัวข้อ 3.10</a> ส่วนที่ 3 ดู <a href="ch3.html#s3-8">หัวข้อ 3.8 การแปลง Business Requirements เป็น Architectural Requirements</a> และ Step 9 ถึง Step 11 ใน <a href="ch3.html#s3-10">หัวข้อ 3.10</a></li>
+</ol>
+</div>
+
+<h2 id="h-80de081">ใบงาน Workshop: ข้อมูลผู้ทำและวัตถุประสงค์</h2>
+<div class="box task"><span class="box-title">✍️ Workshop: Quality Attribute Scenario · วิชา 819710 สถาปัตยกรรมซอฟต์แวร์ (Software Architecture)</span>
+<div class="table-wrap compact"><table>
+<tbody>
+<tr><th>ชื่อ-นามสกุล</th><td><span class="blank"></span></td><th>รหัสนักศึกษา</th><td><span class="blank"></span></td></tr>
+<tr><th>กลุ่ม/ห้อง</th><td><span class="blank"></span></td><th>วันที่</th><td><span class="blank"></span></td></tr>
+</tbody></table></div>
+<p><b>วัตถุประสงค์</b></p>
+<ul>
+<li>แยก Functional Requirements (FR) และ Non-Functional Requirements (NFR) ได้</li>
+<li>เลือก Quality Attribute ที่เหมาะกับปัญหาของระบบได้</li>
+<li>เขียน Quality Attribute Scenario ที่ชัดเจนและวัดผลได้</li>
+<li>เชื่อมโยง Scenario ไปสู่แนวคิดด้านสถาปัตยกรรมเบื้องต้นได้</li>
+</ul>
+<p>ใบงานนี้ไม่ได้กำหนดคะแนนรายข้อ ประกอบด้วย 3 ส่วน คือ ส่วนที่ 1 แยก FR และ NFR (5 ข้อ) ส่วนที่ 2 เขียน Quality Attribute Scenario (3 ข้อ) และส่วนที่ 3 แปลง Scenario เป็น Architectural Requirement (1 ข้อ)</p>
+</div>
+
+<h2 id="h-32150b7">ระบบจำลอง: Smart Canteen Queue</h2>
+<div class="box case"><span class="box-title">🧩 ระบบจำลอง: Smart Canteen Queue</span>
+<p>มหาวิทยาลัยมีระบบเว็บขนาดเล็กสำหรับให้นักศึกษาดูเมนูอาหาร สั่งอาหารล่วงหน้า และดูสถานะคิวรับอาหาร ร้านค้าสามารถรับออเดอร์และเปลี่ยนสถานะเป็น “รับออเดอร์ → กำลังทำ → พร้อมรับ” ได้</p>
+<div class="flow"><span>รับออเดอร์</span><b>→</b><span>กำลังทำ</span><b>→</b><span>พร้อมรับ</span></div>
+<p><b>ปัญหา:</b> ช่วงพักเที่ยง 11:30–12:30 มีนักศึกษาใช้งานพร้อมกันมาก ทำให้หน้าเมนูช้า บางครั้งออเดอร์ไม่ขึ้นที่หน้าร้าน และมหาวิทยาลัยต้องการให้ข้อมูลผู้ใช้ปลอดภัย</p>
+</div>
+<details class="quiz"><summary>คิดก่อนเริ่ม: คำในปัญหาข้อใดชี้ไปที่ Quality Attribute ด้านใด</summary>
+<p>ใช้วิธีไฮไลต์คำสำคัญแบบ Step 1 ใน <a href="ch3.html#s3-10">หัวข้อ 3.10</a> จะได้ 4 คู่</p>
+<div class="table-wrap"><table>
+<thead><tr><th>คำในปัญหา</th><th>Quality Attribute</th><th>เหตุผล</th></tr></thead>
+<tbody>
+<tr><td>ใช้งานพร้อมกันมาก (ช่วงพักเที่ยง)</td><td>Scalability</td><td>ปริมาณผู้ใช้เพิ่มขึ้นมากจากปกติ ระบบต้องรับได้โดยไม่ช้าหรือพัง (<a href="ch3.html#s3-3">หัวข้อ 3.3</a>)</td></tr>
+<tr><td>หน้าเมนูช้า</td><td>Performance</td><td>เป็นเรื่องเวลาตอบสนอง (Response Time) (<a href="ch3.html#s3-4">หัวข้อ 3.4</a>)</td></tr>
+<tr><td>บางครั้งออเดอร์ไม่ขึ้นที่หน้าร้าน</td><td>Availability</td><td>ส่วนที่ร้านใช้รับออเดอร์ไม่พร้อมให้บริการในเวลาที่ต้องใช้ (<a href="ch3.html#s3-5">หัวข้อ 3.5</a>)</td></tr>
+<tr><td>ต้องการให้ข้อมูลผู้ใช้ปลอดภัย</td><td>Security</td><td>การปกป้องข้อมูลจากการเข้าถึงที่ไม่ได้รับอนุญาต (<a href="ch3.html#s3-6">หัวข้อ 3.6</a>)</td></tr>
+</tbody></table></div>
+<p>ทั้ง 4 ด้านนี้คือตัวเลือกที่ใบงานส่วนที่ 2 ให้เลือกมา 3 ด้านพอดี</p></details>
+
+<h2 id="h-fc8d931">ส่วนที่ 1: แยก FR และ NFR (ข้อ 1 ถึง 5)</h2>
+<div class="box task"><span class="box-title">✍️ คำสั่ง</span>
+<p>อ่านข้อกำหนดด้านล่าง แล้วระบุว่าเป็น FR หรือ NFR พร้อมระบุ Quality Attribute ถ้าเป็น NFR</p>
+<div class="table-wrap"><table>
+<thead><tr><th>ข้อ</th><th>ข้อกำหนด</th><th>FR / NFR</th><th>Quality Attribute (ถ้ามี)</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>นักศึกษาสามารถเลือกเมนูและยืนยันคำสั่งซื้อได้</td><td><span class="blank"></span></td><td><span class="blank"></span></td></tr>
+<tr><td>2</td><td>ร้านค้าสามารถเปลี่ยนสถานะคำสั่งซื้อได้</td><td><span class="blank"></span></td><td><span class="blank"></span></td></tr>
+<tr><td>3</td><td>95% ของการเปิดหน้าเมนูต้องตอบสนองภายใน 2 วินาที</td><td><span class="blank"></span></td><td><span class="blank"></span></td></tr>
+<tr><td>4</td><td>ระบบต้องรองรับผู้ใช้พร้อมกันอย่างน้อย 1,000 คนช่วงพักเที่ยง</td><td><span class="blank"></span></td><td><span class="blank"></span></td></tr>
+<tr><td>5</td><td>ข้อมูลการเข้าสู่ระบบต้องส่งผ่านการเชื่อมต่อที่เข้ารหัส</td><td><span class="blank"></span></td><td><span class="blank"></span></td></tr>
+</tbody></table></div>
+</div>
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ข้อ 1 ถึง 5</summary>
+<div class="table-wrap"><table>
+<thead><tr><th>ข้อ</th><th>ข้อกำหนด</th><th>FR / NFR</th><th>Quality Attribute (ถ้ามี)</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>นักศึกษาสามารถเลือกเมนูและยืนยันคำสั่งซื้อได้</td><td>FR</td><td>-</td></tr>
+<tr><td>2</td><td>ร้านค้าสามารถเปลี่ยนสถานะคำสั่งซื้อได้</td><td>FR</td><td>-</td></tr>
+<tr><td>3</td><td>95% ของการเปิดหน้าเมนูต้องตอบสนองภายใน 2 วินาที</td><td>NFR</td><td>Performance</td></tr>
+<tr><td>4</td><td>ระบบต้องรองรับผู้ใช้พร้อมกันอย่างน้อย 1,000 คนช่วงพักเที่ยง</td><td>NFR</td><td>Scalability</td></tr>
+<tr><td>5</td><td>ข้อมูลการเข้าสู่ระบบต้องส่งผ่านการเชื่อมต่อที่เข้ารหัส</td><td>NFR</td><td>Security</td></tr>
+</tbody></table></div>
+<p><b>เหตุผลรายข้อ</b> (หลักการจาก <a href="ch3.html#s3-1">หัวข้อ 3.1</a>: FR ตอบว่า "ระบบต้องทำอะไรได้" ส่วน NFR ตอบว่า "ระบบต้องทำงานดีแค่ไหน")</p>
+<ul>
+<li><b>ข้อ 1 FR:</b> บอกสิ่งที่นักศึกษาทำกับระบบได้ คือเลือกเมนูและยืนยันคำสั่งซื้อ เป็นฟังก์ชันของระบบ ไม่มีเกณฑ์คุณภาพใดอยู่ในประโยค</li>
+<li><b>ข้อ 2 FR:</b> บอกฟังก์ชันฝั่งร้านค้า คือเปลี่ยนสถานะ “รับออเดอร์ → กำลังทำ → พร้อมรับ” แม้จะเกี่ยวกับปัญหาออเดอร์ไม่ขึ้นหน้าร้าน แต่ประโยคนี้พูดว่าทำอะไรได้ ไม่ได้พูดว่าต้องพร้อมใช้งานแค่ไหน จึงไม่ใช่ Availability</li>
+<li><b>ข้อ 3 NFR · Performance:</b> ไม่ได้เพิ่มฟังก์ชันใหม่ (การเปิดหน้าเมนูมีอยู่แล้ว) แต่กำหนดเวลาตอบสนอง 2 วินาทีที่สัดส่วน 95% ซึ่งเป็นตัวชี้วัด Response Time ของ Performance ข้อนี้ไม่ใช่ Scalability เพราะไม่ได้พูดถึงจำนวนผู้ใช้ที่เพิ่มขึ้น</li>
+<li><b>ข้อ 4 NFR · Scalability:</b> กำหนดปริมาณผู้ใช้พร้อมกันที่ระบบต้องรับได้ (อย่างน้อย 1,000 คน) ในช่วงที่โหลดสูง ตรงกับความหมาย "รองรับผู้ใช้หรือปริมาณงานที่เพิ่มขึ้นโดยไม่ทำให้ระบบช้าหรือพัง" ของ <a href="ch3.html#s3-3">หัวข้อ 3.3</a> ผู้ที่ตอบ Performance มักสับสนเพราะทั้งสองเรื่องเกิดในช่วงเดียวกัน ให้จำว่า Scalability ถามว่า "รับได้กี่คน" ส่วน Performance ถามว่า "เร็วแค่ไหน"</li>
+<li><b>ข้อ 5 NFR · Security:</b> กำหนดการเข้ารหัสข้อมูลระหว่างส่ง ซึ่งคือประเด็น Encryption ของ Security (<a href="ch3.html#s3-6">หัวข้อ 3.6</a>) ไม่ใช่ FR เพราะการเข้าสู่ระบบเป็นฟังก์ชันที่มีอยู่แล้ว ข้อนี้กำหนดเพียงว่าต้องทำอย่างปลอดภัย</li>
+</ul>
+<p><b>จุดที่ผู้ตรวจมองหา</b></p>
+<ul class="checklist">
+<li>ข้อ 1 และ 2 เป็น FR และเว้นช่อง Quality Attribute ไว้ (ใส่ - )</li>
+<li>ข้อ 3, 4, 5 เป็น NFR และระบุ Quality Attribute ถูกด้าน โดยไม่สลับ Performance กับ Scalability</li>
+<li>อธิบายได้ว่าตัวเลขในข้อ 3 และ 4 ทำให้ข้อกำหนดวัดผลได้</li>
+</ul></details>
+
+<h2 id="h-911d412">ส่วนที่ 2: Quality Attribute Scenario (Scenario #1 ถึง #3)</h2>
+<div class="box task"><span class="box-title">✍️ คำสั่ง</span>
+จากปัญหาของ Smart Canteen Queue ให้เขียน Scenario จำนวน 3 ข้อ โดยเลือกจาก Scalability, Performance, Availability และ Security (เลือกเพียง 3 Quality Attributes)</div>
+
+<h3 id="h-966e56a">ตัวอย่างก่อนเริ่มทำ: Scenario ด้าน Performance</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>องค์ประกอบ</th><th>คำถามช่วยคิด</th><th>ตัวอย่าง: Performance</th></tr></thead>
+<tbody>
+<tr><td>Source</td><td>ใคร/อะไรเป็นต้นเหตุ</td><td>นักศึกษา</td></tr>
+<tr><td>Stimulus</td><td>เกิดเหตุการณ์อะไร</td><td>เปิดหน้าเมนูอาหาร</td></tr>
+<tr><td>Environment</td><td>เกิดเมื่อไร/สภาวะไหน</td><td>ช่วงพักเที่ยง 11:30–12:30</td></tr>
+<tr><td>Artifact</td><td>ส่วนไหนของระบบได้รับผล</td><td>Menu Service + Database</td></tr>
+<tr><td>Response</td><td>ระบบทำอะไรตอบกลับ</td><td>ระบบดึงข้อมูลเมนูและส่งผลลัพธ์กลับ</td></tr>
+<tr><td>Response Measure</td><td>วัดผลเป็นตัวเลขอะไร</td><td>95% ของ request ตอบสนอง ≤ 2 วินาที</td></tr>
+</tbody></table></div>
+<p>ตัวอย่างนี้มาจากปัญหา "หน้าเมนูช้า" และใช้ตัวเลขเดียวกับข้อกำหนดข้อ 3 ของส่วนที่ 1 ให้เขียน Scenario ของตนเองลงในแบบฟอร์ม 3 ชุดต่อไปนี้ โดยระบุ Quality Attribute ที่เลือกไว้ที่หัวแบบฟอร์มทุกชุด</p>
+
+<h3 id="h-ab47a6d">แบบฟอร์ม Scenario #1 ของ Smart Canteen Queue</h3>
+<p><b>Quality Attribute ที่เลือก:</b> <span class="blank long"></span></p>
+<div class="table-wrap compact"><table>
+<thead><tr><th>หัวข้อ</th><th>คำถามช่วยคิด</th><th>คำตอบของนักศึกษา</th></tr></thead>
+<tbody>
+<tr><td>1. Source</td><td>ใคร/อะไรเป็นต้นเหตุ</td><td></td></tr>
+<tr><td>2. Stimulus</td><td>เกิดเหตุการณ์อะไร</td><td></td></tr>
+<tr><td>3. Environment</td><td>เกิดเมื่อไร/สภาวะไหน</td><td></td></tr>
+<tr><td>4. Artifact</td><td>ส่วนไหนของระบบได้รับผล</td><td></td></tr>
+<tr><td>5. Response</td><td>ระบบทำอะไรตอบกลับ</td><td></td></tr>
+<tr><td>6. Response Measure</td><td>วัดผลเป็นตัวเลขอะไร</td><td></td></tr>
+</tbody></table></div>
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ข้อ 6 (Scenario #1: Scalability)</summary>
+<p>เนื่องจากใบงานให้ Performance เป็นตัวอย่างไว้แล้ว ตัวอย่างคำตอบชุดนี้จึงเลือกอีก 3 ด้าน คือ Scalability, Availability และ Security เพื่อให้ครอบคลุมปัญหาที่เหลือทั้งหมด ผู้เรียนที่เลือก Performance เป็น 1 ใน 3 ข้อก็ได้ แต่ควรเขียนจากงานอื่นที่ช้า (เช่น การยืนยันคำสั่งซื้อ หรือการเปิดดูสถานะคิว) แทนการคัดลอกตัวอย่างทั้งชุด</p>
+<p><b>Quality Attribute ที่เลือก:</b> Scalability</p>
+<div class="table-wrap compact"><table>
+<thead><tr><th>หัวข้อ</th><th>คำถามช่วยคิด</th><th>ตัวอย่างคำตอบ</th></tr></thead>
+<tbody>
+<tr><td>1. Source</td><td>ใคร/อะไรเป็นต้นเหตุ</td><td>นักศึกษาจำนวนมากพร้อมกัน</td></tr>
+<tr><td>2. Stimulus</td><td>เกิดเหตุการณ์อะไร</td><td>ผู้ใช้ 1,000 คนเปิดหน้าเมนูและกดยืนยันคำสั่งซื้อในช่วงเวลาเดียวกัน</td></tr>
+<tr><td>3. Environment</td><td>เกิดเมื่อไร/สภาวะไหน</td><td>ช่วงพักเที่ยง 11:30–12:30 (Peak load) ระบบทำงานปกติ</td></tr>
+<tr><td>4. Artifact</td><td>ส่วนไหนของระบบได้รับผล</td><td>Web/Application Server, Menu Service, Order Service และ Database</td></tr>
+<tr><td>5. Response</td><td>ระบบทำอะไรตอบกลับ</td><td>Load Balancer กระจายคำขอไปยังหลาย instance ระบบเพิ่ม instance เมื่อโหลดสูง (horizontal scaling) และรับคำสั่งซื้อทุกรายการโดยไม่ปฏิเสธหรือทำออเดอร์หาย</td></tr>
+<tr><td>6. Response Measure</td><td>วัดผลเป็นตัวเลขอะไร</td><td>รองรับผู้ใช้พร้อมกัน ≥ 1,000 คน โดย 95% ของ request ยังตอบสนอง ≤ 2 วินาที และคำสั่งซื้อสำเร็จ ≥ 99.5%</td></tr>
+</tbody></table></div>
+<p><b>อ่านเป็นประโยคเดียว:</b> ในช่วงพักเที่ยง 11:30–12:30 เมื่อนักศึกษา 1,000 คนเปิดเมนูและยืนยันคำสั่งซื้อพร้อมกัน ระบบต้องกระจายโหลดไปหลาย instance และรับคำสั่งซื้อได้ครบ โดย 95% ของ request ตอบภายใน 2 วินาที และคำสั่งซื้อสำเร็จไม่น้อยกว่า 99.5%</p>
+<p>Response Measure ใช้ตัวเลข 2 ชุดคู่กันตามแบบ NFR ด้าน Scalability ใน <a href="ch3.html#s3-3">หัวข้อ 3.3</a> คือจำนวนผู้ใช้พร้อมกัน (จากข้อกำหนดข้อ 4) และเกณฑ์เวลาที่ยังต้องรักษาไว้ (จากข้อกำหนดข้อ 3) เพราะ Scalability หมายถึงรับคนได้มากขึ้น "โดยไม่ทำให้ระบบช้าหรือพัง" ถ้าเขียนแค่ "รองรับ 1,000 คน" จะตรวจไม่ได้ว่าระบบที่รับได้แต่ช้า 20 วินาทีถือว่าผ่านหรือไม่ ตัวเลข 99.5% เป็นค่าตัวอย่างแบบเดียวกับ Scenario ตัวอย่าง #1 ใน <a href="ch3.html#s3-10">หัวข้อ 3.10</a> ผู้เรียนกำหนดค่าอื่นได้ถ้ามีเหตุผล</p>
+<p><b>จุดที่ผู้ตรวจมองหา</b></p>
+<ul class="checklist">
+<li>ระบุ Quality Attribute ที่หัวแบบฟอร์ม และเลือกเพียง 3 ด้านจาก 4 ด้านที่ใบงานกำหนด</li>
+<li>Stimulus เป็นเหตุการณ์ที่เพิ่มปริมาณงาน ไม่ใช่แค่ "ผู้ใช้เข้าเว็บ"</li>
+<li>Environment ระบุช่วงเวลา 11:30–12:30 จากโจทย์</li>
+<li>Response บอกพฤติกรรมของระบบ (กระจายโหลด เพิ่ม instance) ไม่ใช่เพียงคำว่า "ระบบรองรับได้"</li>
+<li>Response Measure มีทั้งจำนวนผู้ใช้และเกณฑ์เวลาหรืออัตราความสำเร็จ</li>
+</ul></details>
+
+<h3 id="h-a6093d7">แบบฟอร์ม Scenario #2 ของ Smart Canteen Queue</h3>
+<p><b>Quality Attribute ที่เลือก:</b> <span class="blank long"></span></p>
+<div class="table-wrap compact"><table>
+<thead><tr><th>หัวข้อ</th><th>คำถามช่วยคิด</th><th>คำตอบของนักศึกษา</th></tr></thead>
+<tbody>
+<tr><td>1. Source</td><td>ใคร/อะไรเป็นต้นเหตุ</td><td></td></tr>
+<tr><td>2. Stimulus</td><td>เกิดเหตุการณ์อะไร</td><td></td></tr>
+<tr><td>3. Environment</td><td>เกิดเมื่อไร/สภาวะไหน</td><td></td></tr>
+<tr><td>4. Artifact</td><td>ส่วนไหนของระบบได้รับผล</td><td></td></tr>
+<tr><td>5. Response</td><td>ระบบทำอะไรตอบกลับ</td><td></td></tr>
+<tr><td>6. Response Measure</td><td>วัดผลเป็นตัวเลขอะไร</td><td></td></tr>
+</tbody></table></div>
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ข้อ 7 (Scenario #2: Availability)</summary>
+<p><b>Quality Attribute ที่เลือก:</b> Availability (จากปัญหา "บางครั้งออเดอร์ไม่ขึ้นที่หน้าร้าน")</p>
+<div class="table-wrap compact"><table>
+<thead><tr><th>หัวข้อ</th><th>คำถามช่วยคิด</th><th>ตัวอย่างคำตอบ</th></tr></thead>
+<tbody>
+<tr><td>1. Source</td><td>ใคร/อะไรเป็นต้นเหตุ</td><td>ความผิดพลาดภายในระบบ เช่น instance ของ Order Service หยุดทำงาน หรือการเชื่อมต่อระหว่างระบบกับหน้าจอร้านค้าขาด</td></tr>
+<tr><td>2. Stimulus</td><td>เกิดเหตุการณ์อะไร</td><td>Order Service 1 instance ล่มขณะที่มีคำสั่งซื้อใหม่ส่งเข้ามาต่อเนื่อง</td></tr>
+<tr><td>3. Environment</td><td>เกิดเมื่อไร/สภาวะไหน</td><td>ช่วงพักเที่ยง 11:30–12:30 ซึ่งเป็นช่วงที่มีออเดอร์มากที่สุด</td></tr>
+<tr><td>4. Artifact</td><td>ส่วนไหนของระบบได้รับผล</td><td>Order Service, ช่องทางส่งออเดอร์ไปหน้าร้าน (Shop Dashboard) และ Database ของคำสั่งซื้อ</td></tr>
+<tr><td>5. Response</td><td>ระบบทำอะไรตอบกลับ</td><td>Health check ตรวจพบ instance ที่ล่ม แล้ว failover ส่งงานไป instance สำรอง คำสั่งซื้อที่ค้างถูกเก็บไว้ในคิวหรือฐานข้อมูลแล้วส่งไปหน้าร้านเมื่อกลับมาเชื่อมต่อได้ และบันทึก log พร้อมแจ้งเตือนผู้ดูแล</td></tr>
+<tr><td>6. Response Measure</td><td>วัดผลเป็นตัวเลขอะไร</td><td>สลับไป instance สำรองภายใน 30 วินาที, คำสั่งซื้อสูญหาย 0 รายการ, ออเดอร์ขึ้นหน้าร้านภายใน 5 วินาทีหลังนักศึกษายืนยัน และ Availability ≥ 99.9% ต่อเดือน (downtime รวมไม่เกินประมาณ 43 นาทีต่อเดือน)</td></tr>
+</tbody></table></div>
+<p><b>อ่านเป็นประโยคเดียว:</b> เมื่อ Order Service หนึ่ง instance ล่มระหว่างช่วงพักเที่ยง ระบบต้องตรวจพบและสลับไป instance สำรองภายใน 30 วินาที โดยไม่มีคำสั่งซื้อหายแม้แต่รายการเดียว และร้านค้าต้องเห็นออเดอร์ภายใน 5 วินาทีหลังการยืนยัน</p>
+<p>Source ของ Availability มักเป็นความผิดพลาดของระบบหรือเครือข่าย ไม่ใช่ผู้ใช้ (เทียบ Step 6 ใน <a href="ch3.html#s3-10">หัวข้อ 3.10</a>) ตัวเลข 99.9% ต่อเดือนเท่ากับ downtime ประมาณ 43 นาที คำนวณจาก 43,200 นาที × 0.001 ตามตารางใน <a href="ch3.html#s3-5">หัวข้อ 3.5</a> ส่วนตัวเลข 30 วินาทีและ 5 วินาทีเป็นค่าที่ผู้เขียนกำหนดให้วัดได้ ผู้เรียนเลือกค่าอื่นได้</p>
+<p><b>จุดที่ผู้ตรวจมองหา</b></p>
+<ul class="checklist">
+<li>ผูก Scenario กับอาการ "ออเดอร์ไม่ขึ้นที่หน้าร้าน" ของโจทย์</li>
+<li>Source เป็นความผิดพลาดของระบบหรือเครือข่ายที่ระบุชัด</li>
+<li>Response มีการตรวจจับ (health check) การกู้คืน (failover) และการไม่ทำข้อมูลหาย</li>
+<li>Response Measure เป็นตัวเลข เช่น เวลาในการสลับ จำนวนออเดอร์ที่หาย หรือร้อยละ Availability ไม่ใช่คำว่า "ระบบต้องไม่ล่ม"</li>
+</ul></details>
+
+<h3 id="h-e558ad7">แบบฟอร์ม Scenario #3 ของ Smart Canteen Queue</h3>
+<p><b>Quality Attribute ที่เลือก:</b> <span class="blank long"></span></p>
+<div class="table-wrap compact"><table>
+<thead><tr><th>หัวข้อ</th><th>คำถามช่วยคิด</th><th>คำตอบของนักศึกษา</th></tr></thead>
+<tbody>
+<tr><td>1. Source</td><td>ใคร/อะไรเป็นต้นเหตุ</td><td></td></tr>
+<tr><td>2. Stimulus</td><td>เกิดเหตุการณ์อะไร</td><td></td></tr>
+<tr><td>3. Environment</td><td>เกิดเมื่อไร/สภาวะไหน</td><td></td></tr>
+<tr><td>4. Artifact</td><td>ส่วนไหนของระบบได้รับผล</td><td></td></tr>
+<tr><td>5. Response</td><td>ระบบทำอะไรตอบกลับ</td><td></td></tr>
+<tr><td>6. Response Measure</td><td>วัดผลเป็นตัวเลขอะไร</td><td></td></tr>
+</tbody></table></div>
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ข้อ 8 (Scenario #3: Security)</summary>
+<p><b>Quality Attribute ที่เลือก:</b> Security (จากปัญหา "มหาวิทยาลัยต้องการให้ข้อมูลผู้ใช้ปลอดภัย" และข้อกำหนดข้อ 5)</p>
+<div class="table-wrap compact"><table>
+<thead><tr><th>หัวข้อ</th><th>คำถามช่วยคิด</th><th>ตัวอย่างคำตอบ</th></tr></thead>
+<tbody>
+<tr><td>1. Source</td><td>ใคร/อะไรเป็นต้นเหตุ</td><td>ผู้ใช้งาน (นักศึกษา/ร้านค้า) ที่ส่งข้อมูลเข้าสู่ระบบ และผู้ไม่หวังดีที่พยายามดักข้อมูลหรือเดารหัสผ่าน</td></tr>
+<tr><td>2. Stimulus</td><td>เกิดเหตุการณ์อะไร</td><td>ส่งข้อมูลการเข้าสู่ระบบ (Login) ผ่านเครือข่าย รวมถึงมีการพยายาม login ผิดซ้ำหลายครั้งจากบัญชีเดียว</td></tr>
+<tr><td>3. Environment</td><td>เกิดเมื่อไร/สภาวะไหน</td><td>การทำงานปกติ (Normal operation) รวมถึงช่วงพักเที่ยง และการใช้งานผ่าน Wi-Fi สาธารณะในโรงอาหาร</td></tr>
+<tr><td>4. Artifact</td><td>ส่วนไหนของระบบได้รับผล</td><td>Authentication Service + Network Connection และข้อมูลบัญชีผู้ใช้ในฐานข้อมูล</td></tr>
+<tr><td>5. Response</td><td>ระบบทำอะไรตอบกลับ</td><td>ระบบเข้ารหัสข้อมูลขณะรับส่งผ่านเครือข่าย (บังคับ HTTPS/TLS และเปลี่ยนเส้นทางคำขอ HTTP ไป HTTPS) ล็อกบัญชีชั่วคราวเมื่อ login ผิดเกินกำหนด และบันทึก audit log ของการเข้าสู่ระบบ</td></tr>
+<tr><td>6. Response Measure</td><td>วัดผลเป็นตัวเลขอะไร</td><td>ข้อมูลการเข้าสู่ระบบ 100% ถูกส่งผ่านการเชื่อมต่อที่เข้ารหัส (HTTPS/TLS) ไม่มีคำขอ login แบบไม่เข้ารหัสผ่านได้เลย (0 รายการ) และล็อกบัญชี 15 นาทีเมื่อ login ผิด 5 ครั้งภายใน 5 นาที</td></tr>
+</tbody></table></div>
+<p><b>อ่านเป็นประโยคเดียว:</b> ในการใช้งานปกติ เมื่อผู้ใช้ส่งข้อมูลเข้าสู่ระบบ ข้อมูลทุกรายการต้องเดินทางผ่าน HTTPS/TLS และเมื่อมีการเดารหัสผ่านผิด 5 ครั้งภายใน 5 นาที ระบบต้องล็อกบัญชีนั้น 15 นาทีและบันทึกเหตุการณ์ไว้</p>
+<p>ส่วนแรกของ Response คือประเด็น Encryption และส่วนการล็อกบัญชีคือ Protection จากการโจมตีตาม <a href="ch3.html#s3-6">หัวข้อ 3.6</a> สังเกตว่า Source ของ Security ไม่จำเป็นต้องเป็นผู้โจมตีเสมอ ผู้ใช้ปกติที่ส่งข้อมูลสำคัญก็เป็นต้นเหตุให้ระบบต้องปกป้องข้อมูลได้ ตัวเลข 5 ครั้งและ 15 นาทีเป็นค่าที่ผู้เขียนกำหนด ผู้เรียนเลือกค่าอื่นได้ แต่ต้องเป็นตัวเลขที่ทดสอบได้</p>
+<p><b>จุดที่ผู้ตรวจมองหา</b></p>
+<ul class="checklist">
+<li>ไม่เขียน Response Measure แบบกำกวม เช่น "ระบบต้องปลอดภัย" แต่ระบุเป็นร้อยละ จำนวนครั้ง หรือเวลา</li>
+<li>Response ตรงกับภัยใน Stimulus (ส่งข้อมูลผ่านเครือข่ายจึงต้องเข้ารหัส เดารหัสผ่านจึงต้องจำกัดจำนวนครั้ง)</li>
+<li>Artifact ชี้ไปยังส่วนที่เกี่ยวกับการยืนยันตัวตนและการรับส่งข้อมูล</li>
+<li>สอดคล้องกับข้อกำหนดข้อ 5 ของส่วนที่ 1</li>
+</ul></details>
+
+<details class="quiz"><summary>ทางเลือก: ถ้าเลือก Performance เป็น 1 ใน 3 ข้อ ควรเขียนอย่างไร</summary>
+<p>ตัวอย่างก่อนเริ่มทำของใบงานคือ Scenario ด้าน Performance ที่ใช้ได้ครบถ้วน (นักศึกษา / เปิดหน้าเมนูอาหาร / ช่วงพักเที่ยง 11:30–12:30 / Menu Service + Database / ระบบดึงข้อมูลเมนูและส่งผลลัพธ์กลับ / 95% ของ request ตอบสนอง ≤ 2 วินาที) ถ้าต้องการเขียน Performance ของตนเอง ให้เปลี่ยนงานที่วัด เช่น</p>
+<div class="table-wrap compact"><table>
+<thead><tr><th>หัวข้อ</th><th>ตัวอย่างคำตอบ</th></tr></thead>
+<tbody>
+<tr><td>1. Source</td><td>นักศึกษาที่สั่งอาหารล่วงหน้าแล้ว</td></tr>
+<tr><td>2. Stimulus</td><td>เปิดดูสถานะคิวรับอาหารของตนเอง</td></tr>
+<tr><td>3. Environment</td><td>ช่วงพักเที่ยง 11:30–12:30</td></tr>
+<tr><td>4. Artifact</td><td>Order Service (ส่วนแสดงสถานะคิว) + Database</td></tr>
+<tr><td>5. Response</td><td>ระบบแสดงสถานะล่าสุด (รับออเดอร์ / กำลังทำ / พร้อมรับ) ของคำสั่งซื้อนั้น</td></tr>
+<tr><td>6. Response Measure</td><td>95% ของ request ตอบสนอง ≤ 1 วินาที และสถานะที่แสดงต่างจากที่ร้านกดเปลี่ยนไม่เกิน 5 วินาที</td></tr>
+</tbody></table></div>
+<p>ความต่างจาก Scalability (เทียบ Step 4 และ Step 5 ใน <a href="ch3.html#s3-10">หัวข้อ 3.10</a>): Performance วัด "เร็วแค่ไหน" ของงานหนึ่งงาน ส่วน Scalability วัด "รับได้กี่คน" โดยยังรักษาความเร็วไว้</p></details>
+
+<h2 id="h-07135a8">ส่วนที่ 3: จาก Scenario สู่ Architectural Requirement (ข้อ 9)</h2>
+<div class="box task"><span class="box-title">✍️ คำสั่ง</span>
+<p>เลือก Scenario ที่สำคัญที่สุด 1 ข้อ แล้วเสนอแนวคิดด้านสถาปัตยกรรมที่ช่วยให้ระบบทำได้ตาม Response Measure (ตอบเป็นแนวคิดสั้น ๆ ไม่จำเป็นต้องออกแบบระบบทั้งหมด)</p>
+<div class="table-wrap"><table>
+<thead><tr><th>หัวข้อ</th><th>คำตอบ</th></tr></thead>
+<tbody>
+<tr><td>Quality Attribute ที่เลือก</td><td><span class="blank long"></span></td></tr>
+<tr><td>ปัญหาที่ต้องแก้</td><td><span class="blank long"></span></td></tr>
+<tr><td>Response Measure ที่ต้องทำให้ได้</td><td><span class="blank long"></span></td></tr>
+<tr><td>Architectural Requirement / แนวทางที่เสนอ</td><td><span class="blank long"></span></td></tr>
+<tr><td>เหตุผลสั้น ๆ</td><td><span class="blank long"></span></td></tr>
+</tbody></table></div>
+</div>
+<div class="box key"><span class="box-title">📌 จำง่าย</span>
+<b>ใคร → ทำอะไร → ตอนไหน → กระทบอะไร → ระบบตอบอย่างไร → ต้องดีแค่ไหน</b><br>
+ลำดับนี้คือ Source → Stimulus → Environment → Artifact → Response → Response Measure ตามแม่แบบใน <a href="ch3.html#s3-9">หัวข้อ 3.9</a></div>
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ข้อ 9</summary>
+<p>ตัวอย่างนี้เลือก Scenario #1 ด้าน Scalability เพราะโหลดช่วงพักเที่ยงเป็นต้นเหตุร่วมของอาการเกือบทั้งหมดในโจทย์ ถ้าระบบรับคนพร้อมกันไม่ได้ หน้าเมนูจะช้าและออเดอร์ก็ส่งไม่ถึงร้าน การแก้ที่ต้นเหตุจึงได้ผลมากที่สุด</p>
+<div class="table-wrap"><table>
+<thead><tr><th>หัวข้อ</th><th>ตัวอย่างคำตอบ</th></tr></thead>
+<tbody>
+<tr><td>Quality Attribute ที่เลือก</td><td>Scalability (Scenario #1)</td></tr>
+<tr><td>ปัญหาที่ต้องแก้</td><td>ช่วงพักเที่ยง 11:30–12:30 มีนักศึกษาใช้งานพร้อมกันมาก ทำให้หน้าเมนูช้าและบางครั้งออเดอร์ไม่ขึ้นที่หน้าร้าน</td></tr>
+<tr><td>Response Measure ที่ต้องทำให้ได้</td><td>รองรับผู้ใช้พร้อมกัน ≥ 1,000 คน โดย 95% ของ request ตอบสนอง ≤ 2 วินาที และคำสั่งซื้อสำเร็จ ≥ 99.5%</td></tr>
+<tr><td>Architectural Requirement / แนวทางที่เสนอ</td><td>
+<ol>
+<li>ต้องมี Load Balancer กระจายคำขอ และ Menu Service กับ Order Service ต้องเพิ่ม instance ได้แบบ horizontal scaling</li>
+<li>ต้องมี cache สำหรับข้อมูลเมนู เพื่อลดการ query ฐานข้อมูลซ้ำ</li>
+<li>ต้องมี queue รับคำสั่งซื้อ (เช่น order-created events) แล้วทยอยบันทึกและส่งไปหน้าร้าน เพื่อไม่ให้ฐานข้อมูลรับภาระพร้อมกันเกินไปและออเดอร์ไม่หาย</li>
+<li>ต้องมี monitoring (latency, error rate) เพื่อตรวจว่าทำได้ตามตัวเลขจริง</li>
+</ol></td></tr>
+<tr><td>เหตุผลสั้น ๆ</td><td>โหลดสูงเกิดเพียงช่วงสั้น ๆ ทุกวัน การเพิ่มจำนวนเครื่องเฉพาะช่วงนั้นคุ้มกว่าการซื้อเครื่องใหญ่ไว้ตลอด นักศึกษาส่วนใหญ่เปิดเมนูชุดเดียวกัน cache จึงลดภาระฐานข้อมูลได้มาก ส่วน queue ทำให้คำสั่งซื้อที่เข้ามาพร้อมกันไม่ถูกทิ้ง และ monitoring ทำให้พิสูจน์ได้ว่าบรรลุ 95% ≤ 2 วินาทีและสำเร็จ ≥ 99.5%</td></tr>
+</tbody></table></div>
+<p>แต่ละข้อของแนวทางย้อนกลับไปหาที่มาใน Scenario ได้ ตามวิธีของ Step 9 ใน <a href="ch3.html#s3-10">หัวข้อ 3.10</a></p>
+<div class="table-wrap"><table>
+<thead><tr><th>ข้อความใน Scenario #1</th><th>สิ่งที่สถาปัตยกรรมต้องมี</th></tr></thead>
+<tbody>
+<tr><td>Response: "กระจายคำขอไปยังหลาย instance และเพิ่ม instance เมื่อโหลดสูง"</td><td>Load Balancer และ service ที่ scale แบบ horizontal ได้ (<a href="ch3.html#s3-3">หัวข้อ 3.3</a>)</td></tr>
+<tr><td>Stimulus: "1,000 คนเปิดหน้าเมนูพร้อมกัน"</td><td>cache ข้อมูลเมนู</td></tr>
+<tr><td>Response: "รับคำสั่งซื้อทุกรายการโดยไม่ทำออเดอร์หาย"</td><td>queue สำหรับคำสั่งซื้อ</td></tr>
+<tr><td>Response Measure: "≥ 1,000 คน, 95% ≤ 2 วินาที, สำเร็จ ≥ 99.5%"</td><td>monitoring latency และ error rate</td></tr>
+</tbody></table></div>
+<p>เขียนสรุปเป็นแถวเดียวแบบตาราง Mapping ของ Step 11 ได้ว่า ช่วงพักเที่ยงคนใช้พร้อมกันมาก → Scalability → 1,000 users, 95% ≤ 2s → LB + scale services + cache + queue</p>
+<p><b>ถ้าเลือกข้ออื่น</b> แนวทางที่สอดคล้องกับบทเรียนคือ Performance: cache + optimize query, Availability: health check + failover + monitoring, Security: บังคับ HTTPS/TLS + authentication + rate limit + audit log (เทียบตาราง Step 10 และ Step 11 ใน <a href="ch3.html#s3-10">หัวข้อ 3.10</a>)</p>
+<p><b>จุดที่ผู้ตรวจมองหา</b></p>
+<ul class="checklist">
+<li>เลือก Scenario จากส่วนที่ 2 ของตนเอง และคัด Response Measure มาโดยไม่เปลี่ยนตัวเลข</li>
+<li>แนวทางเป็นสิ่งที่ตรวจได้ในแบบสถาปัตยกรรม ("ต้องมี Load Balancer" "ต้องมี cache") ไม่ใช่คำกว้าง ๆ เช่น "ทำให้ระบบเร็วขึ้น"</li>
+<li>เหตุผลเชื่อมจากปัญหาไปถึงแนวทางได้ต่อเนื่อง ว่าแต่ละแนวทางช่วยให้ถึงตัวเลขใด</li>
+<li>ตอบสั้นตามคำสั่ง ไม่ต้องออกแบบทั้งระบบ</li>
+</ul></details>
+
+<h2 id="h-4eea398">สรุปทักษะที่ฝึกใน Workshop Smart Canteen Queue</h2>
+<div class="box key"><span class="box-title">📌 ประเด็นสำคัญ</span>
+<ul>
+<li><b>FR กับ NFR:</b> ข้อที่บอกว่าผู้ใช้ทำอะไรได้ (เลือกเมนู ยืนยันคำสั่งซื้อ เปลี่ยนสถานะ) คือ FR ข้อที่กำหนดเวลา จำนวนผู้ใช้ หรือการเข้ารหัส คือ NFR และต้องบอก Quality Attribute ให้ถูกด้าน</li>
+<li><b>อ่านปัญหาให้เห็น Quality Attribute:</b> ใช้งานพร้อมกันมาก → Scalability, หน้าเมนูช้า → Performance, ออเดอร์ไม่ขึ้นหน้าร้าน → Availability, ข้อมูลผู้ใช้ปลอดภัย → Security</li>
+<li><b>Scenario ครบ 6 องค์ประกอบ:</b> ใคร → ทำอะไร → ตอนไหน → กระทบอะไร → ระบบตอบอย่างไร → ต้องดีแค่ไหน และช่องสุดท้ายต้องเป็นตัวเลขเสมอ</li>
+<li><b>จาก Scenario สู่สถาปัตยกรรม:</b> แตก Response และ Response Measure ออกเป็นสิ่งที่สถาปัตยกรรมต้องมี เช่น Load Balancer, cache, queue, health check และ monitoring</li>
+</ul></div>
+
+<div class="box bridge"><span class="box-title">➡️ ต่อไป: คำถามท้ายบท Event-Driven Architecture</span>แบบฝึกหัด 4 ขยับไปที่บทที่ 4 ซึ่งเป็นรูปแบบสถาปัตยกรรมที่ใช้ตอบ Scenario แบบที่เพิ่งเขียน เช่น queue สำหรับคำสั่งซื้อในข้อ 9 คือแนวคิดหลักของ Event-Driven Architecture <a href="ex4.html">ไปหน้าถัดไป</a></div>
+<p class="sources">ที่มา: เรียบเรียงจากไฟล์ใบงาน "บทที่ 3 Workshop Quality Attribute Scenario: Smart Canteen Queue" ของผู้สอน</p>
+
+</article></main>
+</body>
+</html>

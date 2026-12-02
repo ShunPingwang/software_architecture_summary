@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 5 Scalability, Resilience และ Flexibility · สถาปัตยกรรมซอฟต์แวร์ 819710</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/toc.js"></script>
+<script src="assets/site.js"></script>
+</head>
+<body>
+<main><article class="content">
+
+<div class="chapter-kicker">บทที่ 5 · Scalability, Resilience &amp; Flexibility</div>
+<h1>การออกแบบเพื่อ Scalability, Resilience และ Flexibility</h1>
+<p class="lead">ระบบที่ "ใช้งานได้" ในวันนี้ อาจล่มในวันที่ผู้ใช้เพิ่มเป็นพันเท่า หรือแก้ไขไม่ได้เลยในวันที่ธุรกิจเปลี่ยน หน้านี้ตอบคำถามว่า ต้องออกแบบอย่างไรให้ระบบ <b>รองรับการเติบโต</b> <b>ไม่ล่มง่าย</b> และ <b>ปรับเปลี่ยนได้ในอนาคต</b> โดยใช้ร้าน CatCare Shop เป็นตัวอย่างตลอดทั้งบท แล้วปิดท้ายด้วย Workshop ออกแบบระบบ MegaShop Live</p>
+
+<div class="box bridge"><span class="box-title">🔗 เชื่อมจากหน้าก่อน</span>
+<a href="ch4-compare.html">บทที่ 4</a> ทำให้เรารู้จักรูปแบบสถาปัตยกรรม 3 แบบผ่านร้าน CatCare Shop และได้ยินคำว่า Load Balancer, API Gateway, การ scale แยก service และการที่ service หนึ่งล่มแต่ส่วนอื่นยังใช้ได้มาแล้วหลายครั้ง ส่วน <a href="ch3.html#s3-3">บทที่ 3</a> สอนให้ตั้งเป้าหมายคุณภาพ เช่น Scalability และ Availability ให้วัดได้ บทที่ 5 นำร้านเดิมมาถามต่อว่า ถ้าร้านโตขึ้นมาก ระบบต้องใช้เทคนิคอะไรบ้างจึงจะไปถึงเป้าหมายเหล่านั้น และหลักการจาก <a href="ch2.html">บทที่ 2</a> (Separation of Concerns, Modularity และ Loose Coupling, High Cohesion, Trade-off) จะกลับมาเป็นฐานของการออกแบบเพื่ออนาคตในหัวข้อ 5.4</div>
+
+<div class="box objectives"><span class="box-title">🎯 เมื่อจบหน้านี้ ผู้เรียนจะสามารถ</span>
+<ul>
+<li>อธิบายความหมายของ Scalability, Resilience และ Flexibility และบอกได้ว่าระบบจะเป็นอย่างไรถ้าขาดข้อใดข้อหนึ่ง</li>
+<li>เปรียบเทียบ Vertical Scaling กับ Horizontal Scaling ทั้งวิธีทำ ข้อดี ข้อจำกัด และเลือกใช้ให้เหมาะกับขนาดระบบ</li>
+<li>แยกความหมายของ Fault Tolerance กับ Resilience พร้อมยกตัวอย่างจากระบบร้านค้าออนไลน์</li>
+<li>อธิบายแนวคิด ตัวอย่าง และข้อควรระวังของ Retry, Circuit Breaker และ Failover และเลือกใช้ให้ตรงสถานการณ์</li>
+<li>ใช้หลัก Loose Coupling, Modularity, API-first Design และการออกแบบเพื่อการเติบโต เพื่อให้ระบบเปลี่ยนแปลงได้ง่าย</li>
+<li>ออกแบบสถาปัตยกรรมที่รองรับผู้ใช้จำนวนมากและไม่ล่มทั้งระบบ ผ่าน Workshop MegaShop Live</li>
+</ul></div>
+
+<h2 id="h-953c541">ทำไมระบบที่ใช้งานได้ยังไม่พอ: CatCare Shop ในวันที่คลิปไวรัล</h2>
+<p>ในระบบซอฟต์แวร์สมัยใหม่ เช่น ระบบ E-Commerce ระบบจองอาหาร หรือแอปพลิเคชันมือถือที่มีผู้ใช้งานจำนวนมาก สิ่งที่นักพัฒนาต้องเผชิญไม่ใช่แค่ "ทำให้ระบบใช้งานได้" แต่ต้องทำให้ระบบสามารถทำได้อีก 3 อย่าง คือ <b>รองรับการเติบโต</b> <b>ไม่ล่มง่าย</b> และ <b>ปรับเปลี่ยนได้ในอนาคต</b></p>
+
+<div class="box case"><span class="box-title">🧩 กรณีตัวอย่าง: CatCare Shop จากวันละ 50 คน เป็น 50,000 คนในวันเดียว</span>
+<p>ลองจินตนาการระบบ CatCare Shop ซึ่งเป็นร้านค้าออนไลน์ขายสินค้าแมว</p>
+<ul>
+<li>ในช่วงแรก ร้านอาจมีผู้ใช้งานเพียง <b>วันละ 50 คน</b></li>
+<li>เมื่อมีคลิป TikTok ไวรัล ผู้ใช้งานอาจพุ่งขึ้นเป็น <b>50,000 คนภายในวันเดียว</b> (มากขึ้น 1,000 เท่า)</li>
+<li>หากระบบไม่ได้ออกแบบมาอย่างเหมาะสม <b>เว็บไซต์อาจล่มทันที</b></li>
+</ul>
+<p>โครงสร้างของร้านในช่วงเริ่มต้นเป็นดังภาพด้านล่าง ซึ่งทุกอย่างพึ่งเครื่อง Server เครื่องเดียวและฐานข้อมูลก้อนเดียว</p></div>
+
+<figure><img src="images/ch5-catcare-single.jpg" alt="แผนภาพระบบ Cat Care Shop ช่วงเริ่มต้น ลูกค้าใช้งานผ่าน Web Application และ Mobile Application ซึ่งส่งคำขอไปยัง PHP Server เครื่องเดียว ต่อกับ MySQL Database ก้อนเดียว และมีผู้ดูแลระบบใช้งานผ่าน Admin Panel" width="1400" height="705" loading="lazy">
+<figcaption>ระบบ CatCare Shop ช่วงเริ่มต้น: ลูกค้า (Customers) เข้าใช้ผ่าน Web Application และ Mobile Application ทุกคำขอวิ่งไปที่ PHP Server เครื่องเดียว ซึ่งอ่านเขียน MySQL Database ก้อนเดียว ส่วน Administrator ทำงานผ่าน Admin Panel บนเครื่องและฐานข้อมูลชุดเดียวกัน สังเกตว่าไม่มีเครื่องสำรองอยู่ตรงไหนเลย ถ้าผู้ใช้พุ่งเป็น 50,000 คน ภาระทั้งหมดจะตกที่กล่อง PHP Server และ MySQL Database สองกล่องนี้</figcaption></figure>
+
+<p>อ่านภาพจากซ้ายไปขวาได้ดังนี้</p>
+<div class="flow"><span>Customers</span><b>→</b><span>Web Application / Mobile Application</span><b>→</b><span>PHP Server (1 เครื่อง)</span><b>→</b><span>MySQL Database (1 ก้อน)</span></div>
+<p>ทางฝั่งขวาของภาพ Administrator (ผู้ดูแลร้าน) ใช้ Admin Panel จัดการข้อมูล ซึ่งก็ทำงานกับ PHP Server และ MySQL Database ชุดเดียวกับที่ลูกค้าใช้ ดังนั้นเมื่อเครื่องนี้รับโหลดไม่ไหว ทั้งลูกค้าและผู้ดูแลร้านจะใช้งานไม่ได้พร้อมกัน</p>
+
+<h3 id="s3">3 แนวคิดสำคัญของบท: Scalability, Resilience และ Flexibility</h3>
+<p>เหตุการณ์คลิปไวรัลของ CatCare Shop คือเหตุผลที่ผู้ออกแบบระบบต้องเข้าใจ 3 แนวคิดต่อไปนี้ ตารางนี้รวมความหมายของแต่ละแนวคิด ลักษณะของระบบที่มีคุณสมบัตินั้น และสิ่งที่เกิดขึ้นเมื่อขาดไป</p>
+<div class="table-wrap"><table>
+<thead><tr><th>แนวคิด</th><th>ความหมาย</th><th>ระบบที่มีคุณสมบัตินี้เป็นอย่างไร</th><th>สังเกตได้จากอะไร</th><th>ถ้าขาดไป</th></tr></thead>
+<tbody>
+<tr><td><b>Scalability</b></td><td>การรองรับการขยายตัว</td><td>รองรับผู้ใช้งานที่เพิ่มขึ้นได้ โดยไม่ต้องปรับโครงสร้างระบบครั้งใหญ่</td><td><ul><li>รองรับผู้ใช้จำนวนมาก</li><li>เพิ่มทรัพยากรได้ง่าย</li><li>ยังให้บริการได้ดีแม้มีโหลดสูง</li></ul></td><td>ระบบอาจช้า</td></tr>
+<tr><td><b>Resilience</b></td><td>ความสามารถในการฟื้นตัว</td><td>ระบบไม่ล่มง่าย และสามารถฟื้นตัวได้เร็วเมื่อเกิดปัญหา</td><td><ul><li>ยังให้บริการได้แม้บางส่วนล่ม</li><li>มีระบบสำรอง (Backup/Replica)</li><li>ฟื้นตัวอัตโนมัติ</li><li>ลดผลกระทบต่อผู้ใช้งาน</li></ul></td><td>ระบบอาจล่มง่าย</td></tr>
+<tr><td><b>Flexibility</b></td><td>ความยืดหยุ่นในการเปลี่ยนแปลง</td><td>ปรับเปลี่ยน เพิ่มฟีเจอร์ หรือเปลี่ยนเทคโนโลยีได้ง่ายในอนาคต</td><td><ul><li>แยกส่วนการทำงาน (Modularity)</li><li>เชื่อมต่อแบบหลวม (Loose Coupling)</li><li>เพิ่มบริการใหม่ได้ง่าย</li><li>รองรับการเปลี่ยนแปลงธุรกิจ</li></ul></td><td>แก้ไขอะไรไม่ได้เลย</td></tr>
+</tbody></table></div>
+
+<div class="box analogy"><span class="box-title">💡 จับคู่ 3 แนวคิดกับ 3 คำถามของเจ้าของร้าน</span>
+<ul>
+<li>"ถ้าลูกค้าเข้ามาพร้อมกันมากกว่าเดิมมาก ร้านยังขายได้ไหม" คือคำถามเรื่อง <b>Scalability</b> (รองรับการเติบโต)</li>
+<li>"ถ้าเครื่องหรือบริการบางตัวเสีย ร้านยังเปิดอยู่ไหม และกลับมาปกติเร็วแค่ไหน" คือคำถามเรื่อง <b>Resilience</b> (ไม่ล่มง่าย)</li>
+<li>"ถ้าปีหน้าอยากเพิ่มบริการใหม่หรือเปลี่ยนเทคโนโลยี ต้องรื้อระบบไหม" คือคำถามเรื่อง <b>Flexibility</b> (ปรับเปลี่ยนได้ในอนาคต)</li>
+</ul></div>
+
+<h3 id="h-c7bec15">แผนที่การเรียนบทที่ 5</h3>
+<p>บทนี้เดินตามลำดับของ 3 แนวคิด เริ่มจากการขยายระบบ ต่อด้วยการทำให้ระบบไม่พังง่าย และจบที่การออกแบบให้เปลี่ยนแปลงได้ แล้วจึงลงมือออกแบบจริงใน Workshop</p>
+<div class="table-wrap"><table>
+<thead><tr><th>หัวข้อ</th><th>เนื้อหา</th><th>ตอบแนวคิดใด</th></tr></thead>
+<tbody>
+<tr><td>5.1</td><td>การขยายระบบ: Horizontal vs Vertical Scaling</td><td>Scalability</td></tr>
+<tr><td>5.2</td><td>Fault Tolerance และ Resilience: ระบบต้องไม่พังง่าย</td><td>Resilience</td></tr>
+<tr><td>5.3</td><td>เทคนิคสำคัญ: Retry, Circuit Breaker และ Failover</td><td>Resilience</td></tr>
+<tr><td>5.4</td><td>Designing for Change: ออกแบบเพื่ออนาคต (Loose Coupling, Modularity, API-first Design, Future Growth)</td><td>Flexibility</td></tr>
+<tr><td>บทสรุป</td><td>บทสรุปของบทนี้ และภาพสรุปทั้งบทของผู้สอน</td><td>ทั้ง 3 แนวคิด</td></tr>
+<tr><td>5.5</td><td>Workshop: ออกแบบสถาปัตยกรรมระบบ MegaShop Live</td><td>Scalability + Resilience</td></tr>
+</tbody></table></div>
+<div class="box key"><span class="box-title">📌 เนื้อหาพื้นฐาน 4 เรื่องที่บทนี้ตั้งต้น</span>
+<p>รายการเนื้อหาที่เปิดบทที่ 5 มี 4 เรื่อง ซึ่งเป็นหลักการที่เรียนมาแล้วในบทที่ 2 และเป็นฐานของการออกแบบทั้งหมดในบทนี้</p>
+<ol>
+<li>Separation of Concerns (ทบทวนได้ที่ <a href="ch2.html#s2-1">หัวข้อ 2.1</a>)</li>
+<li>Modularity และ Loose Coupling (ทบทวนได้ที่ <a href="ch2.html#s2-2">หัวข้อ 2.2</a>)</li>
+<li>High Cohesion (ทบทวนได้ที่ <a href="ch2.html#s2-3">หัวข้อ 2.3</a>)</li>
+<li>Trade-off ในการออกแบบสถาปัตยกรรม (ทบทวนได้ที่ <a href="ch2.html#s2-4">หัวข้อ 2.4</a>)</li>
+</ol>
+<p>ทั้ง 4 เรื่องจะกลับมาอีกครั้งในหัวข้อ 5.4 ซึ่งใช้หลักการเหล่านี้ทำให้ระบบยืดหยุ่นและเปลี่ยนแปลงได้ง่าย</p></div>
+
+<h2 id="s5-1">5.1 การขยายระบบ: Horizontal vs Vertical Scaling</h2>
+<p>เมื่อจำนวนผู้ใช้เพิ่มขึ้น ระบบต้องสามารถ <b>"ขยายตัว"</b> ได้ ซึ่งมี 2 แนวทางหลัก คือ <b>Vertical Scaling</b> (ขยายเครื่องเดิมให้แรงขึ้น) และ <b>Horizontal Scaling</b> (เพิ่มจำนวนเครื่อง) ทั้งสองแนวทางแก้ปัญหาเดียวกัน แต่มีข้อดีและข้อจำกัดต่างกันมาก</p>
+
+<h3 id="h-0c88e58">Vertical Scaling: ขยายเครื่องเดิม</h3>
+<div class="box key"><span class="box-title">📌 แนวคิด</span>
+Vertical Scaling คือการ <b>เพิ่มทรัพยากรให้กับเครื่องเดิม</b> เช่น เพิ่ม RAM จาก 8GB เป็น 32GB หรือเปลี่ยน CPU ให้แรงขึ้น จำนวนเครื่องยังเท่าเดิม แต่เครื่องนั้นมีกำลังมากขึ้น</div>
+<div class="box analogy"><span class="box-title">💡 เปรียบเทียบให้เห็นภาพ</span>
+วิธีนี้เหมือนกับการ "อัปเกรดคอมเครื่องเดิมให้แรงขึ้น" เรายังใช้คอมเครื่องเดิม โปรแกรมเดิม เพียงแต่ใส่ RAM เพิ่มหรือเปลี่ยน CPU ตัวใหม่</div>
+<div class="box case"><span class="box-title">🧩 กรณีตัวอย่าง: CatCare Shop เลือกเพิ่ม RAM</span>
+ในระบบ CatCare Shop หากเว็บไซต์เริ่มช้า เราอาจเลือกเพิ่ม RAM ให้ Server เดิม ผลลัพธ์คือ <b>ระบบเร็วขึ้นทันที โดยไม่ต้องเปลี่ยนโครงสร้างระบบมากนัก</b> จึงเป็นวิธีที่เพิ่มได้ง่ายและเหมาะกับระบบในช่วงเริ่มต้น</div>
+<div class="box warn"><span class="box-title">⚠️ ข้อจำกัดสำคัญของ Vertical Scaling</span>
+<ul>
+<li><b>เครื่องมีขีดจำกัด</b> ไม่สามารถเพิ่ม RAM ได้ไม่จำกัด เมื่อถึงเพดานของเครื่องแล้วก็ขยายต่อไม่ได้</li>
+<li><b>หากเครื่องนั้นล่ม ระบบทั้งหมดจะหยุดทำงานทันที</b> เพราะทั้งระบบยังพึ่งเครื่องเพียงเครื่องเดียว</li>
+</ul></div>
+
+<h3 id="h-3c57cfd">Horizontal Scaling: เพิ่มจำนวนเครื่อง</h3>
+<div class="box key"><span class="box-title">📌 แนวคิด</span>
+Horizontal Scaling คือการ <b>เพิ่มจำนวนเครื่อง Server</b> แทนการอัปเกรดเครื่องเดิม โดยใช้ <b>Load Balancer</b> ช่วยกระจายผู้ใช้งาน (กระจายโหลด) ไปยังหลายเครื่อง</div>
+<div class="box case"><span class="box-title">🧩 กรณีตัวอย่าง: CatCare Shop มี Server 3 เครื่อง</span>
+<ul>
+<li>ร้านมี Server 3 เครื่อง</li>
+<li>เมื่อผู้ใช้เข้ามา Load Balancer จะกระจายไปยังแต่ละเครื่อง</li>
+</ul>
+<div class="flow"><span>ผู้ใช้เข้ามา</span><b>→</b><span>Load Balancer</span><b>→</b><span>Server 1 / Server 2 / Server 3</span></div>
+</div>
+<p>ข้อดีของ Horizontal Scaling มี 2 ข้อหลัก</p>
+<ul>
+<li><b>รองรับผู้ใช้จำนวนมากได้ดี</b> เพราะเมื่อผู้ใช้เพิ่มก็เพิ่มเครื่องเข้าไปช่วยรับงานได้อีก</li>
+<li><b>หากเครื่องหนึ่งล่ม เครื่องอื่นยังทำงานต่อได้</b> ระบบจึงไม่หยุดทั้งหมดเหมือนกรณีมีเครื่องเดียว</li>
+</ul>
+<div class="box analogy"><span class="box-title">💡 เปรียบเทียบให้เห็นภาพ</span>
+แนวคิดนี้เหมือนร้านอาหารที่เพิ่ม "โต๊ะ" แทนการขยาย "โต๊ะเดิมให้ใหญ่ขึ้น" โต๊ะตัวเดียวจะใหญ่ได้ถึงระดับหนึ่งเท่านั้น แต่การเพิ่มจำนวนโต๊ะทำได้เรื่อย ๆ ตามจำนวนลูกค้า และถ้าโต๊ะหนึ่งใช้ไม่ได้ ลูกค้าก็ยังนั่งโต๊ะอื่นได้</div>
+<p>Load Balancer ที่ทำหน้าที่กระจายผู้ใช้ตัวนี้ คือองค์ประกอบเดียวกับที่เรียนใน <a href="ch4-microservices.html#s4-2-3">หัวข้อ 4.2.3 องค์ประกอบของ Microservices</a></p>
+
+<h3 id="h-d26804d">เปรียบเทียบ Vertical กับ Horizontal Scaling ทีละประเด็น</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>ประเด็น</th><th>Vertical Scaling: ขยายเครื่องเดิม</th><th>Horizontal Scaling: เพิ่มจำนวนเครื่อง</th></tr></thead>
+<tbody>
+<tr><td>วิธีขยาย</td><td>เพิ่มทรัพยากร (RAM / CPU) ให้เครื่องเดิม</td><td>เพิ่มจำนวน Server หลายเครื่อง</td></tr>
+<tr><td>ตัวอย่าง</td><td>เพิ่ม RAM จาก 8GB เป็น 32GB หรือเปลี่ยน CPU ให้แรงขึ้น</td><td>CatCare Shop มี Server 3 เครื่อง</td></tr>
+<tr><td>ผลต่อโครงสร้างระบบ</td><td>ไม่ต้องเปลี่ยนโครงสร้างระบบมากนัก</td><td>ต้องมี Load Balancer คอยกระจายผู้ใช้งานไปยังหลายเครื่อง</td></tr>
+<tr><td>ข้อดี</td><td>ระบบเร็วขึ้นทันที เพิ่มได้ง่าย</td><td>รองรับผู้ใช้จำนวนมากได้ดี</td></tr>
+<tr><td>ขีดจำกัดของการขยาย</td><td>เครื่องมีขีดจำกัด ไม่สามารถเพิ่ม RAM ได้ไม่จำกัด</td><td>เพิ่มจำนวนเครื่องได้ตามจำนวนผู้ใช้ เหมือนร้านที่เพิ่มโต๊ะ</td></tr>
+<tr><td>เมื่อเครื่องหนึ่งล่ม</td><td>ระบบทั้งหมดหยุดทำงานทันที</td><td>เครื่องอื่นยังทำงานต่อได้</td></tr>
+<tr><td>ภาพเปรียบเทียบ</td><td>อัปเกรดคอมเครื่องเดิมให้แรงขึ้น</td><td>ร้านอาหารเพิ่มโต๊ะ แทนการขยายโต๊ะเดิมให้ใหญ่ขึ้น</td></tr>
+<tr><td>เหมาะกับ</td><td>ระบบเล็กหรือระบบเริ่มต้น</td><td>ระบบขนาดใหญ่ เป็นแนวทางหลักของ Cloud และ Microservices</td></tr>
+</tbody></table></div>
+
+<h3 id="h-275bf19">บทสรุปเชิงแนวคิดของหัวข้อ 5.1</h3>
+<div class="box key"><span class="box-title">📌 สาระสำคัญ</span>
+<ul>
+<li><b>Vertical Scaling</b> เหมาะกับระบบเล็กหรือเริ่มต้น</li>
+<li><b>Horizontal Scaling</b> เหมาะกับระบบขนาดใหญ่ และเป็นแนวทางหลักของ Cloud และ Microservices</li>
+</ul></div>
+<details class="quiz"><summary>ลองคิด: CatCare Shop เพิ่ม RAM จาก 8GB เป็น 32GB แล้วเว็บเร็วขึ้น เจ้าของร้านจึงคิดว่าปัญหาจบแล้ว ยังเหลือความเสี่ยงอะไรอยู่</summary>
+<p>ยังเหลือข้อจำกัด 2 ข้อของ Vertical Scaling คือ (1) เครื่องมีขีดจำกัด ถ้าผู้ใช้เพิ่มขึ้นอีกก็เพิ่ม RAM ต่อไปไม่ได้ไม่จำกัด และ (2) ทั้งร้านยังพึ่งเครื่องเดียว หากเครื่องนั้นล่ม ระบบทั้งหมดจะหยุดทำงานทันที ถ้าร้านโตเป็นระบบขนาดใหญ่ควรเปลี่ยนไปใช้ Horizontal Scaling คือเพิ่มจำนวน Server และใช้ Load Balancer กระจายผู้ใช้</p></details>
+
+<h2 id="s5-2">5.2 Fault Tolerance และ Resilience: ระบบต้องไม่พังง่าย</h2>
+<p>ในโลกจริง <b>"ระบบต้องพังได้"</b> หมายความว่าผู้ออกแบบต้องยอมรับตั้งแต่ต้นว่า เครื่อง เครือข่าย หรือบริการบางตัวมีโอกาสเสียได้เสมอ สิ่งสำคัญจึงไม่ใช่การหวังว่าจะไม่มีอะไรพัง แต่คือ <b>"พังแล้วต้องไม่กระทบทั้งระบบ"</b> หัวข้อนี้มี 2 คำที่ต้องแยกให้ออก คือ Fault Tolerance และ Resilience</p>
+
+<h3 id="h-9b5107f">Fault Tolerance: ทนต่อความผิดพลาด</h3>
+<div class="box key"><span class="box-title">📌 นิยาม</span>
+<b>Fault Tolerance</b> คือความสามารถของระบบในการ <b>ทำงานต่อได้ แม้บางส่วนจะเสีย</b></div>
+<p>ตัวอย่างเช่น</p>
+<ul>
+<li>Server ตัวหนึ่งล่ม แต่ยังมี Server ตัวอื่นให้บริการ</li>
+<li>Database หลักล่ม แต่มี Replica (ฐานข้อมูลสำเนา) ทำงานแทน</li>
+</ul>
+<div class="box case"><span class="box-title">🧩 กรณีตัวอย่าง: Web Server ของ CatCare Shop ล่มไป 1 ตัว</span>
+ใน CatCare Shop หาก Web Server ตัวหนึ่งล่ม ลูกค้าควรยังสามารถเข้าเว็บไซต์ได้จากเครื่องอื่น <b>โดยไม่รู้ตัวเลย</b> ว่ามีเครื่องเสีย นี่คือเหตุผลที่ Horizontal Scaling ในหัวข้อ 5.1 ช่วยเรื่องความทนทานไปพร้อมกับการรองรับผู้ใช้จำนวนมาก</div>
+
+<h3 id="h-f0ada68">Resilience: ล้มแล้วลุกให้เร็ว</h3>
+<div class="box key"><span class="box-title">📌 นิยาม</span>
+<b>Resilience</b> ไม่ได้หมายความว่าระบบจะไม่ล่ม แต่หมายถึงว่า <b>"ถ้าล่ม ต้องฟื้นตัวได้เร็ว"</b></div>
+<p>ตัวอย่างเช่น</p>
+<ul>
+<li>Service ล่ม แล้ว restart อัตโนมัติ</li>
+<li>ระบบแจ้งผู้ใช้ว่า "เกิดข้อผิดพลาด กรุณาลองใหม่" ผู้ใช้จึงเห็นข้อความแจ้งเตือนที่เข้าใจได้ และยังใช้งานส่วนอื่นของระบบได้</li>
+</ul>
+<div class="box case"><span class="box-title">🧩 กรณีตัวอย่าง: Payment Service ล่มในระบบสั่งซื้อ</span>
+<ul>
+<li>Payment Service ล่ม</li>
+<li>ระบบยังให้ผู้ใช้เลือกสินค้าได้</li>
+<li>แค่ขั้นตอนจ่ายเงินมีปัญหา</li>
+</ul>
+นี่คือการออกแบบให้ระบบ <b>"ไม่ล่มทั้งระบบ"</b> ความเสียหายถูกจำกัดอยู่ที่ส่วนเดียว ส่วนอื่นยังให้บริการต่อได้</div>
+
+<h3 id="h-abb749b">เทียบ Fault Tolerance กับ Resilience ให้เห็นความต่าง</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>ประเด็น</th><th>Fault Tolerance: ทนต่อความผิดพลาด</th><th>Resilience: ล้มแล้วลุกให้เร็ว</th></tr></thead>
+<tbody>
+<tr><td>ใจความ</td><td>ระบบทำงานต่อได้ แม้บางส่วนจะเสีย</td><td>ไม่ได้แปลว่าไม่ล่ม แต่ถ้าล่มต้องฟื้นตัวได้เร็ว</td></tr>
+<tr><td>ตัวอย่างทั่วไป</td><td>Server ตัวหนึ่งล่มแต่ยังมี Server ตัวอื่นให้บริการ, Database หลักล่มแต่มี Replica ทำงานแทน</td><td>Service ล่มแล้ว restart อัตโนมัติ, ระบบแจ้งผู้ใช้ว่า "เกิดข้อผิดพลาด กรุณาลองใหม่"</td></tr>
+<tr><td>ตัวอย่างในร้านค้าออนไลน์</td><td>Web Server ตัวหนึ่งล่ม ลูกค้ายังเข้าเว็บไซต์ได้จากเครื่องอื่น</td><td>Payment Service ล่ม ผู้ใช้ยังเลือกสินค้าได้ มีปัญหาแค่ขั้นตอนจ่ายเงิน</td></tr>
+<tr><td>มุมของผู้ใช้</td><td>ไม่รู้ตัวเลยว่ามีส่วนที่เสีย</td><td>เห็นข้อความแจ้งเตือน และยังใช้งานส่วนอื่นได้</td></tr>
+<tr><td>สิ่งที่ต้องเตรียมไว้</td><td>ส่วนสำรองที่พร้อมทำงานแทน เช่น Server หลายตัว, Database Replica</td><td>การฟื้นตัวอัตโนมัติ และข้อความแจ้งผู้ใช้ที่ชัดเจน</td></tr>
+</tbody></table></div>
+<p>ทั้งสองคำมีเป้าหมายร่วมกัน คือทำให้ระบบ "ไม่ล่มทั้งระบบ" และลดผลกระทบต่อผู้ใช้งาน ผู้เรียนเคยเห็นพฤติกรรมแบบนี้มาแล้วในการทดลองของ <a href="ch4-microservices-lab.html">ปฏิบัติการ CatCare Shop แบบ Microservices</a> เมื่อปิด product-service แล้วส่วนสินค้าหายไปแต่ส่วนลูกค้าและคำสั่งซื้อยังแสดงได้ (Fault Isolation) และเมื่อปิด customer-service แล้วหน้าคำสั่งซื้อแสดงรหัสลูกค้าแทนชื่อ (Graceful Degradation)</p>
+<details class="quiz"><summary>ลองคิด: "ระบบที่มี Resilience คือระบบที่ไม่มีวันล่ม" ประโยคนี้ถูกหรือผิด</summary>
+<p>ผิด Resilience ไม่ได้หมายความว่าระบบจะไม่ล่ม แต่หมายถึงถ้าล่มต้องฟื้นตัวได้เร็ว เช่น Service ล่มแล้ว restart อัตโนมัติ และระบบแจ้งผู้ใช้ว่า "เกิดข้อผิดพลาด กรุณาลองใหม่" ส่วนความสามารถในการทำงานต่อได้แม้บางส่วนจะเสีย เรียกว่า Fault Tolerance</p></details>
+
+<h2 id="s5-3">5.3 เทคนิคสำคัญ: Retry, Circuit Breaker และ Failover</h2>
+<p>เมื่อระบบเชื่อมต่อกันหลายส่วน เช่น ระบบแบบ Microservices ที่ service หนึ่งต้องเรียกอีก service หนึ่ง ปัญหาที่พบบ่อยคือ <b>"Service หนึ่งล่ม ส่งผลต่ออีก Service"</b> ความเสียหายจึงลามจากจุดเดียวไปยังส่วนอื่นได้ ผู้ออกแบบจึงมีเทคนิคช่วยลดผลกระทบ 3 แบบ คือ <b>Retry</b>, <b>Circuit Breaker</b> และ <b>Failover</b> ทั้งสามเป็นวิธีลงมือทำให้ระบบมี Fault Tolerance และ Resilience ตามที่อธิบายในหัวข้อ 5.2</p>
+<div class="flow"><span>Order Service</span><b>เรียก →</b><span>Payment Service (ล่ม)</span><b>→</b><span>Order Service ช้าหรือ error ตาม</span><b>→</b><span>ผู้ใช้รอนาน</span></div>
+<p>แถบด้านบนคือภาพของปัญหาที่ทั้ง 3 เทคนิคเข้ามาแก้: ถ้าไม่มีการป้องกัน ความผิดพลาดของ service ปลายทางจะย้อนกลับมาทำให้ service ต้นทางและผู้ใช้เดือดร้อนไปด้วย</p>
+
+<h3 id="h-e72a1be">Retry: ลองใหม่เมื่อเกิดข้อผิดพลาด</h3>
+<div class="box key"><span class="box-title">📌 แนวคิด</span>
+บางครั้ง error เกิดจาก <b>ปัญหาชั่วคราว</b> เช่น network ช้า ซึ่งอีกไม่นานก็หายเอง <b>Retry</b> คือการให้ระบบ <b>ลองเรียกใหม่อีกครั้ง</b> แทนที่จะรายงานความล้มเหลวให้ผู้ใช้ทันที เทคนิคนี้จึงเหมาะกับปัญหาชั่วคราว</div>
+<div class="box case"><span class="box-title">🧩 กรณีตัวอย่าง: เรียก Payment API แล้ว fail</span>
+<ol class="steps">
+<li>ระบบเรียก Payment API แล้ว fail</li>
+<li>ระบบลองใหม่ <b>2–3 ครั้ง</b></li>
+</ol>
+ถ้าสาเหตุเป็นเพียง network ช้าชั่วขณะ การลองใหม่ครั้งถัดไปมีโอกาสสำเร็จ ผู้ใช้จึงไม่ต้องเห็นข้อความ error เลย</div>
+<div class="box warn"><span class="box-title">⚠️ ข้อควรระวังของ Retry</span>
+<b>ถ้าลองมากเกินไป อาจทำให้ระบบช้าหรือ overload</b> เพราะทุกครั้งที่ลองใหม่คือคำขออีก 1 ครั้งที่ส่งไปยัง service ปลายทาง ผู้ใช้ต้องรอนานขึ้น และ service ที่กำลังมีปัญหาอยู่แล้วต้องรับภาระเพิ่ม จึงต้องจำกัดจำนวนครั้งไว้ เช่น 2–3 ครั้งตามตัวอย่าง ไม่ลองซ้ำไปเรื่อย ๆ</div>
+
+<h3 id="h-246dd48">Circuit Breaker: ตัดการเชื่อมต่อเมื่อระบบมีปัญหา</h3>
+<div class="box analogy"><span class="box-title">💡 เปรียบเทียบให้เห็นภาพ</span>
+ลองนึกถึง <b>"เบรกไฟฟ้า" (เบรกเกอร์) ในบ้าน</b> เมื่อมีความผิดปกติ เบรกเกอร์จะตัดวงจรทันทีเพื่อไม่ให้ความเสียหายลามไปทั้งบ้าน Circuit Breaker ในระบบซอฟต์แวร์ทำหน้าที่แบบเดียวกัน คือตัดการเชื่อมต่อไปยังส่วนที่กำลังมีปัญหา</div>
+<div class="box key"><span class="box-title">📌 แนวคิด</span>
+เมื่อระบบตรวจพบว่า <b>Service ปลายทาง fail บ่อย</b> ระบบจะ <b>"หยุดเรียกทันที"</b> ไม่ส่งคำขอไปหา service นั้นต่อ แล้วแจ้งผู้ใช้ว่าระบบส่วนนั้นไม่พร้อมใช้งาน</div>
+<div class="box case"><span class="box-title">🧩 กรณีตัวอย่าง: Order Service เรียก Payment Service ใน CatCare Shop</span>
+<p>สถานการณ์ตั้งต้นใน CatCare Shop</p>
+<ul>
+<li>Order Service เรียก Payment Service</li>
+<li>Payment ล่มหลายครั้ง</li>
+</ul>
+<p>ผลที่เกิดขึ้นต่างกันตามว่าระบบมี Circuit Breaker หรือไม่ ดังสองกล่องด้านล่าง</p></div>
+<div class="grid-2">
+<div class="box bad"><span class="box-title">❌ ถ้าไม่มี Circuit Breaker</span>
+<div class="flow"><span>ระบบพยายามเรียกซ้ำ</span><b>→</b><span>ช้า</span><b>→</b><span>user รอนาน</span></div>
+ระบบจะพยายามเรียก Payment Service ซ้ำไปเรื่อย ๆ ทั้งที่ปลายทางล่มอยู่ ทุกคำขอต้องรอจนล้มเหลว ระบบจึงช้า และผู้ใช้ต้องรอนาน</div>
+<div class="box key"><span class="box-title">✅ ถ้ามี Circuit Breaker</span>
+<ul>
+<li>ระบบหยุดเรียกทันที</li>
+<li>แจ้งผู้ใช้ว่า <b>"ระบบชำระเงินไม่พร้อมใช้งาน"</b></li>
+</ul>
+ผู้ใช้ได้คำตอบทันทีโดยไม่ต้องรอ และรู้ว่าปัญหาอยู่ที่ขั้นตอนชำระเงิน</div>
+</div>
+<p>ผลลัพธ์ของการมี Circuit Breaker มี 2 ข้อ</p>
+<ul>
+<li><b>ระบบเร็วขึ้น</b> เพราะไม่เสียเวลารอ service ที่ล่มอยู่</li>
+<li><b>ไม่เกิดการ overload</b> เพราะไม่มีคำขอซ้ำ ๆ ไปกองอยู่ที่ service ปลายทางและที่ service ต้นทาง</li>
+</ul>
+
+<h3 id="h-3999dbe">Failover: สลับไปใช้ระบบสำรอง</h3>
+<div class="box key"><span class="box-title">📌 นิยาม</span>
+<b>Failover</b> คือการ <b>"เปลี่ยนไปใช้ระบบสำรองโดยอัตโนมัติ"</b> เมื่อระบบหลักล่ม โดยไม่ต้องรอให้คนเข้ามาสลับเอง</div>
+<div class="box case"><span class="box-title">🧩 กรณีตัวอย่าง: Database หลักล่ม</span>
+<ol class="steps">
+<li>Database หลักล่ม</li>
+<li>ระบบเปลี่ยนไปใช้ Database สำรองทันที (เช่น จาก Database Primary ไปยัง Replica)</li>
+</ol>
+<b>ในมุมผู้ใช้:</b> แทบไม่รู้ว่ามีปัญหาเกิดขึ้น เพราะระบบยังตอบได้ตามปกติจากฐานข้อมูลสำรอง</div>
+<div class="flow"><span>Service ต่าง ๆ</span><b>→</b><span>Database หลัก (ล่ม)</span><b>สลับอัตโนมัติ →</b><span>Database สำรอง / Replica</span></div>
+<p>Failover จะทำได้ก็ต่อเมื่อมี "ระบบสำรอง" เตรียมไว้ก่อนแล้ว เช่น Database Replica ที่กล่าวถึงในหัวข้อ 5.2 ทั้งสองเรื่องจึงมาคู่กัน: Replica คือของสำรองที่เตรียมไว้ ส่วน Failover คือการสลับไปใช้ของสำรองนั้น</p>
+
+<h3 id="h-50135f2">เปรียบเทียบ 3 เทคนิค: แนวคิด ตัวอย่าง และข้อควรระวัง</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>เทคนิค</th><th>แนวคิด</th><th>เหมาะกับสถานการณ์</th><th>ตัวอย่าง</th><th>ผลที่ได้ หรือข้อควรระวัง</th></tr></thead>
+<tbody>
+<tr><td><b>Retry</b><br>ลองใหม่เมื่อเกิดข้อผิดพลาด</td><td>เมื่อเรียกแล้ว fail ให้ลองเรียกใหม่</td><td>ปัญหาชั่วคราว เช่น network ช้า</td><td>ระบบเรียก Payment API แล้ว fail จึงลองใหม่ 2–3 ครั้ง</td><td>ต้องระวังไม่ให้ลองมากเกินไป เพราะอาจทำให้ระบบช้าหรือ overload</td></tr>
+<tr><td><b>Circuit Breaker</b><br>ตัดการเชื่อมต่อเมื่อระบบมีปัญหา</td><td>เมื่อ service ปลายทาง fail บ่อย ให้หยุดเรียกทันที เหมือนเบรกเกอร์ไฟฟ้าในบ้าน</td><td>service ปลายทางล่มบ่อยหรือล่มต่อเนื่อง</td><td>Payment Service ล่มหลายครั้ง Order Service จึงหยุดเรียก และแจ้งผู้ใช้ว่า "ระบบชำระเงินไม่พร้อมใช้งาน"</td><td>ระบบเร็วขึ้น ไม่เกิดการ overload ผู้ใช้ไม่ต้องรอนาน</td></tr>
+<tr><td><b>Failover</b><br>สลับไปใช้ระบบสำรอง</td><td>เมื่อระบบหลักล่ม ให้เปลี่ยนไปใช้ระบบสำรองโดยอัตโนมัติ</td><td>ส่วนหลักของระบบล่ม และมีระบบสำรองเตรียมไว้</td><td>Database หลักล่ม ระบบเปลี่ยนไปใช้ Database สำรอง (Primary ไป Replica) ทันที</td><td>ผู้ใช้แทบไม่รู้ว่ามีปัญหาเกิดขึ้น</td></tr>
+</tbody></table></div>
+<div class="box key"><span class="box-title">📌 หลักเลือกใช้ให้ตรงสถานการณ์</span>
+<ul>
+<li>error <b>ชั่วคราว</b> ใช้ <b>Retry</b> (ลองใหม่ 2–3 ครั้ง)</li>
+<li>service ปลายทาง <b>ล่มต่อเนื่อง</b> ใช้ <b>Circuit Breaker</b> (หยุดเรียกทันทีและแจ้งผู้ใช้)</li>
+<li><b>ระบบหลักล่ม</b> เช่น Database หลัก ใช้ <b>Failover</b> ไปยังระบบสำรอง</li>
+</ul>
+ทั้งสามใช้ร่วมกันได้ในระบบเดียว เช่น ลอง Retry ก่อน ถ้ายัง fail ต่อเนื่องจึงให้ Circuit Breaker หยุดเรียก ซึ่งเป็นแนวเดียวกับคำตอบของ Workshop ในหัวข้อ 5.5</div>
+<details class="quiz"><summary>ลองคิด: Retry กับ Circuit Breaker ดูเหมือนทำตรงข้ามกัน (ตัวหนึ่งเรียกซ้ำ อีกตัวหยุดเรียก) ทำไมจึงใช้ด้วยกันได้</summary>
+<p>เพราะทั้งสองแก้ปัญหาคนละแบบ Retry เหมาะกับ error ชั่วคราว เช่น network ช้า ซึ่งลองใหม่ 2–3 ครั้งก็มักผ่าน แต่ถ้าลองมากเกินไประบบจะช้าหรือ overload ส่วน Circuit Breaker เหมาะกับกรณีที่ service ปลายทาง fail บ่อยหรือล่มต่อเนื่อง ซึ่งการเรียกซ้ำไม่ช่วยอะไร ระบบจึงหยุดเรียกทันทีและแจ้งผู้ใช้ เช่น "ระบบชำระเงินไม่พร้อมใช้งาน" ผลคือระบบเร็วขึ้นและไม่ overload</p></details>
+
+<h2 id="s5-4">5.4 Designing for Change: ออกแบบเพื่ออนาคต</h2>
+<p>ระบบที่ดีไม่ใช่แค่ <b>"ใช้ได้วันนี้"</b> แต่ต้อง <b>"เปลี่ยนได้ในวันหน้า"</b> นี่คือแนวคิด Flexibility ซึ่งเป็นแนวคิดที่สามของบท เหตุผลคือในโลกจริงมีการเปลี่ยนแปลงเกิดขึ้นตลอดเวลา 3 ด้าน</p>
+<ul>
+<li><b>ความต้องการธุรกิจเปลี่ยน</b></li>
+<li><b>feature ใหม่เพิ่มตลอด</b></li>
+<li><b>เทคโนโลยีเปลี่ยนเร็ว</b></li>
+</ul>
+<p>ถ้าระบบถูกสร้างมาให้ทุกส่วนผูกกันแน่น การเปลี่ยนแปลงแต่ละครั้งจะกระทบไปทั้งระบบ หัวข้อนี้จึงรวบรวม <b>หลักการสำคัญที่ช่วยให้ระบบยืดหยุ่น</b> ไว้ 4 ข้อ คือ Loose Coupling, Modularity, API-first Design และการออกแบบเพื่อการเติบโต (Future Growth)</p>
+
+<h3 id="h-ada2522">หลักการที่ 1: Loose Coupling (การเชื่อมต่อแบบหลวม)</h3>
+<div class="box key"><span class="box-title">📌 หลักการ</span>
+<b>ระบบแต่ละส่วนไม่ควรผูกกันแน่น</b> แต่ละส่วนควรพึ่งพากันให้น้อย และติดต่อกันผ่านช่องทางที่ตกลงกันไว้ชัดเจน</div>
+<div class="grid-2">
+<div class="box bad"><span class="box-title">❌ ตัวอย่างที่ไม่ดี</span>
+Order Service <b>เขียน SQL ไปที่ Database ของ Product โดยตรง</b><br>
+Order Service จึงต้องรู้โครงสร้างตารางของ Product ถ้าฝั่ง Product เปลี่ยนฐานข้อมูลเมื่อใด Order Service ก็ต้องแก้ตาม</div>
+<div class="box key"><span class="box-title">✅ ตัวอย่างที่ดี</span>
+Order Service <b>เรียก Product Service ผ่าน API</b><br>
+Order Service รู้เพียงว่าต้องเรียก API ใดและได้ข้อมูลอะไรกลับมา ไม่ต้องรู้ว่าข้างใน Product Service เก็บข้อมูลอย่างไร</div>
+</div>
+<div class="box case"><span class="box-title">🧩 ผลลัพธ์ของการเชื่อมต่อแบบหลวม</span>
+หากเปลี่ยน Product Service <b>Order Service ไม่ต้องแก้</b> การเปลี่ยนแปลงจึงจำกัดอยู่ใน service เดียว</div>
+<p>หลักนี้คือเรื่องเดียวกับ Loose Coupling ใน <a href="ch2.html#s2-2">หัวข้อ 2.2</a> และเป็นเหตุผลที่ระบบ Microservices ให้แต่ละ service ติดต่อกันผ่าน API ตามที่เรียนใน <a href="ch4-microservices.html#s4-2-4">หัวข้อ 4.2.4</a></p>
+
+<h3 id="h-5ce28e5">หลักการที่ 2: Modularity (การแยกเป็นส่วน ๆ)</h3>
+<div class="box key"><span class="box-title">📌 หลักการ</span>
+ระบบควรถูก <b>แบ่งเป็น module</b> แต่ละ module รับผิดชอบงานของตัวเอง</div>
+<p>ตัวอย่างการแบ่ง module ของระบบร้านค้า</p>
+<div class="flow"><span>User Module</span><span>Order Module</span><span>Payment Module</span></div>
+<p>การแบ่งเป็น module ทำให้เกิดผลดี 3 ข้อ</p>
+<ul>
+<li><b>พัฒนาแยกกันได้</b></li>
+<li><b>แก้ไขง่าย</b></li>
+<li><b>ลดความซับซ้อน</b></li>
+</ul>
+
+<h3 id="h-74906ec">หลักการที่ 3: API-first Design</h3>
+<div class="box key"><span class="box-title">📌 หลักการ</span>
+<b>ออกแบบ API ก่อนพัฒนา</b> คือกำหนดให้ชัดก่อนว่าระบบจะเปิดให้เรียกใช้อะไรได้บ้าง รับข้อมูลอะไร และส่งอะไรกลับ แล้วจึงลงมือเขียนโปรแกรมทั้งสองฝั่งตามข้อตกลงนั้น</div>
+<p>ข้อดีของ API-first Design มี 2 ข้อ</p>
+<ul>
+<li><b>รองรับ Web, Mobile, AI ได้</b> เพราะทุกช่องทางเรียกใช้ API ชุดเดียวกัน</li>
+<li><b>ทีม Frontend และ Backend ทำงานแยกกันได้</b> เพราะทั้งสองทีมยึดข้อตกลงของ API เดียวกัน ไม่ต้องรออีกฝ่ายทำเสร็จก่อน</li>
+</ul>
+
+<h3 id="h-b182011">หลักการที่ 4: ออกแบบเพื่อการเติบโต (Future Growth)</h3>
+<p>ลองจินตนาการว่า CatCare Shop เติบโตขึ้น โครงสร้างของระบบจะเปลี่ยนจากจุดเริ่มต้นไปสู่ปลายทางดังนี้</p>
+<div class="grid-2">
+<div class="box"><span class="box-title">จาก: ระบบช่วงเริ่มต้น</span>
+<ul>
+<li>1 Server</li>
+<li>PHP + MySQL</li>
+</ul></div>
+<div class="box"><span class="box-title">ไปเป็น: ระบบที่เติบโตแล้ว</span>
+<ul>
+<li>Load Balancer</li>
+<li>หลาย Web Server</li>
+<li>แยก Service (User, Order, Payment)</li>
+<li>Database Cluster</li>
+</ul></div>
+</div>
+<div class="flow"><span>1 Server (PHP + MySQL)</span><b>→</b><span>Load Balancer + หลาย Web Server</span><b>→</b><span>แยก Service (User, Order, Payment)</span><b>→</b><span>Database Cluster</span></div>
+<div class="box key"><span class="box-title">📌 สาระสำคัญ</span>
+<b>ถ้าออกแบบดีตั้งแต่แรก การขยายระบบจะทำได้ง่ายมาก</b> ระบบที่แยกส่วนชัดเจน เชื่อมกันแบบหลวม และมี API เป็นข้อตกลงกลาง สามารถเติมองค์ประกอบในกล่องขวาเข้าไปได้ทีละส่วนโดยไม่ต้องเขียนใหม่ทั้งระบบ</div>
+<p>องค์ประกอบปลายทางแต่ละตัวตอบแนวคิดของบทนี้ดังตาราง</p>
+<div class="table-wrap"><table>
+<thead><tr><th>องค์ประกอบเมื่อระบบเติบโต</th><th>เรียนในหัวข้อ</th><th>ช่วยเรื่องใด</th></tr></thead>
+<tbody>
+<tr><td>Load Balancer + หลาย Web Server</td><td>5.1 Horizontal Scaling และ 5.2 Fault Tolerance</td><td>รองรับผู้ใช้จำนวนมาก และเครื่องหนึ่งล่ม เครื่องอื่นยังทำงานต่อได้</td></tr>
+<tr><td>แยก Service (User, Order, Payment)</td><td>5.2 Resilience และ 5.4 Modularity, Loose Coupling</td><td>service หนึ่งล่มไม่ทำให้ล่มทั้งระบบ และพัฒนา แก้ไขแยกกันได้</td></tr>
+<tr><td>Database Cluster</td><td>5.2 Replica และ 5.3 Failover</td><td>เมื่อ Database หลักล่ม มีฐานข้อมูลสำรองทำงานแทน</td></tr>
+</tbody></table></div>
+
+<h3 id="h-f134b25">หลักการจากบทที่ 2 ที่อยู่เบื้องหลัง Designing for Change</h3>
+<p>การออกแบบเพื่ออนาคตตั้งอยู่บนหลักการพื้นฐานที่เรียนมาในบทที่ 2 ภาพสรุปของผู้สอน (อยู่ในหัวข้อ "บทสรุปของบทนี้" ด้านล่าง) จัดกลุ่มไว้ 3 กล่อง ดังตาราง</p>
+<div class="table-wrap"><table>
+<thead><tr><th>หลักการ</th><th>ตัวอย่างการแบ่ง</th><th>ใจความ</th></tr></thead>
+<tbody>
+<tr><td><b>Separation of Concerns</b></td><td>Frontend (UI), Business Logic, Database Access</td><td><ul><li>แยกความรับผิดชอบแต่ละส่วน</li><li>แต่ละส่วนพัฒนาและเปลี่ยนแปลงได้อิสระ</li></ul></td></tr>
+<tr><td><b>Modularity และ Loose Coupling</b></td><td>User Service, Order Service, Payment Service</td><td><ul><li>แยกเป็นโมดูลหรือบริการย่อย (Microservices)</li><li>เชื่อมต่อกันแบบหลวม พึ่งพากันน้อย</li><li>เพิ่มหรือเปลี่ยนบริการได้ง่าย</li></ul></td></tr>
+<tr><td><b>High Cohesion</b></td><td>แต่ละบริการเป็นชิ้นงานที่มีหน้าที่ของตัวเอง</td><td><ul><li>แต่ละบริการมีหน้าที่ชัดเจน</li><li>ทำงานที่เกี่ยวข้องกัน</li><li>ลดความซับซ้อน</li></ul></td></tr>
+</tbody></table></div>
+<p>ส่วนเรื่องที่ 4 ของรายการเนื้อหา คือ <b>Trade-off ในการออกแบบสถาปัตยกรรม</b> ปรากฏอยู่ในทุกหัวข้อของบทนี้ เช่น Vertical Scaling ทำได้ง่ายและเร็วแต่มีขีดจำกัดและล่มทั้งระบบได้ ส่วน Retry ช่วยผ่านปัญหาชั่วคราวได้แต่ถ้าลองมากเกินไประบบจะช้าหรือ overload ผู้ออกแบบจึงต้องชั่งข้อดีกับข้อจำกัดทุกครั้งที่เลือกเทคนิค ตามวิธีคิดใน <a href="ch2.html#s2-4">หัวข้อ 2.4</a></p>
+
+<h3 id="h-3c2f921">ภาพสถาปัตยกรรม CatCare Shop ที่ใช้ทั้ง 3 แนวคิด</h3>
+<p>ภาพต่อไปนี้คือสถาปัตยกรรมระบบ CatCare Shop ที่ใช้ 3 แนวคิด คือ Scalability (การรองรับการขยายตัว), Resilience (ความสามารถในการฟื้นตัว) และ Flexibility (ความยืดหยุ่นในการเปลี่ยนแปลง) ลองเทียบกับภาพระบบช่วงเริ่มต้นที่ต้นบท ซึ่งมี PHP Server เครื่องเดียวและ MySQL Database ก้อนเดียว</p>
+<figure><img src="images/ch5-catcare-scaled.jpg" alt="แผนภาพสถาปัตยกรรม Cat Care Shop ที่ขยายแล้ว Client ส่งคำขอไปที่ Load Balancer ซึ่งกระจายไปยัง Web Server 1 และ Web Server 2 จากนั้นผ่าน API Gateway ไปยัง Pet Service, Order Service และ Inventory Service แล้วต่อไปยังฐานข้อมูลสองชุดที่เชื่อมกันด้วยเส้น Replication" width="1379" height="553" loading="lazy">
+<figcaption>CatCare Shop หลังออกแบบใหม่: Client (คอมพิวเตอร์และมือถือ) → Load Balancer → Web Server 1 และ Web Server 2 (มีเครื่องหมายถูกสีเขียวแสดงว่าทำงานปกติทั้งสองเครื่อง) → API Gateway → Pet Service, Order Service, Inventory Service → ฐานข้อมูล 2 ชุดที่ทำ Replication ถึงกัน สังเกตว่าทุกชั้นมีมากกว่า 1 ตัว หรือถูกแยกออกเป็นส่วนย่อย ไม่มีกล่องใดที่ทั้งระบบต้องพึ่งเพียงกล่องเดียวเหมือนภาพแรก</figcaption></figure>
+<p>อ่านภาพจากซ้ายไปขวาได้ดังนี้</p>
+<ol class="steps">
+<li><b>Client</b> ผู้ใช้เข้าระบบจากคอมพิวเตอร์หรือมือถือ</li>
+<li><b>Load Balancer</b> รับคำขอทั้งหมด แล้วกระจายไปยัง Web Server แต่ละเครื่อง</li>
+<li><b>Web Server 1 และ Web Server 2</b> ให้บริการหน้าเว็บ มี 2 เครื่องทำงานคู่กัน</li>
+<li><b>API Gateway</b> เป็นทางเข้าเดียวไปยัง service ด้านหลัง</li>
+<li><b>Pet Service, Order Service, Inventory Service</b> service ย่อย 3 ตัวที่แยกหน้าที่กัน</li>
+<li><b>ฐานข้อมูล 2 ชุด</b> service ทั้งสามอ่านเขียนฐานข้อมูลชุดบน และมีเส้นประ <b>Replication</b> คัดลอกข้อมูลไปยังฐานข้อมูลอีกชุดหนึ่งซึ่งเป็นสำเนา (ในภาพเขียนป้าย Replica Database กำกับไว้ทั้งสองชุด ส่วนภาพสรุปของผู้สอนเรียกชุดหลักว่า Primary Database และชุดสำเนาว่า Replica Database)</li>
+</ol>
+<div class="table-wrap"><table>
+<thead><tr><th>แนวคิด</th><th>เห็นได้จากส่วนใดของภาพ</th><th>เหตุผล</th></tr></thead>
+<tbody>
+<tr><td><b>Scalability</b></td><td>Load Balancer กับ Web Server 1 และ Web Server 2</td><td>เป็น Horizontal Scaling: เมื่อผู้ใช้เพิ่มก็เพิ่มจำนวนเครื่อง และ Load Balancer กระจายผู้ใช้ไปยังแต่ละเครื่อง</td></tr>
+<tr><td><b>Resilience</b></td><td>Web Server 2 เครื่อง และฐานข้อมูลที่มี Replication</td><td>Web Server ตัวหนึ่งล่ม อีกตัวยังให้บริการ (Fault Tolerance) และเมื่อ Database หลักล่มก็ Failover ไปใช้ฐานข้อมูลสำเนาได้</td></tr>
+<tr><td><b>Flexibility</b></td><td>API Gateway กับ service ย่อย 3 ตัว</td><td>ระบบถูกแยกเป็นส่วน (Modularity) และเชื่อมกันผ่าน API (Loose Coupling) จึงเพิ่มหรือเปลี่ยน service ได้ง่าย</td></tr>
+</tbody></table></div>
+<details class="quiz"><summary>ลองคิด: ทีมหนึ่งให้ Order Service เขียน SQL อ่านตารางสินค้าในฐานข้อมูลของ Product โดยตรงเพราะ "เร็วดี" ถ้าวันหนึ่งทีม Product เปลี่ยนโครงสร้างตาราง จะเกิดอะไรขึ้น และควรแก้อย่างไร</summary>
+<p>Order Service จะต้องแก้ตามทันที เพราะสองส่วนผูกกันแน่น (เป็นตัวอย่างที่ไม่ดีของ Loose Coupling) ทางแก้คือให้ Order Service เรียก Product Service ผ่าน API แทน ผลลัพธ์คือหากเปลี่ยน Product Service เมื่อใด Order Service ไม่ต้องแก้</p></details>
+
+<h2 id="h-9602016">บทสรุปของบทนี้</h2>
+<p>การออกแบบสถาปัตยกรรมซอฟต์แวร์ที่ดี ไม่ใช่แค่ทำให้ระบบ <b>"ทำงานได้"</b> แต่ต้อง <b>คำนึงถึงอนาคตเสมอ</b> ทั้ง 3 แนวคิดของบทนี้ตอบโจทย์อนาคตคนละด้าน และหากขาดสิ่งใดสิ่งหนึ่ง ระบบจะมีอาการต่างกัน</p>
+<div class="table-wrap"><table>
+<thead><tr><th>แนวคิด</th><th>ทำให้ระบบ</th><th>หากขาดไป</th><th>เครื่องมือที่เรียนในบทนี้</th></tr></thead>
+<tbody>
+<tr><td><b>Scalability</b></td><td>รองรับผู้ใช้จำนวนมาก</td><td>ระบบอาจช้า</td><td>Vertical Scaling, Horizontal Scaling, Load Balancer (5.1)</td></tr>
+<tr><td><b>Resilience</b></td><td>ไม่ล่มทั้งระบบ</td><td>ระบบอาจล่มง่าย</td><td>Fault Tolerance, Replica, restart อัตโนมัติ (5.2) และ Retry, Circuit Breaker, Failover (5.3)</td></tr>
+<tr><td><b>Flexibility</b></td><td>ปรับตัวได้เมื่อความต้องการเปลี่ยน</td><td>แก้ไขอะไรไม่ได้เลย</td><td>Loose Coupling, Modularity, API-first Design, ออกแบบเพื่อการเติบโต (5.4)</td></tr>
+</tbody></table></div>
+<div class="box warn"><span class="box-title">⚠️ ขาดข้อใดข้อหนึ่งไม่ได้</span>
+ระบบที่รองรับผู้ใช้ได้มากแต่ล่มง่าย หรือระบบที่ไม่ล่มแต่แก้ไขอะไรไม่ได้เลย ยังไม่ถือว่าออกแบบดี หากขาด Scalability <b>ระบบอาจช้า</b> หากขาด Resilience <b>ระบบอาจล่มง่าย</b> และหากขาด Flexibility จะ <b>แก้ไขอะไรไม่ได้เลย</b> ผู้ออกแบบจึงต้องคิดทั้ง 3 ด้านไปพร้อมกันตั้งแต่ต้น</div>
+
+<h3 id="h-5e14335">ภาพสรุปทั้งบทของผู้สอน: อ่านอินโฟกราฟิกทีละส่วน</h3>
+<p>อินโฟกราฟิกด้านล่างรวมเนื้อหาทั้งบทไว้ในแผ่นเดียว ใช้ทบทวนได้โดยไล่อ่านจากบนลงล่างตามตารางถัดจากภาพ</p>
+<figure><img src="images/ch5-arch.jpg" alt="อินโฟกราฟิกสรุปบทที่ 5 การออกแบบเพื่อ Scalability, Resilience และ Flexibility แถวบนเป็นนิยามของ 3 แนวคิด แถวกลางสรุปการขยายระบบแบบ Vertical และ Horizontal, Fault Tolerance และ Resilience, การออกแบบเพื่ออนาคต และเทคนิค Retry, Circuit Breaker, Failover แถวล่างเป็นตัวอย่างสถาปัตยกรรม Cat Care Shop ตั้งแต่ Clients, Load Balancer, Web Servers, API Gateway, Microservices 4 ตัว ถึง Database Cluster" width="941" height="1672" loading="lazy">
+<figcaption>ภาพสรุปบทที่ 5 ของผู้สอน: แถวบนคือ 3 แนวคิด (น้ำเงิน ส้ม เขียว) แถวกลางคือหัวข้อ 1 ถึง 4 ที่ใช้สีเดียวกับแนวคิดที่ตอบ และแถวล่างคือตัวอย่างสถาปัตยกรรม Cat Care Shop ที่รองรับทั้ง Scalability, Resilience และ Flexibility ลองปิดข้อความแล้วอธิบายแต่ละกล่องด้วยคำของตัวเอง</figcaption></figure>
+<div class="table-wrap"><table>
+<thead><tr><th>ส่วนของภาพ</th><th>ข้อความในภาพ</th><th>อ่านรายละเอียดได้ที่</th></tr></thead>
+<tbody>
+<tr><td>แถวบน: 3 แนวคิด</td><td><b>Scalability</b> รองรับผู้ใช้งานที่เพิ่มขึ้นได้โดยไม่ต้องปรับโครงสร้างระบบครั้งใหญ่ · <b>Resilience</b> ระบบไม่ล่มง่ายและฟื้นตัวได้เร็วเมื่อเกิดปัญหา · <b>Flexibility</b> ปรับเปลี่ยน เพิ่มฟีเจอร์ หรือเปลี่ยนเทคโนโลยีได้ง่ายในอนาคต</td><td>ตาราง 3 แนวคิดในหัวข้อเปิดบท</td></tr>
+<tr><td>1. การขยายระบบ</td><td><b>Vertical Scaling:</b> เพิ่ม RAM / CPU ให้เครื่องเดิม, เพิ่มได้ง่าย เหมาะกับระบบเริ่มต้น, มีข้อจำกัด (เครื่องมีขีดจำกัด), หากเครื่องล่ม ระบบจะหยุดทั้งหมด · <b>Horizontal Scaling:</b> เพิ่มจำนวน Server หลายเครื่อง, ใช้ Load Balancer กระจายโหลด, รองรับผู้ใช้จำนวนมากได้ดี, หากเครื่องหนึ่งล่ม เครื่องอื่นยังทำงานได้</td><td>หัวข้อ 5.1</td></tr>
+<tr><td>2. ความทนทานและการฟื้นตัว</td><td><b>Fault Tolerance:</b> บางส่วนล่มแต่ระบบยังทำงานได้ เช่น Web Server ตัวหนึ่งล่มยังมีตัวอื่นให้บริการ, มี Database Replica · <b>Resilience:</b> ถ้าล่มต้องฟื้นตัวได้เร็ว เช่น Service ล่มแล้ว restart อัตโนมัติ, ผู้ใช้เห็นข้อความแจ้งเตือนและสามารถใช้งานส่วนอื่นได้</td><td>หัวข้อ 5.2</td></tr>
+<tr><td>3. การออกแบบเพื่ออนาคต</td><td><b>Separation of Concerns</b> (Frontend, Business Logic, Database Access) · <b>Modularity และ Loose Coupling</b> (User Service, Order Service, Payment Service) · <b>High Cohesion</b> (แต่ละบริการมีหน้าที่ชัดเจน)</td><td>หัวข้อ 5.4</td></tr>
+<tr><td>4. เทคนิคสำคัญในการเพิ่ม Resilience</td><td><b>Retry:</b> เหมาะกับปัญหาชั่วคราว เช่น network ช้า, ลองใหม่ 2–3 ครั้ง, ต้องระวังไม่ให้มากเกินไป · <b>Circuit Breaker:</b> ถ้า service ปลายทางล่มบ่อยจะหยุดเรียกทันที, แจ้งผู้ใช้ว่า "ระบบไม่พร้อมใช้งาน", ป้องกันการ overload · <b>Failover:</b> เมื่อระบบหลักล่มจะเปลี่ยนไปใช้ระบบสำรองอัตโนมัติ เช่น Database Primary ไป Replica, ผู้ใช้แทบไม่รู้ว่ามีปัญหาเกิดขึ้น</td><td>หัวข้อ 5.3</td></tr>
+<tr><td>แถวล่าง: ตัวอย่างสถาปัตยกรรม Cat Care Shop</td><td>Clients (Web Browser, Mobile App) → Load Balancer → Web Servers แบบ Multiple Instances (Web Server 1, Web Server 2) → API Gateway → Microservices (User Service, Product Service, Order Service, Payment Service) → Database Cluster (Primary Database MySQL ทำ Replication ไปยัง Replica Database MySQL)</td><td>หัวข้อ 5.4 และ Workshop 5.5</td></tr>
+</tbody></table></div>
+<p>แผนภาพสถาปัตยกรรมที่แถวล่างของอินโฟกราฟิกมีโครงเดียวกับภาพ CatCare Shop ในหัวข้อ 5.4 ต่างกันที่รายละเอียดดังนี้</p>
+<div class="table-wrap"><table>
+<thead><tr><th>ชั้นของระบบ</th><th>ภาพในหัวข้อ 5.4</th><th>ภาพแถวล่างของอินโฟกราฟิก</th></tr></thead>
+<tbody>
+<tr><td>ผู้ใช้</td><td>Client (คอมพิวเตอร์และมือถือ)</td><td>Clients: Web Browser และ Mobile App</td></tr>
+<tr><td>กระจายโหลด</td><td>Load Balancer</td><td>Load Balancer</td></tr>
+<tr><td>Web Server</td><td>Web Server 1, Web Server 2</td><td>Web Servers (Multiple Instances): Web Server 1, Web Server 2</td></tr>
+<tr><td>ทางเข้า service</td><td>API Gateway</td><td>API Gateway</td></tr>
+<tr><td>Service</td><td>Pet Service, Order Service, Inventory Service (3 ตัว)</td><td>User Service, Product Service, Order Service, Payment Service (4 ตัว)</td></tr>
+<tr><td>ฐานข้อมูล</td><td>ฐานข้อมูล 2 ชุดเชื่อมด้วย Replication</td><td>Database Cluster: Primary Database (MySQL) ทำ Replication ไปยัง Replica Database (MySQL)</td></tr>
+</tbody></table></div>
+<p>แผนภาพแถวล่างของอินโฟกราฟิกมีองค์ประกอบตรงกับรายการที่ Task 1 ของ Workshop ถัดไปกำหนดให้วาด จึงใช้เป็นภาพอ้างอิงเวลาตรวจงานของตัวเองได้</p>
+
+<h2 id="s5-5">5.5 Workshop: ออกแบบสถาปัตยกรรมระบบ MegaShop Live (Scalability + Resilience)</h2>
+<p>Workshop นี้ให้ผู้เรียนสวมบทบาท Software Architect แล้วนำความรู้ทั้งบทมาออกแบบระบบใหม่ให้ระบบหนึ่งที่กำลังมีปัญหา งานแบ่งเป็น 5 PART มีคำถามวิเคราะห์ 1 ชุด และ Task 4 งาน ดังภาพรวมในตาราง</p>
+<div class="table-wrap"><table>
+<thead><tr><th>ส่วน</th><th>เรื่อง</th><th>สิ่งที่ต้องทำ</th><th>ใช้ความรู้จากหัวข้อ</th></tr></thead>
+<tbody>
+<tr><td>PART 1</td><td>ทำความเข้าใจโจทย์ระบบ</td><td>คำถามที่ 1 (วิเคราะห์) 2 ข้อ</td><td>เปิดบท, 5.1, 5.2</td></tr>
+<tr><td>PART 2</td><td>ออกแบบ Architecture ใหม่</td><td>Task 1: วาด Diagram</td><td>5.4 และภาพสถาปัตยกรรม CatCare Shop</td></tr>
+<tr><td>PART 3</td><td>ออกแบบ Scalability</td><td>Task 2: ตอบคำถาม 2 ข้อ</td><td>5.1</td></tr>
+<tr><td>PART 4</td><td>ออกแบบ Resilience</td><td>Task 3: ตอบคำถาม 3 ข้อ</td><td>5.2, 5.3</td></tr>
+<tr><td>PART 5</td><td>ออกแบบ Database</td><td>Task 4: ตอบคำถาม 2 ข้อ</td><td>5.2, 5.3</td></tr>
+</tbody></table></div>
+
+<h3 id="h-8aa05c9">วัตถุประสงค์ของ Workshop</h3>
+<ul>
+<li>ออกแบบระบบที่รองรับผู้ใช้จำนวนมาก</li>
+<li>แยก Service ตามแนวคิด Microservices</li>
+<li>ออกแบบ Scalability และ Resilience</li>
+<li>อธิบายการใช้ Retry / Circuit Breaker / Failover</li>
+</ul>
+
+<h3 id="h-0744238">PART 1: ทำความเข้าใจโจทย์ระบบ MegaShop Live</h3>
+<div class="box case"><span class="box-title">🧩 สถานการณ์</span>
+<p>นักศึกษาเป็น <b>Software Architect</b> ของระบบ <b>MegaShop Live</b> โดยระบบมีความสามารถดังนี้</p>
+<ul>
+<li>ดู Live Streaming</li>
+<li>สั่งซื้อสินค้า</li>
+<li>ชำระเงิน</li>
+<li>มีผู้ใช้สูงสุด <b>100,000 คนพร้อมกัน</b></li>
+</ul></div>
+<h4>ปัญหา: ระบบเดิมเป็นแบบนี้</h4>
+<figure><img src="images/ch5-megashop-old.jpg" alt="แผนภาพระบบเดิมของ MegaShop Live มี 3 กล่องเรียงจากซ้ายไปขวา คือ Client ส่งคำขอไปที่ PHP Server เครื่องเดียว และ PHP Server ต่อไปยัง Database ก้อนเดียว" width="1400" height="396" loading="lazy">
+<figcaption>ระบบเดิมของ MegaShop Live: Client → PHP Server → Database มีอย่างละ 1 ตัวเรียงต่อกันเป็นเส้นเดียว สังเกตว่าไม่มี Load Balancer ไม่มีการแยก service และไม่มีฐานข้อมูลสำรอง ทุกงานทั้งดู Live สั่งซื้อ และชำระเงิน ต้องผ่านเครื่องเดียวกัน</figcaption></figure>
+<div class="flow"><span>Client</span><b>→</b><span>PHP Server (1 เครื่อง)</span><b>→</b><span>Database (1 ก้อน)</span></div>
+<div class="box warn"><span class="box-title">⚠️ และเกิดปัญหา</span>
+<ul>
+<li>ระบบล่มเมื่อคนเข้าเยอะ</li>
+<li>Live กระตุก</li>
+<li>สั่งซื้อ error</li>
+</ul></div>
+<div class="box task"><span class="box-title">✍️ คำถามที่ 1 (วิเคราะห์)</span>
+<ol>
+<li>ปัญหาหลักของระบบนี้คืออะไร <span class="blank long"></span></li>
+<li>ถ้ามีผู้ใช้เพิ่ม 10 เท่า จะเกิดอะไรขึ้น <span class="blank long"></span></li>
+</ol></div>
+<details class="quiz"><summary>แนวคำตอบ คำถามที่ 1 (วิเคราะห์)</summary>
+<ul>
+<li>เป็น <b>Single Server</b> จึงรับโหลดไม่ไหว</li>
+<li><b>ไม่มี Scalability</b></li>
+<li><b>Database เป็น Single Point of Failure</b> (จุดล้มเหลวจุดเดียว: ถ้า Database ก้อนนี้ล่ม ทั้งระบบใช้งานไม่ได้)</li>
+</ul>
+<p><b>แนวคิดในการตอบข้อ 2 (เป็นแนวทางที่ต่อยอดจากเนื้อหาของบท ไม่ใช่คำตอบทางการ):</b> ระบบเดิมล่มอยู่แล้วเมื่อคนเข้าเยอะ และมีเครื่องเดียวซึ่งมีขีดจำกัด เมื่อผู้ใช้เพิ่ม 10 เท่า เครื่องเดียวนี้ยิ่งรับโหลดไม่ไหว อาการทั้ง 3 ข้อ (ระบบล่ม Live กระตุก สั่งซื้อ error) จะเกิดหนักขึ้น และเมื่อ PHP Server หรือ Database ตัวเดียวนั้นล่ม ระบบทั้งหมดจะหยุดทำงานทันที เพราะไม่มีเครื่องอื่นทำงานแทน</p></details>
+
+<h3 id="h-6155694">PART 2: ออกแบบ Architecture ใหม่ และ Task 1 วาด Diagram</h3>
+<div class="box task"><span class="box-title">✍️ โจทย์ของ PART 2</span>
+<p>ให้นักศึกษา <b>"ออกแบบระบบใหม่"</b> โดยต้องมี</p>
+<ul class="checklist">
+<li>Load Balancer</li>
+<li>อย่างน้อย 3 Services</li>
+<li>Database + Backup</li>
+<li>รองรับผู้ใช้จำนวนมาก</li>
+</ul></div>
+<div class="box task"><span class="box-title">✍️ Task 1: วาด Diagram</span>
+<p>ให้นักศึกษาออกแบบ diagram โดยต้องมีองค์ประกอบต่อไปนี้</p>
+<ul class="checklist">
+<li>Client (Web / Mobile)</li>
+<li>Load Balancer</li>
+<li>Web Server</li>
+<li>API Gateway</li>
+<li>Services:
+<ul>
+<li>User</li>
+<li>Product</li>
+<li>Order</li>
+<li>Payment</li>
+</ul></li>
+<li>Database</li>
+</ul></div>
+<details class="quiz"><summary>แนวคิดในการตอบ Task 1 (แนวทางจากเนื้อหาของบท ไม่ใช่คำตอบทางการ)</summary>
+<p>โจทย์ข้อนี้ไม่มีแนวคำตอบกำหนดไว้ ผู้เรียนใช้ภาพสถาปัตยกรรม CatCare Shop ในหัวข้อ 5.4 และแผนภาพแถวล่างของอินโฟกราฟิกสรุปบทเป็นแบบได้ โดยเรียงองค์ประกอบจากซ้ายไปขวาดังนี้</p>
+<div class="flow"><span>Client (Web / Mobile)</span><b>→</b><span>Load Balancer</span><b>→</b><span>Web Server หลายเครื่อง</span><b>→</b><span>API Gateway</span><b>→</b><span>User / Product / Order / Payment Service</span><b>→</b><span>Database หลัก + Database สำรอง</span></div>
+<p>ตรวจงานของตัวเองด้วยคำถามต่อไปนี้</p>
+<ul class="checklist">
+<li>มีองค์ประกอบครบทั้ง 6 รายการของ Task 1 และมี service ครบ 4 ตัว (เกินเงื่อนไข "อย่างน้อย 3 Services" ของโจทย์)</li>
+<li>Web Server มีมากกว่า 1 เครื่องอยู่หลัง Load Balancer เพื่อให้เป็น Horizontal Scaling และเครื่องหนึ่งล่มเครื่องอื่นยังทำงานต่อได้</li>
+<li>Client ติดต่อ service ผ่าน API Gateway และแต่ละ service แยกหน้าที่กันตามแนวคิด Microservices</li>
+<li>Database มีส่วน Backup ตามโจทย์ของ PART 2 เช่น Database สำรองหรือ Replica ที่ทำ Replication จากฐานข้อมูลหลัก เพื่อไม่ให้ Database เป็น Single Point of Failure</li>
+<li>ลูกศรแสดงทิศทางของคำขอชัดเจน และทุกกล่องมีชื่อกำกับ</li>
+</ul></details>
+
+<h3 id="h-fce43d3">PART 3: ออกแบบ Scalability และ Task 2</h3>
+<div class="box task"><span class="box-title">✍️ โจทย์และ Task 2</span>
+<p><b>โจทย์:</b> ระบบมีผู้ใช้เพิ่มจาก <b>5,000 → 100,000 คน</b></p>
+<p><b>Task 2</b> ตอบคำถาม</p>
+<ol>
+<li>จะใช้ Vertical หรือ Horizontal Scaling เพราะอะไร <span class="blank long"></span></li>
+<li>Service ไหนต้อง scale มากที่สุด <span class="blank long"></span></li>
+</ol></div>
+<details class="quiz"><summary>แนวคิดในการตอบ Task 2 (แนวทางจากเนื้อหาของบท ไม่ใช่คำตอบทางการ)</summary>
+<p>โจทย์ข้อนี้ไม่มีแนวคำตอบกำหนดไว้ แนวทางต่อไปนี้ใช้เหตุผลจากหัวข้อ 5.1</p>
+<ul>
+<li><b>ข้อ 1:</b> ผู้ใช้เพิ่มจาก 5,000 เป็น 100,000 คน (20 เท่า) ถือเป็นระบบขนาดใหญ่ จึงควรใช้ <b>Horizontal Scaling</b> คือเพิ่มจำนวน Server และใช้ Load Balancer กระจายผู้ใช้ เพราะรองรับผู้ใช้จำนวนมากได้ดี และหากเครื่องหนึ่งล่มเครื่องอื่นยังทำงานต่อได้ ส่วน Vertical Scaling มีขีดจำกัดของเครื่อง (ไม่สามารถเพิ่ม RAM ได้ไม่จำกัด) และหากเครื่องนั้นล่มระบบทั้งหมดจะหยุดทันที จึงเหมาะกับระบบเล็กหรือช่วงเริ่มต้นมากกว่า</li>
+<li><b>ข้อ 2:</b> ให้เลือกจากปริมาณการใช้งานของแต่ละ service แล้วอธิบายเหตุผล เช่น service ที่ผู้ใช้เกือบทุกคนต้องเรียกระหว่างดู Live (ส่วนแสดง Live และข้อมูลสินค้า) จะรับคำขอมากกว่า service ที่ใช้เฉพาะตอนสั่งซื้อหรือชำระเงิน คำตอบที่ดีต้องบอกได้ว่า service นั้นรับโหลดจากผู้ใช้กลุ่มใดและในช่วงเวลาใด ข้อดีของการแยก service คือ scale เฉพาะตัวที่รับโหลดหนักได้โดยไม่ต้องขยายทั้งระบบ</li>
+</ul></details>
+
+<h3 id="h-ee3496f">PART 4: ออกแบบ Resilience และ Task 3</h3>
+<div class="box task"><span class="box-title">✍️ สถานการณ์และ Task 3</span>
+<p><b>สถานการณ์:</b> Payment Service ล่ม</p>
+<p><b>Task 3</b> ตอบคำถาม</p>
+<ol>
+<li>ระบบควรทำงานต่อได้หรือไม่ <span class="blank long"></span></li>
+<li>User ควรเห็นอะไร <span class="blank long"></span></li>
+<li>จะใช้ Retry หรือ Circuit Breaker <span class="blank long"></span></li>
+</ol></div>
+<details class="quiz"><summary>แนวคำตอบ Task 3</summary>
+<ul>
+<li>ระบบ <b>ต้องไม่ล่มทั้งระบบ</b></li>
+<li>User เห็นข้อความ <b>"ชำระเงินล้มเหลว กรุณาลองใหม่"</b></li>
+<li>ใช้ทั้งสองเทคนิคตามสถานการณ์:
+<ul>
+<li><b>Retry</b> (กรณี error ชั่วคราว)</li>
+<li><b>Circuit Breaker</b> (ถ้าล่มต่อเนื่อง)</li>
+</ul></li>
+</ul>
+<p>เชื่อมกับเนื้อหา: ข้อแรกคือหลัก Resilience ในหัวข้อ 5.2 ซึ่งยกตัวอย่างว่าเมื่อ Payment Service ล่ม ระบบยังให้ผู้ใช้เลือกสินค้าได้ มีปัญหาแค่ขั้นตอนจ่ายเงิน ใน MegaShop Live ส่วนดู Live และเลือกสินค้าจึงควรยังใช้ได้ตามปกติ ข้อ 2 คือการแจ้งผู้ใช้ด้วยข้อความที่เข้าใจได้แทนการปล่อยให้รอ และข้อ 3 คือหลักเลือกใช้ในหัวข้อ 5.3: error ชั่วคราวให้ลองใหม่ ถ้าล่มต่อเนื่องให้หยุดเรียก</p></details>
+
+<h3 id="h-92c3fe4">PART 5: ออกแบบ Database และ Task 4</h3>
+<div class="box task"><span class="box-title">✍️ โจทย์และ Task 4</span>
+<p><b>โจทย์:</b> Database หลักล่ม</p>
+<p><b>Task 4</b> ตอบคำถาม</p>
+<ol>
+<li>จะออกแบบให้ระบบยังใช้งานได้อย่างไร <span class="blank long"></span></li>
+<li>คำว่า Failover คืออะไร <span class="blank long"></span></li>
+</ol></div>
+<details class="quiz"><summary>แนวคำตอบ Task 4</summary>
+<ul>
+<li>ใช้ <b>Database Replica</b></li>
+<li><b>Failover</b> = สลับไปใช้ DB สำรอง</li>
+</ul>
+<p>เชื่อมกับเนื้อหา: Database Replica คือฐานข้อมูลสำเนาที่ทำงานแทนเมื่อ Database หลักล่ม (หัวข้อ 5.2) และ Failover คือการเปลี่ยนไปใช้ระบบสำรองโดยอัตโนมัติ ซึ่งในมุมผู้ใช้แทบไม่รู้ว่ามีปัญหาเกิดขึ้น (หัวข้อ 5.3) การออกแบบนี้แก้ปัญหา "Database เป็น Single Point of Failure" ที่วิเคราะห์ไว้ใน PART 1</p></details>
+
+<h2 id="h-12e8085">สรุปบทที่ 5 และทบทวน</h2>
+<div class="box key"><span class="box-title">📌 ประเด็นสำคัญ</span>
+<ul>
+<li>ระบบที่ดีไม่ใช่แค่ "ใช้งานได้" แต่ต้อง <b>รองรับการเติบโต</b> (Scalability) <b>ไม่ล่มง่าย</b> (Resilience) และ <b>ปรับเปลี่ยนได้ในอนาคต</b> (Flexibility) หากขาดข้อใดข้อหนึ่ง ระบบอาจช้า ล่มง่าย หรือแก้ไขอะไรไม่ได้เลย</li>
+<li><b>Vertical Scaling</b> เพิ่มทรัพยากรให้เครื่องเดิม ทำได้ทันทีแต่มีขีดจำกัดและถ้าเครื่องล่มระบบหยุดทั้งหมด เหมาะกับระบบเล็กหรือเริ่มต้น ส่วน <b>Horizontal Scaling</b> เพิ่มจำนวนเครื่องและใช้ Load Balancer กระจายผู้ใช้ เหมาะกับระบบขนาดใหญ่ และเป็นแนวทางหลักของ Cloud และ Microservices</li>
+<li>"ระบบต้องพังได้" แต่ "พังแล้วต้องไม่กระทบทั้งระบบ": <b>Fault Tolerance</b> คือทำงานต่อได้แม้บางส่วนเสีย ส่วน <b>Resilience</b> คือถ้าล่มต้องฟื้นตัวได้เร็ว</li>
+<li><b>Retry</b> ใช้กับ error ชั่วคราว (ลองใหม่ 2–3 ครั้ง ระวังอย่าลองมากเกินไป) <b>Circuit Breaker</b> หยุดเรียกทันทีเมื่อ service ปลายทาง fail บ่อย และ <b>Failover</b> สลับไปใช้ระบบสำรองโดยอัตโนมัติ</li>
+<li>ระบบจะ "เปลี่ยนได้ในวันหน้า" เมื่อใช้ <b>Loose Coupling</b> (เรียกผ่าน API ไม่เขียน SQL ข้ามไปยังฐานข้อมูลของส่วนอื่น) <b>Modularity</b> (แบ่งเป็น module) <b>API-first Design</b> (ออกแบบ API ก่อนพัฒนา) และ <b>ออกแบบเพื่อการเติบโต</b> ตั้งแต่แรก</li>
+<li>เส้นทางเติบโตของ CatCare Shop: จาก 1 Server (PHP + MySQL) ไปเป็น Load Balancer, หลาย Web Server, แยก Service และ Database Cluster</li>
+</ul></div>
+
+<details class="quiz"><summary>คำถามทบทวน 1: Scalability, Resilience และ Flexibility ทำให้ระบบเป็นอย่างไร และถ้าขาดแต่ละข้อจะเกิดอะไรขึ้น</summary>
+<p>Scalability ทำให้ระบบรองรับผู้ใช้จำนวนมาก ถ้าขาดระบบอาจช้า · Resilience ทำให้ระบบไม่ล่มทั้งระบบ ถ้าขาดระบบอาจล่มง่าย · Flexibility ทำให้ระบบปรับตัวได้เมื่อความต้องการเปลี่ยน ถ้าขาดจะแก้ไขอะไรไม่ได้เลย</p></details>
+<details class="quiz"><summary>คำถามทบทวน 2: Vertical Scaling กับ Horizontal Scaling ต่างกันอย่างไร และแต่ละแบบเหมาะกับระบบแบบใด</summary>
+<p>Vertical Scaling คือเพิ่มทรัพยากรให้เครื่องเดิม เช่น เพิ่ม RAM จาก 8GB เป็น 32GB หรือเปลี่ยน CPU ให้แรงขึ้น ระบบเร็วขึ้นทันทีโดยไม่ต้องเปลี่ยนโครงสร้างมากนัก แต่เครื่องมีขีดจำกัด และหากเครื่องนั้นล่มระบบทั้งหมดหยุดทันที เหมาะกับระบบเล็กหรือเริ่มต้น ส่วน Horizontal Scaling คือเพิ่มจำนวนเครื่อง Server และใช้ Load Balancer กระจายผู้ใช้ รองรับผู้ใช้จำนวนมากได้ดี และหากเครื่องหนึ่งล่มเครื่องอื่นยังทำงานต่อได้ เหมาะกับระบบขนาดใหญ่ และเป็นแนวทางหลักของ Cloud และ Microservices</p></details>
+<details class="quiz"><summary>คำถามทบทวน 3: Fault Tolerance ต่างจาก Resilience อย่างไร ยกตัวอย่างจากร้านค้าออนไลน์อย่างละ 1 ตัวอย่าง</summary>
+<p>Fault Tolerance คือความสามารถของระบบในการทำงานต่อได้แม้บางส่วนจะเสีย เช่น Web Server ตัวหนึ่งของ CatCare Shop ล่ม ลูกค้ายังเข้าเว็บไซต์ได้จากเครื่องอื่นโดยไม่รู้ตัวเลย ส่วน Resilience ไม่ได้แปลว่าระบบไม่ล่ม แต่ถ้าล่มต้องฟื้นตัวได้เร็ว เช่น Payment Service ล่ม ระบบยังให้ผู้ใช้เลือกสินค้าได้ มีปัญหาแค่ขั้นตอนจ่ายเงิน ซึ่งเป็นการออกแบบให้ระบบไม่ล่มทั้งระบบ</p></details>
+<details class="quiz"><summary>คำถามทบทวน 4: Order Service เรียก Payment Service แล้ว Payment ล่มหลายครั้ง ระบบที่ไม่มี Circuit Breaker กับระบบที่มี จะต่างกันอย่างไร</summary>
+<p>ถ้าไม่มี Circuit Breaker ระบบจะพยายามเรียกซ้ำ ทำให้ช้าและ user รอนาน ถ้ามี Circuit Breaker ระบบจะหยุดเรียกทันทีและแจ้งผู้ใช้ว่า "ระบบชำระเงินไม่พร้อมใช้งาน" ผลลัพธ์คือระบบเร็วขึ้นและไม่เกิดการ overload</p></details>
+<details class="quiz"><summary>คำถามทบทวน 5: Database หลักของระบบล่ม ต้องออกแบบอย่างไรให้ผู้ใช้แทบไม่รู้ว่ามีปัญหา</summary>
+<p>เตรียม Database Replica (ฐานข้อมูลสำรอง) ไว้ และใช้ Failover คือการเปลี่ยนไปใช้ระบบสำรองโดยอัตโนมัติ เมื่อ Database หลักล่ม ระบบจะเปลี่ยนไปใช้ Database สำรองทันที ในมุมผู้ใช้จึงแทบไม่รู้ว่ามีปัญหาเกิดขึ้น</p></details>
+<details class="quiz"><summary>คำถามทบทวน 6: หลักการ 4 ข้อที่ช่วยให้ระบบยืดหยุ่นมีอะไรบ้าง และ API-first Design มีข้อดีอย่างไร</summary>
+<p>หลักการ 4 ข้อคือ (1) Loose Coupling ระบบแต่ละส่วนไม่ควรผูกกันแน่น (2) Modularity แบ่งระบบเป็น module เช่น User, Order, Payment ทำให้พัฒนาแยกกันได้ แก้ไขง่าย ลดความซับซ้อน (3) API-first Design ออกแบบ API ก่อนพัฒนา และ (4) ออกแบบเพื่อการเติบโต (Future Growth) ข้อดีของ API-first Design คือรองรับ Web, Mobile, AI ได้ และทีม Frontend กับ Backend ทำงานแยกกันได้</p></details>
+
+<div class="box bridge"><span class="box-title">➡️ ต่อไป: บทที่ 6 การเลือกและออกแบบสถาปัตยกรรม</span>
+ถึงตรงนี้ผู้เรียนมีเครื่องมือครบแล้ว ทั้งหลักการพื้นฐาน (บทที่ 2) เป้าหมายคุณภาพ (บทที่ 3) รูปแบบสถาปัตยกรรม 3 แบบ (บทที่ 4) และเทคนิคทำให้ระบบขยายได้ ไม่ล่มง่าย และเปลี่ยนแปลงได้ (บทที่ 5) บทที่ 6 จะนำทั้งหมดมาใช้ตัดสินใจกับโครงการจริงว่า ควรเลือกใช้สถาปัตยกรรมที่มีอยู่แล้ว หรือควรออกแบบเฉพาะโครงการ และตัดสินใจอย่างไรให้มีเหตุผลรองรับ <a href="ch6.html">ไปหน้าถัดไป</a></div>
+<p class="sources">ที่มา: เรียบเรียงจาก <a class="orig" href="../ch5/%E0%B8%9A%E0%B8%97%E0%B8%97%E0%B8%B5%E0%B9%88%205%20%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%AD%E0%B8%AD%E0%B8%81%E0%B9%81%E0%B8%9A%E0%B8%9A%E0%B9%80%E0%B8%9E%E0%B8%B7%E0%B9%88%E0%B8%AD%20Scalability%2C%20Resilience%20%E0%B9%81%E0%B8%A5%E0%B8%B0%20Flexibility.pdf" target="_blank" rel="noopener" title="เปิดไฟล์ต้นฉบับ"><code>ch5/บทที่ 5 การออกแบบเพื่อ Scalability, Resilience และ Flexibility.pdf</code></a> และภาพสรุปของผู้สอน <a class="orig" href="../ch5/5_Architecture_1.png" target="_blank" rel="noopener" title="เปิดไฟล์ต้นฉบับ"><code>ch5/5_Architecture_1.png</code></a></p>
+
+</article></main>
+</body>
+</html>

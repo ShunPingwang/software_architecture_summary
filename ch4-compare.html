@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.4 เปรียบเทียบ 3 รูปแบบ และสรุปบทที่ 4 · สถาปัตยกรรมซอฟต์แวร์ 819710</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/toc.js"></script>
+<script src="assets/site.js"></script>
+</head>
+<body>
+<main><article class="content">
+
+<div class="chapter-kicker">บทที่ 4 · รูปแบบสถาปัตยกรรมซอฟต์แวร์ (Architectural Styles &amp; Patterns)</div>
+<h1>4.4 เปรียบเทียบ 3 รูปแบบ และสรุปบทที่ 4</h1>
+<p class="lead">Layered, Microservices และ Event-Driven ต่างกันตรงไหนบ้าง และเมื่อเจอระบบจริงควรเลือกแบบใด หน้านี้วางทั้ง 3 รูปแบบไว้ข้างกันทั้งในเชิงทฤษฎีและจากสิ่งที่เห็นในปฏิบัติการ CatCare Shop แล้วสรุปบทที่ 4 ทั้งบท</p>
+
+<div class="box bridge"><span class="box-title">🔗 เชื่อมจากหน้าก่อน</span>ใน <a href="ch4-event.html">4.3 Event-Driven Architecture</a> และ<a href="ch4-event-lab.html">ปฏิบัติการ Event-Driven</a> เราได้เห็นร้าน CatCare Shop ที่ "ประกาศเหตุการณ์แล้วให้ worker มารับไปทำ" ซึ่งเป็นเวอร์ชันที่ 3 ต่อจากเวอร์ชันแบ่งชั้น (4.1) และเวอร์ชันแยก service (4.2) เมื่อได้ลงมือครบทั้ง 3 แบบกับระบบเดียวกันแล้ว ก็ถึงเวลาเทียบกันอย่างเป็นระบบ ว่าแต่ละแบบได้อะไรและต้องแลกกับอะไร</div>
+
+<div class="box objectives"><span class="box-title">🎯 เมื่อจบหน้านี้ ผู้เรียนจะสามารถ</span>
+<ul>
+<li>เปรียบเทียบ Layered, Microservices และ Event-Driven ตามเกณฑ์ โครงสร้าง การสื่อสาร การ deploy การขยายระบบ การแยกความเสียหาย ความซับซ้อน ทีม ข้อมูล การทดสอบ และกรณีที่เหมาะสม</li>
+<li>อธิบายความแตกต่างของทั้ง 3 รูปแบบโดยอ้างอิงสิ่งที่เห็นจริงในปฏิบัติการ CatCare Shop ได้</li>
+<li>ใช้คำถามช่วยตัดสินใจเพื่อเลือกรูปแบบสถาปัตยกรรมให้เหมาะกับลักษณะของปัญหา และบอกได้ว่าต้องแลกกับอะไร</li>
+<li>สรุปสาระสำคัญของบทที่ 4 ทั้งบทได้</li>
+</ul></div>
+
+<h2 id="s4-4-1">4.4.1 ตารางเปรียบเทียบ Layered, Microservices และ Event-Driven</h2>
+<p>ตารางนี้รวบรวมเนื้อหาจากหัวข้อ 4.1 ถึง 4.3 และจากปฏิบัติการทั้ง 3 มาวางเทียบกันทีละเกณฑ์ ข้อความในแต่ละช่องมาจากข้อดี ข้อจำกัด และความท้าทายที่เรียนมาแล้วในแต่ละหัวข้อ</p>
+
+<div class="table-wrap compact"><table>
+<thead><tr><th>เกณฑ์</th><th>Layered</th><th>Microservices</th><th>Event-Driven</th></tr></thead>
+<tbody>
+<tr><td><b>โครงสร้าง</b></td><td>แบ่งระบบเป็นชั้น ๆ แต่ละชั้นมีหน้าที่ชัดเจน โครงสร้างพื้นฐาน 4 ชั้น: Presentation, Business Logic, Data Access, Database</td><td>แบ่งระบบเป็น services ขนาดเล็กที่ทำงานเฉพาะด้าน แต่ละ service เป็น Application แยก มีองค์ประกอบ Services, Database, API, Service Discovery, Load Balancer และ API Gateway</td><td>ระบบทำงานโดยอาศัย "เหตุการณ์" เป็นตัวกระตุ้น โครงสร้าง 3 ชั้นหลัก: Producer, Channel หรือ Broker และ Consumer</td></tr>
+<tr><td><b>การสื่อสาร</b></td><td>ชั้นบนเรียกชั้นล่างถัดไปตามลำดับ ทางเดียว ห้ามข้ามชั้น และชั้นล่างไม่รู้จักชั้นบน (ในโปรแกรมเดียวกันจึงเป็นการเรียกฟังก์ชันตรง)</td><td>ติดต่อกันผ่าน API บน network แบบ Synchronous (REST API / HTTP รอคำตอบ) หรือ Asynchronous (message queue) โดย client เรียกผ่าน API Gateway ที่เดียว</td><td>Asynchronous Communication: Producer ประกาศ Event ผ่าน Broker แล้วทำงานต่อโดยไม่รอ และไม่จำเป็นต้องรู้ว่า Consumer เป็นใคร</td></tr>
+<tr><td><b>การ deploy</b></td><td>ทุกชั้นอยู่ในโปรแกรมเดียว จึง deploy ทั้งระบบแบบเดียวกับ Monolith</td><td>Independent Deployment: deploy service หนึ่งได้โดยไม่ต้องหยุดระบบทั้งหมด แต่ต้องใช้เครื่องมือ เช่น Docker, Kubernetes, CI/CD Pipeline</td><td>ในปฏิบัติการ หน้าเว็บ (Producer) กับ worker (Consumer) รันแยกกัน การเพิ่มงานใหม่คือเพิ่ม handler + 1 บรรทัดใน <code>subscriptions.php</code> แล้วรีสตาร์ท worker โดยไม่แตะหน้าเว็บ</td></tr>
+<tr><td><b>การขยายระบบ (Scalability)</b></td><td>แบบโปรแกรมเดียวต้อง scale ทั้งระบบ อาจช้าเพราะต้องผ่านหลาย Layer และไม่เหมาะกับระบบ Real-time สูงมาก</td><td>scale เฉพาะ service ที่ต้องการได้ และ scale database แยกกันได้</td><td>รองรับโหลดสูงได้ดี เหมาะกับระบบที่มีเหตุการณ์จำนวนมาก เพิ่ม Consumer ได้ง่าย (ในปฏิบัติการเปิด worker หลายตัวพร้อมกันได้)</td></tr>
+<tr><td><b>การแยกความเสียหาย (Fault isolation)</b></td><td>โปรแกรมมีตัวเดียว ถ้าล่มก็ใช้ไม่ได้ทั้งเว็บ</td><td>service หนึ่งล่ม ส่วนอื่นยังทำงานได้ แต่ฟีเจอร์ที่พึ่ง service นั้นใช้ไม่ได้ และการสื่อสารแบบ Synchronous ต้องให้ service ปลายทาง online ตลอด</td><td>ทนต่อความล้มเหลวบางส่วน: Consumer ล่ม หน้าเว็บยังใช้ได้ งานค้างในคิวรอทำต่อ และงานที่ล้มเหลวลองใหม่ได้</td></tr>
+<tr><td><b>ความซับซ้อน</b></td><td>ต่ำ เข้าใจง่าย โครงสร้างชัดเจน เหมาะกับผู้เริ่มต้น แต่ระบบเล็ก ๆ อาจเกิด Over-Engineering</td><td>สูง: มี service จำนวนมาก ต้องจัดการ network (Network Latency) และต้องมี monitoring, logging, tracing</td><td>เข้าใจและออกแบบยากกว่าระบบธรรมดา ต้องคิดเรื่อง event flow, retry, duplication, ordering และต้องมี message broker, monitoring, dead letter queue</td></tr>
+<tr><td><b>ทีมพัฒนา</b></td><td>แบ่งงานตามชั้นได้ ทำงานเป็นทีมได้ง่าย</td><td>ทีมทำงานแยกได้ เหมาะกับการพัฒนาแบบทีมขนาดใหญ่</td><td>เหมาะกับองค์กรที่มีหลายระบบทำงานร่วมกัน</td></tr>
+<tr><td><b>ข้อมูล</b></td><td>ฐานข้อมูลเดียวผ่านชั้น Data Access ข้อมูลสอดคล้องกันทันที</td><td>Database per Service (Decentralized Data) ลดการชนกันของข้อมูล แต่ transaction ข้าม service ทำได้ยาก ต้องใช้ Saga Pattern และ Eventual Consistency</td><td>ข้อมูลอาจไม่ตรงกันทันทีทุกระบบ บางระบบอัปเดตก่อน บางระบบอัปเดตทีหลัง (Eventual Consistency)</td></tr>
+<tr><td><b>การทดสอบและหาข้อผิดพลาด</b></td><td>ทดสอบง่าย ทดสอบแต่ละ Layer ได้</td><td>ทดสอบยากกว่า Monolith ต้องทำ Unit Test, Integration Test และ Contract Test และหาจุดผิดพลาดยากขึ้น</td><td>Debug ยาก เพราะเหตุการณ์ไหลผ่านหลายระบบ และติดตามลำดับเหตุการณ์ยากขึ้น</td></tr>
+<tr><td><b>กรณีที่เหมาะสม</b></td><td>Web Application ทั่วไป, ระบบจัดการข้อมูล (CRUD), ERP, ระบบนักศึกษา, ร้านค้าออนไลน์<br><em>ไม่เหมาะกับ:</em> Streaming, High-performance Microservices, Event-driven system ขนาดใหญ่</td><td>ระบบขนาดใหญ่ที่ต้องรองรับผู้ใช้จำนวนมหาศาลและพัฒนาด้วยทีมขนาดใหญ่ เช่น Netflix, Amazon, Uber</td><td>E-Commerce, ระบบแจ้งเตือน, IoT, ธนาคารหรือการเงิน, ระบบมหาวิทยาลัย<br><em>ไม่จำเป็นเมื่อ:</em> ระบบยังเล็กมาก มีไม่กี่โมดูล ต้องการความเรียบง่าย งานส่วนใหญ่เป็นถาม-ตอบโดยตรง</td></tr>
+</tbody>
+</table></div>
+
+<div class="box key"><span class="box-title">📌 อ่านตารางนี้อย่างไร</span>
+<ul>
+<li><b>ไม่มีแบบใดชนะทุกแถว</b> ทุกช่องที่เป็นข้อได้เปรียบมีราคาที่ต้องจ่ายอยู่ในแถวอื่นเสมอ เช่น Microservices ได้การ scale และ deploy แยก แต่ต้องจ่ายด้วยความซับซ้อนและการทดสอบที่ยากขึ้น นี่คือ Trade-off ที่เรียนใน <a href="ch2.html#s2-4">หัวข้อ 2.4</a></li>
+<li><b>ไล่จากซ้ายไปขวา ความผูกพันระหว่างส่วนต่าง ๆ ลดลง</b> Layered ผูกกันในโปรแกรมเดียว Microservices แยกโปรแกรมแต่ยังต้องรู้จักกันและรอคำตอบ ส่วน Event-Driven ผู้ประกาศไม่รู้ว่าใครจะมารับ แต่ยิ่งหลวมก็ยิ่งต้องยอมรับข้อมูลที่ตามมาทีหลังและการติดตามที่ยากขึ้น</li>
+<li>ตารางเปรียบเทียบย่อยที่เรียนมาแล้วยังใช้ประกอบได้: <a href="ch4-microservices.html#s4-2-8">4.2.8 Monolith vs Microservices</a>, <a href="ch4-microservices.html#s4-2-9">4.2.9 Synchronous กับ Asynchronous</a> และ <a href="ch4-event.html#s4-3-8">4.3.8 Request-Response กับ Event-Driven</a></li>
+</ul></div>
+
+<div class="box bad"><span class="box-title">❌ ความเข้าใจผิดที่พบบ่อย</span>"Microservices และ Event-Driven ใหม่กว่า จึงดีกว่า Layered เสมอ" ไม่จริง Layered ยังเป็นรูปแบบที่ใช้จริงในองค์กรจำนวนมาก และเหมาะกับระบบ Web Application ทั่วไป ส่วน EDA ก็ไม่ใช่ "ดีที่สุดเสมอไป" แต่ "เหมาะมาก" สำหรับบางประเภทของระบบ การเลือกต้องดูลักษณะของปัญหา ไม่ใช่ความนิยม</div>
+
+<div class="box analogy"><span class="box-title">💡 รูปแบบเหล่านี้ใช้ร่วมกันได้</span>ทั้ง 3 รูปแบบไม่ได้แยกขาดจากกัน ในหัวข้อ 4.2.9 Microservices ก็ใช้ Asynchronous Communication ผ่าน Message Queue (RabbitMQ, Kafka, AWS SQS) ซึ่งเป็นแนวคิดเดียวกับ Event-Driven และในปฏิบัติการ Microservices แนวคิดการแบ่งหน้าที่ของ Layered ก็ยังอยู่: โฟลเดอร์ <code>web/</code> ทำหน้าที่แสดงผล ไฟล์ <code>index.php</code> ของแต่ละ service เก็บกฎของข้อมูลชุดนั้น และ <code>common/supabase.php</code> ทำหน้าที่ติดต่อฐานข้อมูล</div>
+
+<h2 id="s4-4-2">4.4.2 ปฏิบัติการ CatCare Shop แสดงความแตกต่างอย่างไร</h2>
+<p>จุดเด่นของบทที่ 4 คือทั้ง 3 ปฏิบัติการใช้ร้าน CatCare Shop ร้านเดียวกัน ฐานข้อมูล Supabase เดียวกัน ความแตกต่างที่เห็นจึงมาจากรูปแบบสถาปัตยกรรมล้วน ๆ หัวข้อย่อยต่อไปนี้ทบทวนว่าแต่ละปฏิบัติการพิสูจน์อะไร</p>
+
+<h3 id="h-8138483">ปฏิบัติการ Layered: แบ่งโค้ดเป็น 4 ชั้นในโปรแกรมเดียว</h3>
+<div class="flow"><span>1_presentation.php</span><b>→</b><span>2_business.php</span><b>→</b><span>3_dataaccess.php</span><b>→</b><span>4_database.php</span></div>
+<ul>
+<li>ฟังก์ชันแสดงรายการสินค้าถูกแบ่งเป็น 4 ไฟล์ตาม 4 ชั้น แต่ละไฟล์ require เฉพาะชั้นล่างถัดไป เมื่อเทียบกับไฟล์ <code>0_no_layer_bad_example.php</code> ที่ได้ผลลัพธ์เหมือนกันแต่ยัด HTML กฎธุรกิจ และการเรียกฐานข้อมูลไว้ในไฟล์เดียว จะเห็นว่าแบบแบ่งชั้นเปลี่ยนเกณฑ์ "เหลือน้อย" ได้ด้วยการแก้ 1 บรรทัดในชั้น Business เปลี่ยนสีป้ายได้โดยแก้เฉพาะชั้น Presentation และทดสอบฟังก์ชัน <code>biz_*</code> ได้โดยตรง (ดู <a href="ch4-layered-lab.html#s5">หัวข้อ 5 ของปฏิบัติการ</a>)</li>
+<li>ราคาที่ต้องจ่ายคือโค้ดตอนเริ่มต้นยาวกว่าเล็กน้อยและมีไฟล์มากกว่า แบบไม่แบ่งชั้นจึงได้เปรียบในข้อนี้ข้อเดียว</li>
+<li>ระบบ CatCare Shop ของจริงแยกชั้น Data Access ออกมาแล้ว (<code>inc/supabase.php</code>) แต่ยังไม่ได้แยกชั้น Business Logic ออกจากหน้าเว็บ (ดู <a href="ch4-layered-lab.html#s6">หัวข้อ 6 ของปฏิบัติการ</a>)</li>
+<li>ในมุมของการเปรียบเทียบ 3 รูปแบบ เวอร์ชันนี้ยังเป็น <b>โปรแกรมเดียว</b> เรียกกันด้วยการเรียกฟังก์ชัน ไม่มี HTTP ภายใน จึงเร็วและง่ายที่สุด แต่ถ้าโปรแกรมล่มก็ล่มทั้งระบบ</li>
+</ul>
+
+<h3 id="h-1059054">ปฏิบัติการ Microservices: แยกเป็น 4 service กับหน้าเว็บ 1 ตัว</h3>
+<div class="flow"><span>web</span><b>→ HTTP + JSON →</b><span>auth / product / customer / order service</span><b>→</b><span>Supabase</span></div>
+<ul>
+<li>ระบบเดียวกันถูกแยกเป็น 5 โปรแกรม และทำตามกฎ 3 ข้อ: แต่ละ service เป็นเจ้าของตารางของตัวเอง คุยกันผ่าน HTTP + JSON เท่านั้น และหน้าเว็บไม่รู้จักฐานข้อมูล</li>
+<li>การทดลอง 6 รายการพิสูจน์คุณสมบัติของ Microservices ด้วยการปิด service บางตัว: ปิด <code>product-service</code> แล้วลูกค้าและคำสั่งซื้อยังแสดงได้ (<b>Fault Isolation</b>) แต่การเพิ่มสินค้าเข้าบิลได้ 503 (<b>Dependency</b>) ปิด <code>customer-service</code> แล้วหน้าคำสั่งซื้อแสดง "รหัสลูกค้า 3" แทนชื่อ (<b>Graceful Degradation</b>) และแก้โค้ด <code>product-service</code> แล้วรีสตาร์ทเฉพาะตัวนั้นได้ (<b>Independent Deployment</b>)</li>
+<li>ราคาที่ต้องจ่ายเห็นได้ชัด: หน้าหลักยิง HTTP 7 คำขอต่อการเปิดหน้า 1 ครั้ง จึงช้ากว่า (More network calls) ต้องจัดการ error ที่ส่งต่อข้าม service และไม่มี transaction ข้าม service</li>
+<li>รายละเอียดอยู่ใน <a href="ch4-microservices-lab.html">ปฏิบัติการ Microservices</a> หัวข้อ "การทดลองในห้องเรียน 6 รายการ" และ "เปรียบเทียบกับเวอร์ชันเดิม (Monolith)"</li>
+</ul>
+
+<h3 id="h-dc00864">ปฏิบัติการ Event-Driven: ประกาศเหตุการณ์แล้วให้ worker รับไปทำ</h3>
+<div class="flow"><span>หน้าเว็บ (Producer)</span><b>→ emit() →</b><span>ตาราง events</span><b>→</b><span>worker.php + handlers (Consumer)</span></div>
+<ul>
+<li>หน้าเว็บบันทึกงานของตัวเองแล้วประกาศเหตุการณ์ เช่น <code>OrderItemAdded</code> ลงตาราง <code>events</code> ซึ่งเป็นทั้งคิวและสมุดบันทึกเหตุการณ์ ส่วนการตัดสต็อกและคำนวณยอดบิลย้ายไปเป็นงานของ handler ที่ worker เรียก</li>
+<li>การทดลอง 9 รายการแสดงสิ่งที่อีก 2 แบบไม่มี: ปิด worker แล้วหน้าเว็บยังใช้ได้ (<b>Temporal Decoupling</b>) เปิดกลับมาแล้วงานค้างถูกทำต่อครบ (<b>Durable Queue</b>) ยอดบิลเปลี่ยนตามมาทีหลัง 0–2 วินาที (<b>Eventual Consistency</b>) เหตุการณ์เดียวมีผู้รับหลายราย (<b>Fan-out</b>) และปิดเปิดความสามารถได้โดยไม่แตะหน้าเว็บ (<b>Loose Coupling</b>)</li>
+<li>ราคาที่ต้องจ่าย: ข้อมูลไม่ตรงกันทันที (สต็อกที่ใช้ตรวจตอนเพิ่มสินค้าอาจยังไม่รวมเหตุการณ์ที่ค้างในคิว) งานเกิดทีหลังจึง debug ยากขึ้น และต้องดูแลเรื่อง retry และ Idempotency</li>
+<li>รายละเอียดอยู่ใน <a href="ch4-event-lab.html">ปฏิบัติการ Event-Driven</a> หัวข้อ "การทดลองในห้องเรียน 9 รายการ" และ "เปรียบเทียบ 3 สถาปัตยกรรมของ CatCare Shop"</li>
+</ul>
+
+<h3 id="h-8453252">ตารางเทียบ CatCare Shop ทั้ง 3 เวอร์ชัน</h3>
+<p>ตารางนี้วางร้าน CatCare Shop ทั้ง 3 เวอร์ชันไว้ข้างกัน คอลัมน์แรกคือเวอร์ชันโปรแกรมเดียว (Monolith) ซึ่งในแง่ของการ deploy และการสื่อสารอยู่ฝั่งเดียวกับเวอร์ชัน Layered</p>
+<div class="table-wrap compact"><table>
+<thead><tr><th>หัวข้อ</th><th>Monolith / Layered</th><th>Microservices</th><th>Event-Driven</th></tr></thead>
+<tbody>
+<tr><td>รูปแบบการสื่อสาร</td><td>เรียกฟังก์ชันตรง</td><td>HTTP request/response (รอคำตอบ)</td><td>ประกาศเหตุการณ์ (ไม่รอ)</td></tr>
+<tr><td>ผู้เรียกรู้จักผู้ถูกเรียกไหม</td><td>รู้</td><td>รู้ URL ของ service ปลายทาง</td><td><b>ไม่รู้</b> ว่าใครจะมารับ</td></tr>
+<tr><td>เพิ่มสินค้าเข้าบิล</td><td>หน้าเว็บคำนวณยอดเองทันที</td><td>order-service ขอราคาจาก product-service แล้วคำนวณ</td><td>หน้าเว็บประกาศ <code>OrderItemAdded</code> แล้ว worker ตัดสต็อกและคำนวณยอด</td></tr>
+<tr><td>ความสอดคล้องของข้อมูล</td><td>ทันที</td><td>ทันที (ถ้าทุก service ทำงาน)</td><td><b>ตามมาทีหลัง</b> (eventual)</td></tr>
+<tr><td>ส่วนประมวลผลล่ม</td><td>ทั้งเว็บล่ม</td><td>ฟีเจอร์ที่พึ่ง service นั้นใช้ไม่ได้</td><td>หน้าเว็บยังใช้ได้ งานค้างในคิว รอทำต่อ</td></tr>
+<tr><td>เพิ่มงานใหม่</td><td>แก้หน้าเว็บ</td><td>แก้ service ที่เกี่ยวข้อง</td><td>เพิ่ม handler + 1 บรรทัดใน subscriptions</td></tr>
+<tr><td>ย้อนดูว่าเกิดอะไรขึ้น</td><td>ไม่มีบันทึก</td><td>ดู log แต่ละ service</td><td>ตาราง <code>events</code> คือประวัติทั้งหมด</td></tr>
+<tr><td>ความยาก</td><td>ง่ายสุด</td><td>ปานกลาง</td><td>ปานกลาง แต่ debug ยากขึ้นเพราะงานเกิดทีหลัง</td></tr>
+</tbody>
+</table></div>
+
+<details class="quiz"><summary>ลองตอบ: ถ้าส่วนที่คำนวณยอดบิลหยุดทำงาน ผู้ใช้ของแต่ละเวอร์ชันจะเจออะไร</summary><p>แนวคำตอบ: เวอร์ชัน Monolith / Layered การคำนวณอยู่ในโปรแกรมเดียวกับหน้าเว็บ ถ้าโปรแกรมล่มทั้งเว็บจะใช้ไม่ได้ เวอร์ชัน Microservices การคำนวณอยู่ที่ <code>order-service</code> ฟีเจอร์ที่พึ่ง service นั้นจะใช้ไม่ได้ แต่ส่วนอื่นยังทำงาน ส่วนเวอร์ชัน Event-Driven การคำนวณเป็นงานของ worker หน้าเว็บยังเพิ่มสินค้าเข้าบิลได้ แต่ยอดบิลยังไม่อัปเดต (ขึ้น "⏳ รอ worker อัปเดต") งานค้างในคิวและจะถูกทำต่อเมื่อเปิด worker กลับมา</p></details>
+
+<h2 id="s4-4-3">4.4.3 เลือกรูปแบบสถาปัตยกรรมอย่างไร</h2>
+<p>หลักสำคัญที่บทที่ 4 ย้ำคือ นักพัฒนาซอฟต์แวร์และสถาปนิกซอฟต์แวร์ควรเข้าใจหลายแนวทาง <b>เพื่อเลือกใช้ให้เหมาะกับลักษณะของปัญหา ไม่ใช่เลือกตามความนิยมเพียงอย่างเดียว</b> คำถามต่อไปนี้รวบรวมจากกรณีใช้งานที่เหมาะสม แนวทางเลือกใช้ และข้อสรุปของแต่ละหัวข้อ ใช้ถามตัวเองก่อนตัดสินใจ</p>
+
+<div class="table-wrap"><table>
+<thead><tr><th>คำถามช่วยตัดสินใจ</th><th>ถ้าคำตอบคือ "ใช่"</th></tr></thead>
+<tbody>
+<tr><td>1. งานส่วนใหญ่เป็นการรับคำขอจากหน้าจอ ประมวลผลตามกฎ แล้วอ่านหรือเขียนข้อมูล (Web Application ทั่วไป, CRUD, ERP, ระบบนักศึกษา, ร้านค้าออนไลน์) หรือไม่</td><td>Layered เหมาะสม เพราะเข้าใจง่าย ดูแลรักษาง่าย ทดสอบง่าย</td></tr>
+<tr><td>2. เป็นทีมเล็ก ระบบเล็ก หรือไม่</td><td>เริ่มจากโปรแกรมเดียว (Monolith / Layered) ซึ่งพัฒนาเริ่มต้นง่าย deploy ง่าย และซับซ้อนต่ำ</td></tr>
+<tr><td>3. งานต้องการ "คำตอบทันที" เช่น การดึงข้อมูลหน้าเว็บหรือการเรียก API ทั่วไป หรือไม่</td><td>ใช้แบบ Request-Response ซึ่งเหมาะกับงานถาม-ตอบ</td></tr>
+<tr><td>4. ระบบใหญ่ขึ้นจน Monolith เริ่มแก้ไขโค้ดยาก ต้อง deploy ทั้งก้อน ทีมทำงานชนกัน หรือต้อง scale บางส่วนแยกจากส่วนอื่น หรือไม่</td><td>พิจารณา Microservices ซึ่งเหมาะกับทีมใหญ่ที่แยกกันพัฒนา หรือระบบที่ต้องการขยายบางส่วนได้อิสระ</td></tr>
+<tr><td>5. มีหลายบริการที่ต้องตอบสนองต่อเหตุการณ์เดียวกัน งานหลายส่วนไม่จำเป็นต้องตอบกลับทันที ต้องการลด coupling หรือระบบมีโอกาสเติบโตในอนาคต หรือไม่</td><td>พิจารณา Event-Driven ซึ่งเหมาะกับงานเบื้องหลังและงานที่มีหลายระบบเกี่ยวข้อง</td></tr>
+<tr><td>6. ระบบยังเล็กมาก มีเพียงไม่กี่โมดูล และต้องการความเรียบง่าย หรือไม่</td><td>ยังไม่จำเป็นต้องใช้ Event-Driven หรือแยกเป็น Microservices และระวัง Over-Engineering แม้แต่การแบ่งชั้นก็ไม่ควรแยกเยอะเกินจำเป็น</td></tr>
+<tr><td>7. ทีมพร้อมรับต้นทุนเพิ่มหรือไม่: เครื่องมือ deploy หลาย service, monitoring, message broker, การยอมรับข้อมูลที่ตามมาทีหลัง และการ debug ที่ยากขึ้น</td><td>ถ้ายังไม่พร้อม ข้อได้เปรียบของ Microservices หรือ Event-Driven อาจไม่คุ้มกับความซับซ้อนที่เพิ่มขึ้น</td></tr>
+</tbody>
+</table></div>
+
+<div class="box warn"><span class="box-title">⚠️ ข้อควรระวัง</span>คำถามเหล่านี้ไม่ได้ให้คำตอบเดียวเสมอไป ระบบหนึ่งอาจตอบ "ใช่" หลายข้อพร้อมกัน เช่น ร้านค้าออนไลน์ที่ผู้ใช้ดูสินค้าแล้วต้องได้คำตอบทันที (Request-Response) แต่หลังสั่งซื้อมีทั้งการตัดสต็อก ชำระเงิน แจ้งเตือน และออกรายงานจากเหตุการณ์ <code>OrderCreated</code> เดียว (Event-Driven) ส่วนการตัดสินใจอย่างเป็นขั้นตอนเมื่อเจอโครงการจริงจะเรียนต่อใน <a href="ch6.html">บทที่ 6</a></div>
+
+<details class="quiz"><summary>ลองตอบ: เมื่อนักศึกษาลงทะเบียนเรียนสำเร็จ ระบบการเงิน ระบบตารางเรียน ระบบรายงาน และระบบแจ้งเตือนต้องทำงานต่อ ควรใช้แนวคิดใด</summary><p>แนวคำตอบ: Event-Driven เพราะมีหลายระบบต้องตอบสนองต่อเหตุการณ์เดียวกัน ตรงกับคำถามข้อ 5 ระบบลงทะเบียนเพียงส่ง Event <code>CourseEnrollmentCompleted</code> แล้วระบบการเงินตรวจสอบค่าใช้จ่าย ระบบตารางเรียนเพิ่มรายวิชา ระบบแจ้งเตือนส่งข้อความยืนยัน และระบบรายงานเก็บสถิติ ถ้าใช้ Request-Response ระบบลงทะเบียนต้องเรียกทั้ง 4 ระบบเอง และถ้าระบบใดล่มอาจทำให้การลงทะเบียนมีปัญหา (กรณีศึกษาใน <a href="ch4-event.html#s4-3-8">หัวข้อ 4.3.8</a>)</p></details>
+
+<h2 id="h-e25259f">สรุปบทที่ 4 และทบทวน</h2>
+<div class="box key"><span class="box-title">📌 ประเด็นสำคัญของบทที่ 4</span>
+<ul>
+<li><b>Layered Architecture</b> แบ่งระบบเป็นชั้น ๆ (Presentation, Business Logic, Data Access, Database) ให้แต่ละชั้นมีหน้าที่ชัดเจน เรียกลงทางเดียวตามลำดับ ห้ามข้ามชั้น อาศัยหลัก Dependency Direction, Separation of Concerns และ Modularity ได้ระบบที่เข้าใจง่าย ดูแลรักษาง่าย ทดสอบง่าย เหมาะกับ Web Application และระบบ CRUD แต่อาจช้าเพราะต้องผ่านหลายชั้นและอาจเกิด Over-Engineering ในระบบเล็ก</li>
+<li><b>Microservices Architecture</b> แบ่งระบบใหญ่เป็น services ขนาดเล็กที่ทำงานเฉพาะด้าน แต่ละตัวเป็น Application แยก มี database ของตัวเอง ติดต่อกันผ่าน API (เช่น REST API) โดยมี API Gateway เป็นประตูหลัก ได้ scalability, flexibility และ independent deployment แต่ต้องรับความท้าทายด้าน system complexity, network communication และ distributed data</li>
+<li><b>Event-Driven Architecture</b> ให้ระบบทำงานโดยอาศัยเหตุการณ์เป็นตัวขับเคลื่อน Producer ประกาศ Event ผ่าน Broker แล้ว Consumer ที่สนใจรับไปทำ หัวใจคือ Asynchronous Communication ได้ระบบที่หลวม ขยายง่าย รองรับงานเบื้องหลังและโหลดสูง แต่ออกแบบยากกว่า debug ยาก และข้อมูลอาจไม่ตรงกันทันที</li>
+<li><b>ปฏิบัติการ CatCare Shop</b> ใช้ร้านเดียวกันทั้ง 3 แบบ ทำให้เห็นด้วยตาว่า โปรแกรมเดียวเร็วและง่ายแต่ล่มทั้งระบบ Microservices แยกความเสียหายและ deploy แยกได้แต่ช้าลงและซับซ้อนขึ้น ส่วน Event-Driven ไม่ต้องรอกันและเพิ่มงานใหม่ได้โดยไม่แตะหน้าเว็บแต่ข้อมูลตามมาทีหลัง</li>
+<li><b>การเลือกใช้</b> ไม่มีรูปแบบที่ดีที่สุดเสมอ ทุกรูปแบบคือ Trade-off ต้องเลือกตามลักษณะของปัญหา ขนาดของระบบและทีม และความต้องการคำตอบทันที ไม่ใช่ตามความนิยม</li>
+</ul></div>
+
+<details class="quiz"><summary>คำถามทบทวน 1: ถ้าต้องอธิบายความต่างของการสื่อสารใน 3 รูปแบบด้วยประโยคเดียวต่อแบบ จะอธิบายอย่างไร</summary><p>แนวคำตอบ: Layered ชั้นบนเรียกชั้นล่างถัดไปตามลำดับในโปรแกรมเดียว (เรียกฟังก์ชันตรง) Microservices ส่งคำขอผ่าน API บน network แล้วรอคำตอบ โดยผู้เรียกต้องรู้ที่อยู่ของ service ปลายทาง ส่วน Event-Driven ประกาศเหตุการณ์ผ่าน Broker แล้วทำงานต่อโดยไม่รอ และไม่รู้ว่าใครจะมารับ</p></details>
+<details class="quiz"><summary>คำถามทบทวน 2: เพราะเหตุใด Layered จึงทดสอบง่าย แต่ Microservices ทดสอบยากกว่า</summary><p>แนวคำตอบ: Layered แยกหน้าที่เป็นชั้นชัดเจน จึงทดสอบแต่ละ Layer ได้ เช่น ทดสอบฟังก์ชัน <code>biz_*</code> ของชั้น Business ได้โดยตรงโดยไม่ต้องเปิดเบราว์เซอร์ ส่วน Microservices มีหลาย service ที่ติดต่อกันผ่าน network นอกจาก Unit Test แล้วยังต้องทำ Integration Test และ Contract Test เพื่อตรวจว่า service ทำงานร่วมกันได้ถูกต้อง</p></details>
+<details class="quiz"><summary>คำถามทบทวน 3: "ความสอดคล้องของข้อมูล" ของ 3 รูปแบบต่างกันอย่างไร และเห็นได้จากการทดลองใด</summary><p>แนวคำตอบ: เวอร์ชันโปรแกรมเดียวข้อมูลสอดคล้องทันที Microservices สอดคล้องทันทีถ้าทุก service ทำงาน แต่ทำ transaction ข้าม service ได้ยาก (ใช้ Saga Pattern และ Eventual Consistency) ส่วน Event-Driven ข้อมูลตามมาทีหลัง (eventual) เห็นได้จากการทดลองที่ 3 ของปฏิบัติการ Event-Driven ที่ยอดบิลเปลี่ยนตามมาทีหลัง 0–2 วินาทีหลังกดเพิ่มสินค้า</p></details>
+<details class="quiz"><summary>คำถามทบทวน 4: ระบบจัดการข้อมูลนักศึกษาของคณะ ทีมพัฒนา 2 คน งานส่วนใหญ่คือเพิ่ม ค้น แก้ไข และลบข้อมูล ควรเลือกรูปแบบใด</summary><p>แนวคำตอบ: Layered เพราะเป็นระบบจัดการข้อมูล (CRUD) และระบบนักศึกษา ซึ่งอยู่ในกลุ่มที่เหมาะกับ Layered ทีมเล็กและระบบเล็กเหมาะกับโปรแกรมเดียวที่พัฒนาเริ่มต้นง่ายและซับซ้อนต่ำ ระบบนี้ตรงกับเงื่อนไข "ไม่จำเป็นต้องใช้ EDA" คือมีไม่กี่โมดูล ต้องการความเรียบง่าย และงานส่วนใหญ่เป็นการถาม-ตอบโดยตรง ส่วน Microservices จะเพิ่มความซับซ้อนโดยยังไม่ได้ประโยชน์จากการ scale หรือ deploy แยก</p></details>
+<details class="quiz"><summary>คำถามทบทวน 5: ถ้าต้องการเพิ่มความสามารถ "แต้มสะสมเมื่อบิลจัดส่งแล้ว" ให้ CatCare Shop แต่ละเวอร์ชันต้องแก้ส่วนใด</summary><p>แนวคำตอบ: ตามแถว "เพิ่มงานใหม่" ของตารางเทียบ 3 เวอร์ชัน เวอร์ชันโปรแกรมเดียวต้องแก้หน้าเว็บ เวอร์ชัน Microservices ต้องแก้ service ที่เกี่ยวข้อง ส่วนเวอร์ชัน Event-Driven เขียน handler ใหม่ที่สมัครรับ <code>OrderStatusChanged</code> แล้วเพิ่ม 1 บรรทัดใน <code>subscriptions.php</code> โดยไม่แตะหน้าเว็บที่เป็นผู้ประกาศเลย</p></details>
+
+<div class="box bridge"><span class="box-title">➡️ ต่อไป: บทที่ 5 การออกแบบเพื่อ Scalability, Resilience และ Flexibility</span>ตลอดบทที่ 4 เราได้ยินคำว่า Load Balancer, การ scale แยก service, service หนึ่งล่มแต่ส่วนอื่นยังใช้ได้, retry และ queue มาหลายครั้ง บทที่ 5 นำร้าน CatCare Shop เดิมมาถามต่อว่า ถ้าร้านโตขึ้นมาก ระบบต้องใช้เทคนิคอะไรบ้างจึงจะขยายได้ ไม่ล่มง่าย และรองรับการเปลี่ยนแปลงในอนาคต <a href="ch5.html">ไปหน้าถัดไป</a></div>
+<p class="sources">ที่มา: เรียบเรียงจาก <a class="orig" href="../ch4/%E0%B8%9A%E0%B8%97%E0%B8%97%E0%B8%B5%E0%B9%88%204%20%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B9%81%E0%B8%9A%E0%B8%9A%E0%B8%AA%E0%B8%96%E0%B8%B2%E0%B8%9B%E0%B8%B1%E0%B8%95%E0%B8%A2%E0%B8%81%E0%B8%A3%E0%B8%A3%E0%B8%A1%E0%B8%8B%E0%B8%AD%E0%B8%9F%E0%B8%95%E0%B9%8C%E0%B9%81%E0%B8%A7%E0%B8%A3%E0%B9%8C%20%28Architectural%20Styles%20%26%20Patterns%29%20%281%29.pdf" target="_blank" rel="noopener" title="เปิดไฟล์ต้นฉบับ"><code>ch4/บทที่ 4 รูปแบบสถาปัตยกรรมซอฟต์แวร์ (Architectural Styles &amp; Patterns) (1).pdf</code></a>, <a class="orig" href="../ch4/%E0%B8%9A%E0%B8%97%E0%B8%97%E0%B8%B5%E0%B9%88%204%20%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B9%81%E0%B8%9A%E0%B8%9A%E0%B8%AA%E0%B8%96%E0%B8%B2%E0%B8%9B%E0%B8%B1%E0%B8%95%E0%B8%A2%E0%B8%81%E0%B8%A3%E0%B8%A3%E0%B8%A1%E0%B8%8B%E0%B8%AD%E0%B8%9F%E0%B8%95%E0%B9%8C%E0%B9%81%E0%B8%A7%E0%B8%A3%E0%B9%8C%20%28Architectural%20Styles%20%26%20Patterns%29_Microservices.pdf" target="_blank" rel="noopener" title="เปิดไฟล์ต้นฉบับ"><code>ch4/บทที่ 4 รูปแบบสถาปัตยกรรมซอฟต์แวร์ (Architectural Styles &amp; Patterns)_Microservices.pdf</code></a>, <a class="orig" href="../ch4/%E0%B8%9A%E0%B8%97%E0%B8%97%E0%B8%B5%E0%B9%88%204%20%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B9%81%E0%B8%9A%E0%B8%9A%E0%B8%AA%E0%B8%96%E0%B8%B2%E0%B8%9B%E0%B8%B1%E0%B8%95%E0%B8%A2%E0%B8%81%E0%B8%A3%E0%B8%A3%E0%B8%A1%E0%B8%8B%E0%B8%AD%E0%B8%9F%E0%B8%95%E0%B9%8C%E0%B9%81%E0%B8%A7%E0%B8%A3%E0%B9%8C%20%28Architectural%20Styles%20%26%20Patterns%29_Event.pdf" target="_blank" rel="noopener" title="เปิดไฟล์ต้นฉบับ"><code>ch4/บทที่ 4 รูปแบบสถาปัตยกรรมซอฟต์แวร์ (Architectural Styles &amp; Patterns)_Event.pdf</code></a>, <a class="orig" href="../ch4/CaseStudy_Layered_Architecture.pdf" target="_blank" rel="noopener" title="เปิดไฟล์ต้นฉบับ"><code>ch4/CaseStudy_Layered_Architecture.pdf</code></a>, <a class="orig" href="../ch4/catcarel.zip" target="_blank" rel="noopener" title="เปิดไฟล์ต้นฉบับ"><code>ch4/catcarel.zip</code></a>, <a class="orig" href="../ch4/microservices.zip" target="_blank" rel="noopener" title="เปิดไฟล์ต้นฉบับ"><code>ch4/microservices.zip</code></a>, <a class="orig" href="../ch4/event-driven.zip" target="_blank" rel="noopener" title="เปิดไฟล์ต้นฉบับ"><code>ch4/event-driven.zip</code></a> และอินโฟกราฟิก <a class="orig" href="../ch4/4_microservices_5.png" target="_blank" rel="noopener" title="เปิดไฟล์ต้นฉบับ"><code>ch4/4_microservices_5.png</code></a></p>
+
+</article></main>
+</body>
+</html>

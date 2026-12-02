@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>แบบฝึกหัด 2 Quiz 1: Requirements, Quality Attribute Scenario และหลักการออกแบบ · สถาปัตยกรรมซอฟต์แวร์ 819710</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/toc.js"></script>
+<script src="assets/site.js"></script>
+</head>
+<body>
+<main><article class="content">
+
+<div class="chapter-kicker">แบบฝึกหัดและแบบทดสอบ · แบบฝึกหัด 2</div>
+<h1>Quiz 1: Requirements, Quality Attribute Scenario และหลักการออกแบบ</h1>
+<p class="lead">Quiz เชิงวิเคราะห์ชุด "Quiz หลักการออกแบบสถาปัตยกรรม และ Quality Attributes" รวม 15 คะแนน ข้อละ 3 คะแนน ฝึกแยก FR กับ NFR เขียนข้อกำหนดให้วัดผลได้ เขียน Quality Attribute Scenario ครบ 6 องค์ประกอบ และอ่านโค้ด Python เพื่อชี้ว่าขัดต่อหลักการออกแบบสถาปัตยกรรมข้อใด</p>
+
+<div class="box bridge"><span class="box-title">🔗 เชื่อมจากหน้าก่อน</span>แบบฝึกหัด 1 ให้วิเคราะห์สถาปัตยกรรมระบบสั่งอาหารออนไลน์ตามเนื้อหาบทที่ 1 Quiz ชุดนี้ขยับต่อไปยังเครื่องมือของบทที่ 2 และบทที่ 3 คือหลักการออกแบบ (SoC, Modularity, Loose Coupling, High Cohesion) และการเขียนคุณภาพของระบบให้เป็นตัวเลขที่ตรวจได้ ซึ่งเป็นพื้นฐานของการเลือกรูปแบบสถาปัตยกรรมในบทต่อ ๆ ไป</div>
+
+<div class="box objectives"><span class="box-title">🎯 เมื่อจบหน้านี้ ผู้เรียนจะสามารถ</span>
+<ul>
+<li>จำแนกความต้องการของระบบเป็น Functional Requirements และ Non-Functional Requirements พร้อมให้เหตุผล</li>
+<li>ปรับข้อกำหนดที่คลุมเครือ เช่น "ต้องเร็ว" "ต้องปลอดภัย" ให้มีตัวเลขหรือเงื่อนไขที่วัดผลและทดสอบได้</li>
+<li>เขียน Quality Attribute Scenario ครบ 6 องค์ประกอบจากปัญหาจริง และแปลงเป็น Architectural Requirements</li>
+<li>อ่านโค้ดแล้วชี้ได้ว่าขัดต่อหลัก Separation of Concerns, High Cohesion, Modularity และ Loose Coupling ตรงบรรทัดใด และเกิดผลเสียอย่างไร</li>
+</ul></div>
+
+<div class="box task"><span class="box-title">✍️ วิธีใช้แบบฝึกหัดชุดนี้</span>
+<ol>
+<li>อ่านโจทย์แต่ละข้อแล้วเขียนคำตอบของตนเองลงกระดาษหรือไฟล์ก่อน โดยจับเวลาเหมือนทำ Quiz จริง (ข้อละ 3 คะแนน ควรใช้ราว 10 ถึง 15 นาทีต่อข้อ)</li>
+<li>เมื่อเขียนเสร็จแล้วจึงเปิดกล่อง "เฉลย / ตัวอย่างคำตอบ" ใต้ข้อนั้น เทียบกับคำตอบของตนเองทีละประเด็น และดูรายการ "จุดที่ผู้ตรวจมองหา" เพื่อประเมินคะแนนตนเอง</li>
+<li>ถ้าตอบข้อใดไม่ได้ ให้กลับไปทบทวนหัวข้อที่เกี่ยวข้อง: ข้อ 1 ทบทวน <a href="ch3.html#s3-1">หัวข้อ 3.1 FR vs NFR</a> และ <a href="ch3.html#s3-10">หัวข้อ 3.10 Step 3 การเขียน NFR แบบวัดได้</a> ข้อ 2 ทบทวน <a href="ch3.html#s3-8">หัวข้อ 3.8 การแปลง Business Requirements เป็น Architectural Requirements</a> และ <a href="ch3.html#s3-9">หัวข้อ 3.9 Quality Attribute Scenario</a> ข้อ 3 ทบทวน <a href="ch2.html#s2-1">หัวข้อ 2.1 SoC</a> <a href="ch2.html#s2-2">หัวข้อ 2.2 Modularity และ Loose Coupling</a> และ <a href="ch2.html#s2-3">หัวข้อ 2.3 High Cohesion</a></li>
+</ol>
+</div>
+
+<h2 id="h-34629f0">ใบ Quiz: ข้อมูลผู้ทำและคำชี้แจง</h2>
+<div class="box task"><span class="box-title">✍️ Quiz หลักการออกแบบสถาปัตยกรรม และ Quality Attributes</span>
+<div class="table-wrap"><table>
+<tbody>
+<tr><td>ชื่อ-นามสกุล <span class="blank long"></span></td><td>รหัสนักศึกษา <span class="blank long"></span></td></tr>
+<tr><td>กลุ่มเรียน <span class="blank"></span></td><td>คะแนน <span class="blank"></span> / 15 คะแนน</td></tr>
+</tbody>
+</table></div>
+<p><b>คำชี้แจง:</b> ตอบโดยอธิบายเหตุผลเชิงสถาปัตยกรรมให้ชัดเจน ข้อละ 3 คะแนน รวม 15 คะแนน</p>
+</div>
+
+<h2 id="h-1ecc8f3">ข้อ 1 ระบบลงทะเบียนเรียนออนไลน์: แยก FR/NFR และเขียนข้อกำหนดให้วัดได้</h2>
+<div class="box task"><span class="box-title">✍️ ข้อ 1 (3 คะแนน)</span>
+<p>มหาวิทยาลัยต้องการพัฒนา "ระบบลงทะเบียนเรียนออนไลน์" โดยให้ข้อมูลความต้องการดังนี้</p>
+<ol>
+<li>นักศึกษาสามารถค้นหารายวิชาได้</li>
+<li>นักศึกษาสามารถเพิ่มและถอนรายวิชาได้</li>
+<li>ระบบต้องทำงานรวดเร็ว</li>
+<li>ระบบต้องมีความปลอดภัยสูง</li>
+<li>ระบบต้องรองรับนักศึกษาจำนวนมากในวันเปิดลงทะเบียน</li>
+</ol>
+<p>ตอบคำถามต่อไปนี้</p>
+<ol>
+<li>ข้อใดเป็น Functional Requirements และข้อใดเป็น Non-Functional Requirements</li>
+<li>ปรับปรุงข้อกำหนดที่คลุมเครือให้สามารถวัดผลและทดสอบได้อย่างน้อย 3 ข้อ</li>
+</ol>
+</div>
+
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ข้อ 1</summary>
+<h4>ส่วนที่ 1: จำแนก FR และ NFR</h4>
+<p>หลักที่ใช้ตัดสินมาจาก <a href="ch3.html#s3-1">หัวข้อ 3.1</a>: FR ตอบคำถามว่า "ระบบต้องทำอะไรได้บ้าง" (ฟังก์ชันหรือบริการที่ผู้ใช้เรียกใช้) ส่วน NFR ตอบคำถามว่า "ระบบต้องทำงานดีแค่ไหน" (คุณภาพของการทำงาน)</p>
+<div class="table-wrap compact"><table>
+<thead><tr><th>ข้อ</th><th>ความต้องการ</th><th>ประเภท</th><th>Quality Attribute</th><th>เหตุผล</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>นักศึกษาสามารถค้นหารายวิชาได้</td><td>FR</td><td>(ไม่ใช่ NFR)</td><td>บอกความสามารถที่ระบบต้องมีให้ผู้ใช้เรียกใช้ คือ "ค้นหารายวิชา"</td></tr>
+<tr><td>2</td><td>นักศึกษาสามารถเพิ่มและถอนรายวิชาได้</td><td>FR</td><td>(ไม่ใช่ NFR)</td><td>บอกฟังก์ชันที่ระบบต้องทำ คือ "เพิ่มรายวิชา" และ "ถอนรายวิชา" ถ้าไม่มี ระบบก็ใช้ลงทะเบียนไม่ได้</td></tr>
+<tr><td>3</td><td>ระบบต้องทำงานรวดเร็ว</td><td>NFR</td><td>Performance</td><td>ไม่ได้เพิ่มความสามารถใหม่ แต่บอกว่าฟังก์ชันที่มีอยู่ต้องตอบสนองเร็วแค่ไหน</td></tr>
+<tr><td>4</td><td>ระบบต้องมีความปลอดภัยสูง</td><td>NFR</td><td>Security</td><td>บอกคุณภาพด้านการปกป้องข้อมูลและระบบจากการเข้าถึงที่ไม่ได้รับอนุญาต</td></tr>
+<tr><td>5</td><td>ระบบต้องรองรับนักศึกษาจำนวนมากในวันเปิดลงทะเบียน</td><td>NFR</td><td>Scalability (และ Performance, Availability ในช่วงโหลดสูง)</td><td>บอกความสามารถในการรับภาระเมื่อผู้ใช้เพิ่มขึ้นมาก ไม่ใช่ฟังก์ชันใหม่</td></tr>
+</tbody>
+</table></div>
+<p><b>สรุป:</b> FR คือข้อ 1 และ 2 ส่วน NFR คือข้อ 3, 4 และ 5</p>
+<div class="box bad"><span class="box-title">❌ ความเข้าใจผิดที่พบบ่อย</span>
+<p>นักศึกษาบางคนจัดข้อ 5 เป็น FR เพราะมีคำว่า "นักศึกษา" และ "วันเปิดลงทะเบียน" ซึ่งฟังดูเป็นงานของระบบ แต่ข้อนี้ไม่ได้บอกว่าระบบต้อง "ทำอะไร" เพิ่ม เป็นเพียงการบอกว่าฟังก์ชันเดิม (ค้นหา เพิ่ม ถอน) ต้องยังใช้ได้ดีเมื่อคนเข้ามาพร้อมกันจำนวนมาก จึงเป็น NFR ด้าน Scalability</p>
+</div>
+
+<h4>ส่วนที่ 2: ปรับข้อกำหนดที่คลุมเครือให้วัดผลและทดสอบได้</h4>
+<p>ข้อ 3, 4 และ 5 เป็นข้อกำหนดแบบกำกวมที่ <a href="ch3.html#s3-9">หัวข้อ 3.9</a> ห้ามเขียน ("ต้องเร็ว" "ต้องปลอดภัย" "จำนวนมาก") เพราะไม่มีใครตรวจได้ว่าทำสำเร็จแล้วหรือยัง วิธีแก้คือเติมตัวเลข เงื่อนไข และช่วงเวลา ตามแนวของ <a href="ch3.html#s3-10">Step 3 ในหัวข้อ 3.10</a> (ตัวเลขด้านล่างเป็นตัวอย่างที่สมเหตุสมผล ผู้ตอบกำหนดเองได้แต่ต้องวัดได้จริง)</p>
+<div class="table-wrap compact"><table>
+<thead><tr><th>ข้อกำหนดเดิม</th><th>ข้อกำหนดที่ปรับแล้ว (วัดผลได้)</th><th>สิ่งที่ทำให้วัดได้</th><th>วิธีทดสอบ</th></tr></thead>
+<tbody>
+<tr><td>ระบบต้องทำงานรวดเร็ว</td><td>95% ของการค้นหารายวิชาต้องแสดงผลภายในไม่เกิน 2 วินาที และการเพิ่มหรือถอนรายวิชาต้องยืนยันผลภายในไม่เกิน 3 วินาที ขณะมีผู้ใช้พร้อมกัน 5,000 คน</td><td>สัดส่วนของคำขอ (95%) เวลา (2 และ 3 วินาที) และเงื่อนไขโหลด</td><td>Load test จำลองผู้ใช้ 5,000 คน แล้ววัดเวลาตอบสนองที่ percentile 95</td></tr>
+<tr><td>ระบบต้องมีความปลอดภัยสูง</td><td>ผู้ใช้ทุกคนต้องเข้าสู่ระบบด้วยบัญชีมหาวิทยาลัยก่อนใช้งาน (Authentication) นักศึกษาเพิ่มหรือถอนรายวิชาได้เฉพาะของตนเอง (Authorization ตามบทบาท) ข้อมูลทั้งหมดส่งผ่าน HTTPS และระบบตรวจสอบ token ทุกคำขอ รวมทั้งล็อกบัญชีชั่วคราว 15 นาทีเมื่อใส่รหัสผ่านผิด 5 ครั้งติดต่อกัน</td><td>เงื่อนไขที่ตรวจได้ว่าทำหรือไม่ทำ และตัวเลขจำนวนครั้งและเวลา</td><td>ทดสอบเรียก API โดยไม่มี token หรือใช้ token ของคนอื่น ต้องถูกปฏิเสธ 100% และทดสอบใส่รหัสผิด 5 ครั้ง</td></tr>
+<tr><td>ระบบต้องรองรับนักศึกษาจำนวนมากในวันเปิดลงทะเบียน</td><td>ในวันเปิดลงทะเบียนช่วง 08:00–10:00 ระบบต้องรองรับผู้ใช้พร้อมกันอย่างน้อย 5,000 คน โดยอัตราการลงทะเบียนสำเร็จไม่ต่ำกว่า 99.5% และมี Availability 99.9% ตลอดช่วงลงทะเบียน</td><td>จำนวนผู้ใช้พร้อมกัน ช่วงเวลา อัตราสำเร็จ และร้อยละความพร้อมใช้งาน</td><td>Load test และ stress test ด้วยผู้ใช้ 5,000 คนขึ้นไป แล้วนับคำขอที่สำเร็จ และเก็บ uptime จากระบบ monitoring</td></tr>
+</tbody>
+</table></div>
+<p>สังเกตว่าข้อกำหนดที่ปรับแล้วแต่ละข้อจับคู่กับ Quality Attribute ชัดเจน: ข้อแรกคือ Performance (<a href="ch3.html#s3-4">หัวข้อ 3.4</a>) ข้อที่สองคือ Security ซึ่งครอบคลุม Authentication, Authorization และ Encryption (<a href="ch3.html#s3-6">หัวข้อ 3.6</a>) ข้อที่สามคือ Scalability และ Availability (<a href="ch3.html#s3-3">หัวข้อ 3.3</a> และ <a href="ch3.html#s3-5">หัวข้อ 3.5</a>)</p>
+<div class="box key"><span class="box-title">📌 จุดที่ผู้ตรวจมองหา</span>
+<ul>
+<li>จำแนกถูกครบ 5 ข้อ: FR คือข้อ 1 และ 2, NFR คือข้อ 3, 4 และ 5 พร้อมเหตุผลว่า "ทำอะไร" ต่างจาก "ทำได้ดีแค่ไหน"</li>
+<li>ปรับข้อกำหนดอย่างน้อย 3 ข้อ และทุกข้อมีตัวเลขหรือเงื่อนไขที่ตรวจได้ (เวลา จำนวนผู้ใช้ ร้อยละ ช่วงเวลา การใช้ HTTPS หรือ token)</li>
+<li>ไม่เหลือคำกำกวม เช่น "เร็ว" "สูง" "มาก" "ดี" อยู่ในข้อกำหนดที่ปรับแล้ว</li>
+<li>บอกได้ว่าข้อกำหนดแต่ละข้อเป็น Quality Attribute ใด และทดสอบอย่างไร</li>
+</ul></div>
+</details>
+
+<h2 id="h-39d1b6e">ข้อ 2 ระบบสอบออนไลน์: เขียน Quality Attribute Scenario และ Architectural Requirements</h2>
+<div class="box task"><span class="box-title">✍️ ข้อ 2 (3 คะแนน)</span>
+<p>ระบบสอบออนไลน์ของมหาวิทยาลัยมักเกิดปัญหาในช่วงสอบพร้อมกัน นักศึกษาประมาณ 5,000 คนเข้าสู่ระบบและส่งคำตอบในเวลาใกล้เคียงกัน ทำให้ระบบตอบสนองช้าและบางครั้งบันทึกคำตอบไม่สำเร็จ</p>
+<p>จงเขียน Quality Attribute Scenario จำนวน 1 Scenario โดยต้องประกอบด้วย</p>
+<ol>
+<li>Source</li>
+<li>Stimulus</li>
+<li>Environment</li>
+<li>Artifact</li>
+<li>Response</li>
+<li>Response Measure</li>
+</ol>
+<p>จากนั้นเสนอ Architectural Requirements ที่เหมาะสมอย่างน้อย 1 ข้อ</p>
+</div>
+
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ข้อ 2</summary>
+<h4>ขั้นที่ 1: อ่านปัญหาแล้วเลือก Quality Attribute</h4>
+<p>โจทย์มีอาการ 2 อย่าง คือ "ตอบสนองช้า" (Performance) และ "บันทึกคำตอบไม่สำเร็จ" เมื่อมีผู้ใช้พร้อมกันจำนวนมาก (Scalability และความน่าเชื่อถือของการบันทึกข้อมูล) ต้นเหตุร่วมคือโหลดสูงจากคน 5,000 คนในช่วงเวลาเดียวกัน จึงเลือกเขียน Scenario ด้าน <b>Scalability</b> โดยใส่ตัวเลขด้านเวลาและอัตราสำเร็จไว้ใน Response Measure ด้วย เหมือน Scenario ตัวอย่าง #1 ใน <a href="ch3.html#s3-10">หัวข้อ 3.10</a></p>
+
+<h4>ขั้นที่ 2: Quality Attribute Scenario (Scalability)</h4>
+<div class="table-wrap"><table>
+<thead><tr><th>องค์ประกอบ</th><th>คำถามช่วยคิด</th><th>คำตอบ</th></tr></thead>
+<tbody>
+<tr><td>1. Source</td><td>ใคร/อะไรเป็นต้นเหตุ</td><td>นักศึกษาประมาณ 5,000 คนที่เข้าสอบรายวิชาเดียวกันหรือหลายรายวิชาในรอบเดียวกัน</td></tr>
+<tr><td>2. Stimulus</td><td>เกิดเหตุการณ์อะไร</td><td>เข้าสู่ระบบพร้อมกันตอนเริ่มสอบ และกด "ส่งคำตอบ" ในเวลาใกล้เคียงกัน</td></tr>
+<tr><td>3. Environment</td><td>เกิดเมื่อไร/สภาวะไหน</td><td>ช่วงสอบพร้อมกัน ระบบทำงานภายใต้โหลดสูงสุด (peak load) โดยเฉพาะ 10 นาทีแรกที่ทุกคนเข้าสู่ระบบ และ 5 นาทีสุดท้ายก่อนหมดเวลาที่ทุกคนส่งคำตอบ</td></tr>
+<tr><td>4. Artifact</td><td>ส่วนไหนของระบบได้รับผลกระทบ</td><td>บริการเข้าสู่ระบบ (Authentication), บริการรับและบันทึกคำตอบ (Exam Submission Service) และฐานข้อมูลคำตอบ</td></tr>
+<tr><td>5. Response</td><td>ระบบทำอะไรตอบกลับ</td><td>ระบบกระจายคำขอไปยัง Exam Submission Service หลาย instance ผ่าน Load Balancer รับคำตอบเข้าคิวทันทีแล้วส่งหมายเลขยืนยัน (receipt) กลับไปให้นักศึกษา จากนั้นจึงทยอยบันทึกลงฐานข้อมูล ถ้าการบันทึกครั้งแรกล้มเหลวระบบลองใหม่อัตโนมัติ คำตอบจึงไม่สูญหาย</td></tr>
+<tr><td>6. Response Measure</td><td>วัดผลเป็นตัวเลขอะไร</td><td>รองรับผู้ใช้พร้อมกันอย่างน้อย 5,000 คน, 95% ของการส่งคำตอบได้รับการยืนยันภายในไม่เกิน 2 วินาที, คำตอบที่ได้รับการยืนยันแล้วต้องบันทึกสำเร็จ 100% (สูญหาย 0 รายการ) และการเข้าสู่ระบบสำเร็จไม่ต่ำกว่า 99.5% ภายใน 5 วินาที</td></tr>
+</tbody>
+</table></div>
+<div class="box sample"><span class="box-title">📄 ตัวอย่างข้อความที่เขียนลงเอกสารได้</span>
+<p>เมื่อนักศึกษาประมาณ 5,000 คนเข้าสู่ระบบและส่งคำตอบในเวลาใกล้เคียงกันระหว่างช่วงสอบพร้อมกัน (peak load) บริการเข้าสู่ระบบ บริการรับคำตอบ และฐานข้อมูลคำตอบ ต้องกระจายโหลดไปหลาย instance และรับคำตอบเข้าคิวพร้อมส่งหมายเลขยืนยันกลับทันที โดยรองรับผู้ใช้พร้อมกันอย่างน้อย 5,000 คน 95% ของการส่งคำตอบได้รับการยืนยันภายใน 2 วินาที และคำตอบที่ยืนยันแล้วต้องไม่สูญหายเลย</p>
+</div>
+
+<h4>ขั้นที่ 3: Architectural Requirements</h4>
+<p>ตามเส้นทางใน <a href="ch3.html#s3-8">หัวข้อ 3.8</a> (Business → Quality Attribute → Architectural Requirement) Response ในแต่ละช่องของ Scenario บอกว่าสถาปัตยกรรม "ต้องมีอะไร" จึงเขียนเป็นข้อกำหนดสั้น ๆ ที่ตรวจได้ดังนี้ (โจทย์ขออย่างน้อย 1 ข้อ ข้อ AR-1 ถึง AR-2 เป็นแกนหลัก ข้ออื่นเป็นส่วนเสริม)</p>
+<div class="table-wrap compact"><table>
+<thead><tr><th>รหัส</th><th>Architectural Requirement</th><th>ตอบส่วนใดของ Scenario</th></tr></thead>
+<tbody>
+<tr><td><span class="tag">AR-1</span></td><td>ระบบต้องมี Load Balancer อยู่หน้า Exam Submission Service และต้องเพิ่มจำนวน instance ของบริการได้ (scale out) ตามจำนวนผู้เข้าสอบ</td><td>Response "กระจายโหลด" และ Measure 5,000 คน / 2 วินาที</td></tr>
+<tr><td><span class="tag">AR-2</span></td><td>การส่งคำตอบต้องผ่าน Message Queue: บริการรับคำตอบบันทึกเข้าคิวที่เก็บข้อมูลถาวรแล้วตอบยืนยันทันที ส่วน worker ทยอยดึงจากคิวไปเขียนฐานข้อมูล พร้อม retry เมื่อเขียนล้มเหลว</td><td>Response "รับเข้าคิวและลองใหม่" และ Measure สูญหาย 0 รายการ</td></tr>
+<tr><td><span class="tag">AR-3</span></td><td>หน้าทำข้อสอบต้องบันทึกคำตอบอัตโนมัติ (autosave) เป็นระยะ และส่งคำตอบซ้ำได้โดยไม่เกิดข้อมูลซ้ำ (ใช้รหัสการส่งเดิมทุกครั้ง)</td><td>ลดภาระช่วง 5 นาทีสุดท้าย และกันคำตอบหายเมื่อเครือข่ายหลุด</td></tr>
+<tr><td><span class="tag">AR-4</span></td><td>แยกบริการเข้าสู่ระบบออกจากบริการรับคำตอบ และเก็บข้อมูลข้อสอบที่อ่านอย่างเดียวไว้ใน cache เพื่อลดการอ่านฐานข้อมูลซ้ำ ๆ</td><td>Artifact บริการเข้าสู่ระบบ และ Measure การเข้าสู่ระบบภายใน 5 วินาที</td></tr>
+</tbody>
+</table></div>
+<div class="box warn"><span class="box-title">⚠️ Trade-off ที่ควรเขียนกำกับ</span>
+<p>การใช้คิวทำให้คำตอบถูกบันทึกลงฐานข้อมูลช้ากว่าการกดส่งเล็กน้อย (ไม่ทันที) และระบบมีส่วนประกอบเพิ่มขึ้นที่ต้องดูแล แลกกับการที่ระบบไม่ล่มและคำตอบไม่หาย ซึ่งในบริบทการสอบสำคัญกว่า (ดูวิธีคิด Trade-off ใน <a href="ch2.html#s2-4">หัวข้อ 2.4</a>)</p>
+</div>
+<div class="box key"><span class="box-title">📌 จุดที่ผู้ตรวจมองหา</span>
+<ul>
+<li>Scenario มีครบ 6 องค์ประกอบ และแต่ละช่องตอบคำถามของช่องนั้นจริง (Source คือ "ใคร" ไม่ใช่ "ทำอะไร")</li>
+<li>ใช้ข้อมูลจากโจทย์: 5,000 คน, ช่วงสอบพร้อมกัน, เข้าสู่ระบบและส่งคำตอบ, ปัญหาช้าและบันทึกไม่สำเร็จ</li>
+<li>Response Measure เป็นตัวเลขที่วัดได้ (จำนวนผู้ใช้ เวลา อัตราสำเร็จ) ไม่ใช่ "ระบบต้องไม่ช้า"</li>
+<li>Architectural Requirement อย่างน้อย 1 ข้อ ที่เป็นสิ่งที่สถาปัตยกรรมต้องมี (เช่น Load Balancer, scale out, Message Queue) และเชื่อมโยงกลับไปยัง Response ของ Scenario ได้</li>
+</ul></div>
+</details>
+
+<h2 id="h-195e089">ข้อ 3 วิเคราะห์โค้ด Python OrderManager ตามหลักการออกแบบ</h2>
+<div class="box task"><span class="box-title">✍️ ข้อ 3 (3 คะแนน)</span>
+<p>พิจารณาชุดคำสั่ง Python ต่อไปนี้</p>
+<div class="code-title">OrderManager (Python)</div>
+<pre><code>import sqlite3
+
+class OrderManager:
+
+    def place_order(self, items, coupon, email):
+        # คำนวณราคา
+        total = sum(item["price"] * item["qty"] for item in items)
+
+        if coupon == "DISCOUNT10":
+            total = total * 0.9
+
+        # บันทึกฐานข้อมูล
+        connection = sqlite3.connect("food_shop.db")
+        cursor = connection.cursor()
+
+        cursor.execute(
+            "INSERT INTO orders(total_price) VALUES (?)",
+            (total,)
+        )
+
+        order_id = cursor.lastrowid
+        connection.commit()
+        connection.close()
+
+        # ส่งอีเมล
+        print(f"ส่งอีเมลไปที่ {email}")
+        print(f"ยืนยันคำสั่งซื้อหมายเลข {order_id}")
+
+        # แสดงผล
+        print(f"สั่งซื้อสำเร็จ ยอดรวม {total} บาท")
+</code></pre>
+<p>จงวิเคราะห์ว่า</p>
+<ol>
+<li>ชุดคำสั่งนี้ขัดต่อหลักการสถาปัตยกรรมใดบ้าง</li>
+</ol>
+</div>
+
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ข้อ 3</summary>
+<h4>อ่านโค้ดก่อน: เมธอดเดียวทำ 4 เรื่อง</h4>
+<p>คอมเมนต์ในโค้ดบอกเองว่าเมธอด <code>place_order()</code> มี 4 ช่วง คือ คำนวณราคา บันทึกฐานข้อมูล ส่งอีเมล และแสดงผล โค้ดนี้คือคลาส <code>OrderManager</code> แบบ Low Cohesion ที่เรียนใน <a href="ch2.html#s2-3">หัวข้อ 2.3</a> แต่เขียนด้วย Python และหนักกว่าเดิม เพราะฉบับ PHP ในบทเรียนยังแยกเป็น 4 เมธอด ส่วนฉบับนี้รวมทุกอย่างไว้ในเมธอดเดียว</p>
+<div class="table-wrap compact"><table>
+<thead><tr><th>ช่วงของโค้ด</th><th>ประเภทความรับผิดชอบ (Concern)</th><th>บรรทัดสำคัญ</th></tr></thead>
+<tbody>
+<tr><td>คำนวณราคา</td><td>Business Logic</td><td><code>sum(item["price"] * item["qty"] ...)</code> และ <code>if coupon == "DISCOUNT10"</code></td></tr>
+<tr><td>บันทึกฐานข้อมูล</td><td>Data/Storage</td><td><code>sqlite3.connect("food_shop.db")</code>, <code>INSERT INTO orders</code>, <code>commit()</code></td></tr>
+<tr><td>ส่งอีเมล</td><td>Notification</td><td><code>print(f"ส่งอีเมลไปที่ {email}")</code></td></tr>
+<tr><td>แสดงผล</td><td>Presentation/UI</td><td><code>print(f"สั่งซื้อสำเร็จ ยอดรวม {total} บาท")</code></td></tr>
+</tbody>
+</table></div>
+
+<h4>หลักการที่ถูกละเมิด พร้อมเหตุผลและผลเสีย</h4>
+<div class="table-wrap compact"><table>
+<thead><tr><th>หลักการที่ขัด</th><th>หลักฐานในโค้ด</th><th>ผลเสียเชิงสถาปัตยกรรม</th></tr></thead>
+<tbody>
+<tr><td><b>Separation of Concerns</b> (<a href="ch2.html#s2-1">2.1</a>)</td><td>Presentation (<code>print</code> ผลลัพธ์), Business Logic (คิดราคาและคูปอง) และ Data (SQL) ปนกันอยู่ในเมธอดเดียว</td><td>เปลี่ยนส่วนหนึ่ง เช่น เปลี่ยนจากพิมพ์ทางคอนโซลเป็นหน้าเว็บ หรือเปลี่ยนจาก SQLite เป็นฐานข้อมูลอื่น ต้องแก้ไฟล์เดียวกับกติการาคา เสี่ยงทำส่วนอื่นพัง</td></tr>
+<tr><td><b>High Cohesion</b> (<a href="ch2.html#s2-3">2.3</a>)</td><td>คลาสและเมธอดอธิบายในประโยคเดียวไม่ได้ ต้องพูดว่า "คิดราคา และบันทึกฐานข้อมูล และส่งอีเมล และแสดงผล" จึงเป็น Low Cohesion</td><td>อยากทดสอบการคิดราคาอย่างเดียวก็ต้องมีไฟล์ฐานข้อมูล <code>food_shop.db</code> และเกิดการ "ส่งอีเมล" ทุกครั้ง ทดสอบแยกส่วนไม่ได้</td></tr>
+<tr><td><b>Modularity</b> (<a href="ch2.html#s2-2">2.2</a>)</td><td>ไม่มีโมดูลแยก เช่น Pricing, Order Repository, Notification ทุกอย่างอยู่ก้อนเดียว</td><td>นำส่วนคิดราคาหรือส่วนส่งอีเมลไปใช้ซ้ำที่อื่นไม่ได้ ทีมหลายคนแก้พร้อมกันไม่ได้เพราะทุกคนต้องแก้เมธอดเดียวกัน</td></tr>
+<tr><td><b>Loose Coupling</b> (<a href="ch2.html#s2-2">2.2</a>)</td><td><code>OrderManager</code> ผูกตรงกับ <code>sqlite3</code> และชื่อไฟล์ <code>"food_shop.db"</code> (hard-code) ผูกกับกติกาคูปอง <code>"DISCOUNT10"</code> ที่ฝังในโค้ด และผูกกับการส่งอีเมลแบบ <code>print</code> โดยไม่ผ่าน Interface ใด ๆ</td><td>เปลี่ยนฐานข้อมูล เพิ่มคูปองใหม่ หรือเปลี่ยนเป็นส่งอีเมลจริง/SMS ต้องแก้คลาสนี้ทุกครั้ง แทนที่จะสลับโมดูลที่อยู่หลัง Interface ได้</td></tr>
+</tbody>
+</table></div>
+<p>ผลรวมของการละเมิดทั้ง 4 ข้อคือ Quality Attribute ด้าน <b>Maintainability</b> ต่ำ (<a href="ch3.html#s3-7">หัวข้อ 3.7</a>): แก้ยาก ทดสอบยาก และ "แก้จุดหนึ่ง พังทั้งระบบ" นอกจากนี้การที่ทุกขั้นอยู่ในลำดับเดียวยังทำให้ถ้าขั้นส่งอีเมลล้มเหลวหลัง <code>commit()</code> ไปแล้ว ไม่มีจุดใดรับผิดชอบจัดการข้อผิดพลาดนั้นแยกต่างหาก</p>
+
+<h4>แนวทางแก้ (ส่วนเสริมที่ทำให้คำตอบสมบูรณ์)</h4>
+<p>ใช้แนวคิดเดียวกับการรีแฟกเตอร์ใน <a href="ch2.html#s2-3">หัวข้อ 2.3</a>: แยกเป็น <code>PricingService</code>, <code>OrderRepository</code>, <code>EmailNotifier</code> และ <code>OrderService</code> ที่ทำหน้าที่ประสานงาน โดยส่งโมดูลที่ต้องใช้เข้ามาทาง constructor เพื่อลดการผูกติด และย้ายการแสดงผลออกไปไว้ที่ชั้นผู้เรียกใช้</p>
+<div class="code-title">ตัวอย่างโครงสร้างหลังแยกหน้าที่ (Python)</div>
+<pre><code>import sqlite3
+
+class PricingService:                      # Business Logic เรื่องเดียว
+    def calculate_total(self, items, coupon):
+        total = sum(item["price"] * item["qty"] for item in items)
+        if coupon == "DISCOUNT10":
+            total = total * 0.9
+        return total
+
+class OrderRepository:                     # Data Access เรื่องเดียว
+    def __init__(self, db_path):
+        self.db_path = db_path
+
+    def save(self, total):
+        connection = sqlite3.connect(self.db_path)
+        try:
+            cursor = connection.cursor()
+            cursor.execute("INSERT INTO orders(total_price) VALUES (?)", (total,))
+            connection.commit()
+            return cursor.lastrowid
+        finally:
+            connection.close()
+
+class EmailNotifier:                       # Notification เรื่องเดียว
+    def send_confirmation(self, email, order_id):
+        print(f"ส่งอีเมลไปที่ {email}")
+        print(f"ยืนยันคำสั่งซื้อหมายเลข {order_id}")
+
+class OrderService:                        # ประสานงาน ไม่ทำงานเอง
+    def __init__(self, pricing, repository, notifier):
+        self.pricing = pricing
+        self.repository = repository
+        self.notifier = notifier
+
+    def place_order(self, items, coupon, email):
+        total = self.pricing.calculate_total(items, coupon)
+        order_id = self.repository.save(total)
+        self.notifier.send_confirmation(email, order_id)
+        return order_id, total
+
+# ชั้นแสดงผล (Presentation) อยู่นอก OrderService
+service = OrderService(PricingService(), OrderRepository("food_shop.db"), EmailNotifier())
+order_id, total = service.place_order([{"price": 50, "qty": 2}], "DISCOUNT10", "a@example.com")
+print(f"สั่งซื้อสำเร็จ ยอดรวม {total} บาท")
+</code></pre>
+<p>ผลลัพธ์ของการสั่งซื้อยังเหมือนเดิม แต่ตอนนี้แก้กติกาคูปองได้ที่ <code>PricingService</code> จุดเดียว เปลี่ยนฐานข้อมูลได้ที่ <code>OrderRepository</code> จุดเดียว และทดสอบ <code>OrderService</code> ได้โดยส่งตัวปลอมของ Repository และ Notifier เข้าไปแทน</p>
+<div class="box key"><span class="box-title">📌 จุดที่ผู้ตรวจมองหา</span>
+<ul>
+<li>ระบุหลักการที่ขัดได้ถูกต้อง อย่างน้อย SoC และ High Cohesion และควรกล่าวถึง Modularity และ Loose Coupling ด้วย</li>
+<li>ชี้หลักฐานจากโค้ดจริงของแต่ละหลักการ เช่น <code>sqlite3.connect("food_shop.db")</code> อยู่ในเมธอดเดียวกับ <code>if coupon == "DISCOUNT10"</code> และ <code>print</code></li>
+<li>อธิบายผลเสียเชิงสถาปัตยกรรม (แก้ยาก ทดสอบยาก นำกลับมาใช้ใหม่ไม่ได้ เปลี่ยนเทคโนโลยียาก) ไม่ใช่เพียงบอกชื่อหลักการ</li>
+<li>คำตอบที่ดีเยี่ยมเสนอแนวทางแยกคลาสตามหน้าที่ และบอกว่าแต่ละคลาสใหม่รับผิดชอบเรื่องเดียว</li>
+</ul></div>
+</details>
+
+<h2 id="h-75ed1eb">สรุปทักษะที่ฝึกใน Quiz 1</h2>
+<div class="box key"><span class="box-title">📌 ประเด็นสำคัญ</span>
+<ul>
+<li><b>FR กับ NFR:</b> FR บอกว่าระบบ "ทำอะไร" (ค้นหา เพิ่ม ถอนรายวิชา) NFR บอกว่า "ทำได้ดีแค่ไหน" (เร็ว ปลอดภัย รองรับคนมาก)</li>
+<li><b>NFR ต้องวัดได้:</b> แทนคำกำกวมด้วยตัวเลขและเงื่อนไข เช่น เวลาไม่เกินกี่วินาที ที่ percentile ใด ผู้ใช้พร้อมกันกี่คน ใช้ HTTPS และตรวจ token ทุกคำขอ</li>
+<li><b>Quality Attribute Scenario:</b> ใคร → ทำอะไร → ตอนไหน → กระทบอะไร → ระบบตอบอย่างไร → ต้องดีแค่ไหน แล้วแปลง Response เป็น Architectural Requirements เช่น Load Balancer และ Message Queue</li>
+<li><b>อ่านโค้ดด้วยสายตาสถาปนิก:</b> เมธอดที่มีคอมเมนต์แบ่งเป็นหลายช่วงคนละเรื่อง เป็นสัญญาณของการขัด SoC และ High Cohesion และการ hard-code ฐานข้อมูลหรือกติกาธุรกิจไว้ในคลาสเป็นสัญญาณของ Tight Coupling</li>
+</ul></div>
+
+<div class="box bridge"><span class="box-title">➡️ ต่อไป: Workshop Quality Attribute Scenario: Smart Canteen Queue</span>แบบฝึกหัด 3 ขยายทักษะในข้อ 1 และข้อ 2 ของ Quiz นี้ให้เต็มรูปแบบ คือแยก FR และ NFR ของระบบโรงอาหาร เขียน Quality Attribute Scenario 3 ข้อ แล้วแปลงเป็น Architectural Requirement <a href="ex3.html">ไปหน้าถัดไป</a></div>
+<p class="sources">ที่มา: เรียบเรียงจากไฟล์ Quiz 1 "Quiz หลักการออกแบบสถาปัตยกรรม และ Quality Attributes" (819710 สถาปัตยกรรมซอฟต์แวร์ | Quiz เชิงวิเคราะห์) ของผู้สอน</p>
+
+</article></main>
+</body>
+</html>

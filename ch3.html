@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 3 Quality Attributes และ Non-Functional Requirements · สถาปัตยกรรมซอฟต์แวร์ 819710</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/toc.js"></script>
+<script src="assets/site.js"></script>
+</head>
+<body>
+<main><article class="content">
+
+<div class="chapter-kicker">บทที่ 3 · Quality Attributes &amp; NFR</div>
+<h1>Quality Attributes และ Non-Functional Requirements</h1>
+<p class="lead">บทนี้เปลี่ยนคำว่า “ระบบต้องดี” ให้เป็นข้อกำหนดที่ชัดเจน วัดผลได้ และนำไปออกแบบสถาปัตยกรรมได้จริง เริ่มจากการแยก FR กับ NFR ทำความรู้จัก Quality Attributes 5 ด้าน แล้วฝึกเขียน Quality Attribute Scenario ทีละขั้นจากระบบงานจริง</p>
+
+<div class="box bridge"><span class="box-title">🔗 เชื่อมจากบทที่ 2</span>
+บทที่ 2 จบที่เรื่อง <a href="ch2.html#s2-4">Trade-off</a> ซึ่งบอกว่าก่อนตัดสินใจออกแบบต้องรู้ให้ได้ก่อนว่า “คุณภาพด้านใดสำคัญที่สุดสำหรับระบบนี้” แต่คำว่า “ต้องเร็ว” หรือ “ต้องปลอดภัย” ยังกว้างเกินกว่าจะใช้ตัดสินใจ บทนี้จึงให้เครื่องมือสำหรับระบุคุณภาพเหล่านั้นอย่างเป็นระบบ และเขียนออกมาเป็นตัวเลขที่ตรวจสอบได้ โดยใช้ระบบสั่งอาหารในมหาวิทยาลัยที่คุ้นเคยจากบทที่ 2 เป็นตัวอย่างต่อเนื่อง</div>
+
+<div class="box objectives"><span class="box-title">🎯 เมื่อจบหน้านี้ ผู้เรียนจะสามารถ</span>
+<ul>
+<li>แยก Functional Requirements (FR) กับ Non-Functional Requirements (NFR) ได้</li>
+<li>อธิบาย Quality Attributes ที่พบบ่อย 5 ด้าน คือ Scalability, Performance, Availability, Security และ Maintainability พร้อมแนวคิดหรือตัวชี้วัดของแต่ละด้าน</li>
+<li>เลือก Quality Attributes ที่เกี่ยวข้องกับปัญหาทางธุรกิจของระบบได้</li>
+<li>เขียน Quality Attribute Scenario ที่ชัดเจนและวัดผลได้ (measurable) ครบ 6 องค์ประกอบ</li>
+<li>แปลง Business Requirement เป็น Quality Attribute และ Architectural Requirement ระดับสถาปัตยกรรมได้</li>
+</ul></div>
+
+<p>เนื้อหาของบทนี้มี 2 เรื่องหลัก คือ (1) Functional Requirements vs Non-Functional Requirements และ (2) Quality Attributes จากนั้นจึงนำทั้งสองเรื่องไปใช้จริงใน Workshop แบบทีละขั้น และปิดท้ายด้วยแบบฝึกหัดให้ลงมือทำเอง ลำดับการอ่านเป็นดังนี้</p>
+<div class="table-wrap"><table>
+<thead><tr><th>ช่วง</th><th>หัวข้อ</th><th>ได้อะไร</th></tr></thead>
+<tbody>
+<tr><td>เข้าใจแนวคิด</td><td>3.1 และ 3.2</td><td>รู้ว่า FR ต่างจาก NFR อย่างไร และ Quality Attributes คืออะไร</td></tr>
+<tr><td>รู้จักคุณภาพทีละด้าน</td><td>3.3 ถึง 3.7</td><td>ความหมาย ตัวอย่าง แนวคิดหรือตัวชี้วัด และตัวอย่าง NFR ของคุณภาพทั้ง 5 ด้าน</td></tr>
+<tr><td>เชื่อมสู่การออกแบบ</td><td>3.8 และ 3.9</td><td>วิธีแปลงความต้องการทางธุรกิจเป็นข้อกำหนดเชิงสถาปัตยกรรม และแม่แบบ Scenario 6 องค์ประกอบ</td></tr>
+<tr><td>ลงมือทำ</td><td>3.10 และ 3.11</td><td>Workshop 11 ขั้นกับระบบสั่งอาหารเดลิเวอรี่ของมหาวิทยาลัย และใบงาน Smart Canteen Queue</td></tr>
+</tbody></table></div>
+
+<h2 id="s3-1">3.1 Functional Requirements vs Non-Functional Requirements</h2>
+<p>ความต้องการ (Requirements) ของระบบซอฟต์แวร์แบ่งได้เป็น 2 กลุ่มที่ตอบคำถามคนละข้อ กลุ่มแรกบอกว่าระบบ<b>ทำอะไรได้</b> กลุ่มที่สองบอกว่าระบบ<b>ทำได้ดีแค่ไหน</b> การแยกสองกลุ่มนี้ให้ออกเป็นทักษะแรกของบท เพราะกลุ่มที่สองคือสิ่งที่กำหนดรูปร่างของสถาปัตยกรรม</p>
+
+<h3 id="s3-1-1">3.1.1 Functional Requirements (FR): ระบบต้องทำอะไรได้บ้าง</h3>
+<div class="box key"><span class="box-title">📌 ความหมาย</span>
+<b>Functional Requirements (FR)</b> คือ “ระบบ<em>ต้องทำอะไรได้บ้าง</em>” เป็นความสามารถหลักของระบบที่ผู้ใช้มองเห็นโดยตรง</div>
+<p><b>ตัวอย่าง</b></p>
+<ul>
+<li>ผู้ใช้สามารถสมัครสมาชิกได้</li>
+<li>ผู้ใช้สามารถเข้าสู่ระบบด้วยอีเมลและรหัสผ่าน</li>
+<li>ระบบสามารถบันทึกคำสั่งซื้อได้</li>
+<li>ระบบสามารถคำนวณราคารวมของสินค้าได้</li>
+</ul>
+<p>สังเกตว่าทุกข้อเป็น “สิ่งที่ทำได้” ซึ่งผู้ใช้กดใช้งานแล้วเห็นผลทันที</p>
+<div class="box warn"><span class="box-title">⚠️ ถ้าขาด FR</span>ถ้าไม่มี Functional Requirements → ระบบ “ใช้งานไม่ได้” เพราะไม่มีความสามารถที่ผู้ใช้ต้องการอยู่ในระบบเลย</div>
+
+<h3 id="s3-1-2">3.1.2 Non-Functional Requirements (NFR): ระบบต้องทำงานดีแค่ไหน</h3>
+<div class="box key"><span class="box-title">📌 ความหมาย</span>
+<b>Non-Functional Requirements (NFR)</b> คือ “ระบบ<em>ต้องทำงานดีแค่ไหน</em>” เป็นคุณภาพของระบบ ไม่ใช่ฟังก์ชันใหม่ แต่กำหนด<b>มาตรฐานของการทำงาน</b></div>
+<p><b>ตัวอย่าง</b> แต่ละข้อไม่ได้เพิ่มปุ่มหรือหน้าจอใหม่ให้ระบบ แต่บอกระดับคุณภาพที่ฟังก์ชันเดิมต้องทำให้ได้ และแต่ละข้อสัมพันธ์กับคุณภาพคนละด้านซึ่งจะเรียนต่อในหัวข้อ 3.3 ถึง 3.7</p>
+<div class="table-wrap"><table>
+<thead><tr><th>ตัวอย่าง NFR</th><th>เป็นคุณภาพด้านใด</th><th>เรียนต่อที่</th></tr></thead>
+<tbody>
+<tr><td>ระบบต้องรองรับผู้ใช้พร้อมกัน 10,000 คน</td><td>Scalability</td><td>หัวข้อ 3.3</td></tr>
+<tr><td>ระบบต้องตอบสนองภายใน 2 วินาที</td><td>Performance</td><td>หัวข้อ 3.4</td></tr>
+<tr><td>ระบบต้องออนไลน์ไม่น้อยกว่า 99.9%</td><td>Availability</td><td>หัวข้อ 3.5</td></tr>
+<tr><td>ข้อมูลต้องถูกเข้ารหัส</td><td>Security</td><td>หัวข้อ 3.6</td></tr>
+<tr><td>ระบบต้องแก้ไขและดูแลรักษาได้ง่าย</td><td>Maintainability</td><td>หัวข้อ 3.7</td></tr>
+</tbody></table></div>
+<div class="box warn"><span class="box-title">⚠️ ถ้าขาด NFR</span>ถ้าไม่มี NFR → ระบบ “อาจใช้ได้ แต่ใช้ไม่ดี” เช่น ฟังก์ชันครบทุกอย่าง แต่ช้า ล่มบ่อย หรือข้อมูลรั่ว</div>
+
+<h3 id="s3-1-3">3.1.3 เปรียบเทียบ FR vs NFR</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>ประเด็น</th><th>Functional</th><th>Non-Functional</th></tr></thead>
+<tbody>
+<tr><td>ตอบคำถาม</td><td>ทำอะไรได้</td><td>ทำได้ดีแค่ไหน</td></tr>
+<tr><td>ผู้ใช้มองเห็น</td><td>ชัดเจน</td><td>มองไม่เห็นโดยตรง</td></tr>
+<tr><td>กระทบสถาปัตยกรรม</td><td>น้อย</td><td><b>มาก</b></td></tr>
+<tr><td>ตัวอย่าง</td><td>สมัครสมาชิก</td><td>รองรับผู้ใช้ 10,000 คน</td></tr>
+</tbody></table></div>
+<div class="box key"><span class="box-title">📌 แถวที่ต้องจำ: “กระทบสถาปัตยกรรม”</span>
+ฟังก์ชัน “สมัครสมาชิก” เขียนได้ไม่ว่าระบบจะมีโครงสร้างแบบใด แต่ข้อกำหนด “รองรับผู้ใช้ 10,000 คน” ทำให้ต้องคิดถึงโครงสร้างของทั้งระบบ เช่น จำนวนเครื่อง การกระจายโหลด และการแยกบริการ นี่คือเหตุผลที่สถาปนิกซอฟต์แวร์ให้ความสำคัญกับ NFR เป็นพิเศษ และเป็นเหตุผลที่บทนี้ใช้เวลาส่วนใหญ่กับการเขียน NFR ให้ชัด</div>
+<details class="quiz"><summary>ลองแยก: “ระบบสามารถบันทึกคำสั่งซื้อได้” กับ “ระบบต้องตอบสนองภายใน 2 วินาที” ข้อใดเป็น FR ข้อใดเป็น NFR</summary>
+<p>“ระบบสามารถบันทึกคำสั่งซื้อได้” เป็น FR เพราะตอบคำถามว่าระบบทำอะไรได้ และผู้ใช้มองเห็นโดยตรง ส่วน “ระบบต้องตอบสนองภายใน 2 วินาที” เป็น NFR เพราะไม่ได้เพิ่มฟังก์ชันใหม่ แต่กำหนดมาตรฐานของการทำงานว่าต้องทำได้ดีแค่ไหน (เป็นคุณภาพด้าน Performance)</p></details>
+
+<h2 id="s3-2">3.2 Quality Attributes</h2>
+<div class="box key"><span class="box-title">📌 ความหมาย</span>
+<b>Quality Attributes</b> คือ “คุณสมบัติคุณภาพของระบบซอฟต์แวร์” เป็นหัวใจของ <b>Software Architecture</b> เพราะเป็นตัวกำหนด<em>โครงสร้าง</em> <em>เทคโนโลยี</em> และ<em>การออกแบบ</em>ของระบบ</div>
+<p>NFR แต่ละข้อในหัวข้อ 3.1.2 คือการระบุระดับที่ต้องการของ Quality Attribute ด้านใดด้านหนึ่ง เมื่อรู้ว่าระบบต้องการคุณภาพด้านใดมากเป็นพิเศษ สถาปนิกจึงเลือกโครงสร้างและเทคโนโลยีให้ตอบคุณภาพด้านนั้นได้</p>
+<p><b>Quality Attributes ที่พบบ่อย</b> มี 5 ด้าน แต่ละด้านมีหัวข้อของตัวเองถัดจากนี้</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Quality Attribute</th><th>ชื่อภาษาไทย</th><th>จำสั้น ๆ</th><th>หัวข้อ</th></tr></thead>
+<tbody>
+<tr><td>Scalability</td><td>ความสามารถในการขยายระบบ</td><td>ขยายระบบได้</td><td>3.3</td></tr>
+<tr><td>Performance</td><td>ประสิทธิภาพการทำงาน</td><td>เร็วและมีประสิทธิภาพ</td><td>3.4</td></tr>
+<tr><td>Availability</td><td>ความพร้อมใช้งาน</td><td>พร้อมใช้งานตลอดเวลา</td><td>3.5</td></tr>
+<tr><td>Security</td><td>ความปลอดภัย</td><td>ปลอดภัย เชื่อถือได้</td><td>3.6</td></tr>
+<tr><td>Maintainability</td><td>การดูแลรักษาและแก้ไขระบบ</td><td>ดูแลรักษาและแก้ไขง่าย</td><td>3.7</td></tr>
+</tbody></table></div>
+<p>หัวข้อ 3.3 ถึง 3.7 ใช้โครงเดียวกันทุกด้าน คือ ความหมาย ตัวอย่างสถานการณ์หรือปัญหา แนวคิดที่เกี่ยวข้องหรือตัวชี้วัด และตัวอย่าง NFR เพื่อให้เทียบกันได้ง่าย</p>
+
+<h2 id="s3-3">3.3 Scalability (ความสามารถในการขยายระบบ)</h2>
+<h4>ความหมาย</h4>
+<div class="box key"><span class="box-title">📌 Scalability</span>
+Scalability คือ ความสามารถของระบบในการรองรับผู้ใช้หรือปริมาณงานที่เพิ่มขึ้น <b>โดยไม่ทำให้ระบบช้าหรือพัง</b></div>
+<h4>ตัวอย่างสถานการณ์</h4>
+<ul>
+<li>เว็บขายของที่มีผู้ใช้เพิ่มจาก 100 → 100,000 คน</li>
+<li>แอปเรียนออนไลน์ช่วงสอบปลายภาค</li>
+</ul>
+<p>ทั้งสองกรณีมีจุดร่วมคือ ปริมาณผู้ใช้เพิ่มขึ้นมากจากปกติ ถ้าระบบขยายตามไม่ได้ ผู้ใช้จะพบว่าระบบช้าลงหรือเข้าใช้งานไม่ได้ในช่วงที่ต้องการใช้มากที่สุด</p>
+<h4>แนวคิดที่เกี่ยวข้อง</h4>
+<div class="table-wrap"><table>
+<thead><tr><th>แนวคิด</th><th>ความหมาย</th></tr></thead>
+<tbody>
+<tr><td><b>Vertical Scaling</b></td><td>เพิ่มสเปกเครื่อง</td></tr>
+<tr><td><b>Horizontal Scaling</b></td><td>เพิ่มจำนวนเครื่อง</td></tr>
+<tr><td>Load Balancer</td><td>ตัวกระจายโหลด รับคำขอจากผู้ใช้แล้วกระจายไปยังเครื่องหลายเครื่อง ใช้คู่กับการเพิ่มจำนวนเครื่อง</td></tr>
+<tr><td>Microservices</td><td>การแยกระบบเป็นบริการย่อย ทำให้ขยายเฉพาะบริการที่รับภาระหนักได้ (เรียนละเอียดใน <a href="ch4-microservices.html">หัวข้อ 4.2</a>)</td></tr>
+</tbody></table></div>
+<p>แนวคิดทั้ง 4 นี้จะกลับมาอีกครั้งพร้อมรายละเอียดและตัวอย่างใน <a href="ch5.html">บทที่ 5</a> ในบทนี้ให้รู้จักชื่อและความหมายสั้น ๆ เพื่อใช้เขียนข้อกำหนดก่อน</p>
+<h4>ตัวอย่าง NFR</h4>
+<div class="box sample"><span class="box-title">📄 ตัวอย่าง NFR ด้าน Scalability</span>
+ระบบต้องรองรับผู้ใช้พร้อมกันอย่างน้อย 50,000 คน โดย response time ไม่เกิน 3 วินาที</div>
+<p>ข้อกำหนดนี้มีตัวเลข 2 ตัวที่ทำงานคู่กัน คือ จำนวนผู้ใช้พร้อมกัน (50,000 คน) และเวลาตอบสนองที่ยังต้องรักษาไว้ได้ (ไม่เกิน 3 วินาที) จึงตรงกับความหมายว่ารองรับปริมาณที่เพิ่มขึ้น “โดยไม่ทำให้ระบบช้าหรือพัง”</p>
+
+<h2 id="s3-4">3.4 Performance (ประสิทธิภาพการทำงาน)</h2>
+<h4>ความหมาย</h4>
+<div class="box key"><span class="box-title">📌 Performance</span>
+Performance คือ ความเร็วและประสิทธิภาพในการตอบสนองของระบบ</div>
+<h4>ตัวชี้วัดที่พบบ่อย</h4>
+<div class="table-wrap"><table>
+<thead><tr><th>ตัวชี้วัด</th><th>ใช้บอกอะไร</th></tr></thead>
+<tbody>
+<tr><td>Response Time</td><td>เวลาตอบสนอง คือเวลาที่ผู้ใช้รอตั้งแต่ส่งคำขอจนได้ผลลัพธ์ เช่น “ภายใน 2 วินาที”</td></tr>
+<tr><td>Throughput</td><td>ปริมาณงานที่ระบบทำได้ต่อหน่วยเวลา เช่น จำนวน request ต่อวินาที (req/sec)</td></tr>
+<tr><td>Latency</td><td>ความหน่วง คือระยะเวลาที่ล่าช้าระหว่างการส่งคำขอกับการเริ่มได้รับการตอบกลับ</td></tr>
+</tbody></table></div>
+<h4>ตัวอย่างปัญหา</h4>
+<ul>
+<li>กดปุ่มแล้วรอ 10 วินาที</li>
+<li>หน้าเว็บโหลดช้า</li>
+</ul>
+<h4>ตัวอย่าง NFR</h4>
+<div class="box sample"><span class="box-title">📄 ตัวอย่าง NFR ด้าน Performance</span>
+ระบบต้องตอบสนองคำสั่งค้นหาภายใน 2 วินาที สำหรับผู้ใช้ 95% ของทั้งหมด</div>
+<p>ข้อกำหนดนี้ระบุครบ 3 อย่าง คือ งานที่วัด (คำสั่งค้นหา) เกณฑ์เวลา (ภายใน 2 วินาที) และสัดส่วนที่ต้องทำได้ (ผู้ใช้ 95% ของทั้งหมด) การระบุสัดส่วนทำให้ตรวจสอบได้จริง เพราะไม่ได้เรียกร้องว่าทุกคำขอต้องเร็วเท่ากันหมด</p>
+<div class="box warn"><span class="box-title">⚠️ อย่าสับสนกับ Scalability</span>
+Scalability ถามว่า “เมื่อผู้ใช้หรือปริมาณงาน<b>เพิ่มขึ้น</b> ระบบยังรับได้หรือไม่” ส่วน Performance ถามว่า “ระบบ<b>ตอบสนองเร็ว</b>แค่ไหน” แม้ในช่วงเวลาปกติ ความต่างนี้จะเห็นชัดเมื่อเขียน Scenario ของทั้งสองด้านเทียบกันใน Step 4 และ Step 5 ของหัวข้อ 3.10</div>
+
+<h2 id="s3-5">3.5 Availability (ความพร้อมใช้งาน)</h2>
+<h4>ความหมาย</h4>
+<div class="box key"><span class="box-title">📌 Availability</span>
+Availability คือ ระบบ “เปิดใช้งานได้ตลอดเวลา” แค่ไหน</div>
+<p>Availability จึงไม่ได้ถามว่าระบบเร็วหรือไม่ แต่ถามว่าเมื่อผู้ใช้ต้องการใช้งาน ระบบพร้อมให้ใช้หรือไม่ ช่วงเวลาที่ระบบใช้งานไม่ได้เรียกว่า <b>Downtime</b></p>
+<h4>ตัวอย่างระบบที่ Availability สำคัญมาก</h4>
+<ul>
+<li>ระบบธนาคาร</li>
+<li>ระบบลงทะเบียนเรียน</li>
+<li>ระบบโรงพยาบาล</li>
+</ul>
+<p>ทั้งสามระบบมีจุดร่วมคือ ถ้าระบบหยุดให้บริการในเวลาที่ผู้ใช้ต้องการ จะเกิดความเสียหายทันที เช่น ทำธุรกรรมไม่ได้ ลงทะเบียนไม่ทันกำหนด หรือเข้าถึงข้อมูลการรักษาไม่ได้</p>
+
+<h3 id="h-343d968">ค่า Availability ที่พบและ Downtime ต่อปี</h3>
+<p>Availability เขียนเป็นร้อยละของเวลาที่ระบบพร้อมใช้งาน ยิ่งมีเลข 9 มาก เวลาที่ยอมให้ระบบหยุดได้ต่อปีก็ยิ่งน้อยลง</p>
+<div class="table-wrap"><table>
+<thead><tr><th>ค่า Availability</th><th>Downtime ต่อปี</th><th>ที่มาของตัวเลข (1 ปี = 365 วัน)</th></tr></thead>
+<tbody>
+<tr><td>99%</td><td>~3.65 วัน</td><td>ยอมให้หยุดได้ 1% ของปี คือ 365 × 0.01 = 3.65 วัน</td></tr>
+<tr><td>99.9%</td><td>~8.7 ชั่วโมง</td><td>ยอมให้หยุดได้ 0.1% ของปี คือ 8,760 ชั่วโมง × 0.001 ≈ 8.7 ชั่วโมง</td></tr>
+<tr><td>99.99%</td><td>~52 นาที</td><td>ยอมให้หยุดได้ 0.01% ของปี คือ 525,600 นาที × 0.0001 ≈ 52 นาที</td></tr>
+</tbody></table></div>
+<p>เครื่องหมาย ~ หมายถึงค่าประมาณ สิ่งที่ควรสังเกตคือ การเพิ่มเลข 9 เพียงหนึ่งตัวทำให้ Downtime ที่ยอมรับได้ลดลงประมาณ 10 เท่า จากหลายวัน เหลือไม่กี่ชั่วโมง และเหลือไม่ถึงหนึ่งชั่วโมงต่อปี ระบบจึงต้องมีกลไกรองรับความผิดพลาดมากขึ้นตามไปด้วย</p>
+<h4>ตัวอย่าง NFR</h4>
+<div class="box sample"><span class="box-title">📄 ตัวอย่าง NFR ด้าน Availability</span>
+ระบบต้องมี Availability ไม่น้อยกว่า 99.9% ต่อปี</div>
+<p>เมื่อเทียบกับตารางข้างบน ข้อกำหนดนี้หมายความว่าตลอดทั้งปีระบบหยุดให้บริการรวมกันได้ไม่เกินประมาณ 8.7 ชั่วโมง</p>
+<details class="quiz"><summary>ลองคิด: ถ้ากำหนด Availability 99.9% ต่อเดือน ระบบหยุดได้รวมประมาณกี่นาทีต่อเดือน</summary>
+<p>ประมาณ 43 นาทีต่อเดือน (คิดจากเดือนที่มี 30 วัน คือ 43,200 นาที × 0.001 ≈ 43 นาที) ตัวเลขนี้คือค่าเดียวกับที่ใช้ใน Scenario ตัวอย่าง #3 ของหัวข้อ 3.10 ซึ่งเขียนว่า downtime รวมไม่เกิน 43 นาที/เดือน (99.9%)</p></details>
+
+<h2 id="s3-6">3.6 Security (ความปลอดภัย)</h2>
+<h4>ความหมาย</h4>
+<div class="box key"><span class="box-title">📌 Security</span>
+Security คือ การปกป้องข้อมูลและระบบจากการเข้าถึงที่ไม่ได้รับอนุญาต</div>
+<h4>ประเด็นสำคัญ</h4>
+<div class="table-wrap"><table>
+<thead><tr><th>ประเด็น</th><th>ความหมาย</th><th>คำถามที่ตอบ</th></tr></thead>
+<tbody>
+<tr><td>Authentication</td><td>ยืนยันตัวตน</td><td>ผู้ที่เข้ามาเป็นใคร เป็นคนที่อ้างจริงหรือไม่</td></tr>
+<tr><td>Authorization</td><td>สิทธิ์การเข้าถึง</td><td>ผู้ใช้คนนี้มีสิทธิ์ทำหรือดูสิ่งนี้หรือไม่</td></tr>
+<tr><td>Encryption</td><td>การเข้ารหัสข้อมูล</td><td>ถ้ามีผู้ดักหรือขโมยข้อมูลไปได้ จะอ่านข้อมูลออกหรือไม่</td></tr>
+<tr><td>Protection จากการโจมตี</td><td>การป้องกันระบบจากการโจมตี</td><td>เมื่อมีผู้พยายามโจมตี ระบบป้องกันตัวเองได้หรือไม่</td></tr>
+</tbody></table></div>
+<h4>ตัวอย่าง NFR</h4>
+<div class="box sample"><span class="box-title">📄 ตัวอย่าง NFR ด้าน Security</span>
+ข้อมูลผู้ใช้ต้องถูกเข้ารหัสทั้งขณะจัดเก็บและส่งผ่านเครือข่าย และต้องมีระบบกำหนดสิทธิ์ตามบทบาทผู้ใช้</div>
+<p>ข้อกำหนดนี้รวม 2 ประเด็นไว้ในข้อเดียว ส่วนแรก (เข้ารหัสทั้งขณะจัดเก็บและส่งผ่านเครือข่าย) คือเรื่อง Encryption ส่วนที่สอง (กำหนดสิทธิ์ตามบทบาทผู้ใช้) คือเรื่อง Authorization</p>
+
+<h2 id="s3-7">3.7 Maintainability (การดูแลรักษาและแก้ไขระบบ)</h2>
+<h4>ความหมาย</h4>
+<div class="box key"><span class="box-title">📌 Maintainability</span>
+Maintainability คือ ความง่ายในการแก้ไข ปรับปรุง และพัฒนาระบบในอนาคต</div>
+<p>คุณภาพด้านนี้ต่างจาก 4 ด้านก่อนหน้าตรงที่ผู้ได้รับผลโดยตรงคือทีมพัฒนา ไม่ใช่ผู้ใช้ปลายทาง แต่สุดท้ายผู้ใช้ก็ได้รับผลด้วย เพราะระบบที่แก้ยากจะเพิ่มฟีเจอร์ได้ช้าและมีข้อผิดพลาดง่าย</p>
+<div class="grid-2">
+<div class="box bad"><span class="box-title">❌ ตัวอย่างระบบที่ Maintainability ต่ำ</span>
+<ul>
+<li>โค้ดยาวไฟล์เดียว</li>
+<li>แก้จุดหนึ่ง พังทั้งระบบ</li>
+<li>ไม่มีเอกสาร</li>
+</ul></div>
+<div class="box key"><span class="box-title">✅ แนวคิดที่ช่วย</span>
+<ul>
+<li>Modular Design</li>
+<li>Clean Architecture</li>
+<li>Documentation</li>
+<li>Automated Testing</li>
+</ul></div>
+</div>
+<p>แนวคิดที่ช่วยทั้ง 4 ข้อเชื่อมกับบทอื่นของรายวิชาดังนี้</p>
+<div class="table-wrap"><table>
+<thead><tr><th>แนวคิดที่ช่วย</th><th>ช่วยอย่างไร</th></tr></thead>
+<tbody>
+<tr><td>Modular Design</td><td>การออกแบบเป็นโมดูล แบ่งระบบเป็นส่วนย่อยที่มีหน้าที่ชัดเจน จึงไม่ต้องรวมโค้ดทั้งหมดไว้ในไฟล์เดียว และแก้ส่วนหนึ่งได้โดยกระทบส่วนอื่นน้อย (หลักการจาก <a href="ch2.html">บทที่ 2</a>)</td></tr>
+<tr><td>Clean Architecture</td><td>แนวทางจัดโครงสร้างโค้ดให้เป็นระเบียบและแยกความรับผิดชอบชัดเจน</td></tr>
+<tr><td>Documentation</td><td>การทำเอกสาร ทำให้ผู้ที่มาดูแลต่อเข้าใจระบบได้ (เรียนวิธีเขียนใน <a href="ch8.html">บทที่ 8</a>)</td></tr>
+<tr><td>Automated Testing</td><td>การทดสอบอัตโนมัติ ช่วยตรวจได้เร็วว่าการแก้ไขครั้งใหม่ทำให้ส่วนเดิมเสียหายหรือไม่</td></tr>
+</tbody></table></div>
+<h4>ตัวอย่าง NFR</h4>
+<div class="box sample"><span class="box-title">📄 ตัวอย่าง NFR ด้าน Maintainability</span>
+ระบบต้องสามารถเพิ่มฟังก์ชันใหม่ได้ โดยไม่กระทบส่วนอื่นของระบบ</div>
+<p>ข้อกำหนดนี้เป็นด้านกลับของอาการ “แก้จุดหนึ่ง พังทั้งระบบ” ในหัวข้อ 3.10 (Step 8) จะเห็นวิธีเขียนคุณภาพด้านนี้ให้วัดได้ด้วยจำนวนวันที่ใช้แก้ไขและผลการทดสอบ</p>
+
+<h2 id="s3-8">3.8 การแปลง Business Requirements เป็น Architectural Requirements</h2>
+<p>ผู้ใช้และเจ้าของระบบพูดถึงความต้องการด้วยภาษาธุรกิจ ซึ่งยังนำไปออกแบบโดยตรงไม่ได้ งานของสถาปนิกคือ “แปล” ความต้องการนั้นลงมาทีละระดับ โดยมี Quality Attributes ที่เรียนมาในหัวข้อ 3.3 ถึง 3.7 เป็นสะพานเชื่อมตรงกลาง</p>
+<div class="box case"><span class="box-title">🧩 ตัวอย่าง Business Requirement</span>
+“ระบบต้องรองรับผู้ใช้จำนวนมากในช่วงโปรโมชั่น”</div>
+
+<h3 id="h-e19e8af">ตัวอย่างการแปลง 3 ระดับ: Business, Quality Attribute, Architectural Requirement</h3>
+<div class="flow"><span>Business Requirement</span><b>→</b><span>Quality Attribute</span><b>→</b><span>Architectural Requirement</span></div>
+<div class="table-wrap"><table>
+<thead><tr><th>ระดับ</th><th>ตัวอย่าง</th></tr></thead>
+<tbody>
+<tr><td>Business</td><td>รองรับผู้ใช้จำนวนมาก</td></tr>
+<tr><td>Quality Attribute</td><td>Scalability, Performance</td></tr>
+<tr><td>Architectural Requirement</td><td>ต้องใช้ Load Balancer และสามารถ scale server ได้</td></tr>
+</tbody></table></div>
+<p>อ่านตารางจากบนลงล่างเป็นคำถาม 3 ข้อต่อเนื่องกัน</p>
+<ol class="steps">
+<li><b>ธุรกิจต้องการอะไร</b> ต้องการให้ระบบรองรับผู้ใช้จำนวนมากในช่วงโปรโมชั่น</li>
+<li><b>ความต้องการนี้คือคุณภาพด้านใด</b> “ผู้ใช้จำนวนมาก” คือ Scalability และเมื่อคนมากแล้วระบบยังต้องตอบสนองได้เร็ว จึงเกี่ยวกับ Performance ด้วย</li>
+<li><b>สถาปัตยกรรมต้องมีอะไรจึงจะได้คุณภาพนั้น</b> ต้องใช้ Load Balancer และสามารถ scale server ได้ ซึ่งเป็นแนวคิดจากหัวข้อ 3.3</li>
+</ol>
+<p>เมื่อทำครบทั้งสามระดับ <b>ผลลัพธ์ที่ต้องการ</b>คือ ระบบรองรับผู้ใช้จำนวนมากได้เร็ว ไม่ล่ม ซึ่งตอบความต้องการทางธุรกิจที่ตั้งไว้ตอนต้น</p>
+<div class="box warn"><span class="box-title">⚠️ จุดที่ยังขาด</span>
+ตารางนี้ยังไม่บอกว่า “จำนวนมาก” คือกี่คน และ “เร็ว” คือกี่วินาที ถ้าไม่มีตัวเลขก็ตรวจไม่ได้ว่าสถาปัตยกรรมที่เลือกเพียงพอหรือไม่ เครื่องมือที่ใช้เติมตัวเลขให้ขั้นกลางคือ Quality Attribute Scenario ในหัวข้อ 3.9</div>
+
+<h3 id="h-1f68c42">ภาพรวมหัวข้อ 3.1 ถึง 3.8 ในอินโฟกราฟิกเดียว</h3>
+<p>ก่อนไปต่อ ใช้อินโฟกราฟิกนี้ทบทวนสิ่งที่เรียนมาทั้งหมด ไล่จากบนลงล่างตามลำดับหัวข้อ คือ FR vs NFR และตารางเปรียบเทียบ ความหมายของ Quality Attributes คุณภาพ 5 ด้านพร้อมตัวอย่าง NFR และแนวคิดหรือตัวชี้วัดของแต่ละด้าน และแถวล่างสุดคือการแปลง Business Requirement เป็น Architectural Requirement</p>
+<figure><img src="images/ch3-qa.jpg" alt="อินโฟกราฟิกสรุปบทที่ 3 แสดง FR เทียบ NFR ความหมายของ Quality Attributes คุณภาพ 5 ด้าน คือ Scalability Performance Availability Security Maintainability พร้อมตัวอย่าง NFR และการแปลง Business Requirement เป็น Architectural Requirement" width="864" height="1821" loading="lazy">
+<figcaption>สรุปหัวข้อ 3.1 ถึง 3.8 สังเกตว่าคุณภาพทุกด้านมีกล่อง “ตัวอย่าง NFR” ของตัวเอง และแถวล่างสุดมี 4 ช่องเรียงกัน คือ Business Requirement, Quality Attributes, Architectural Requirement และผลลัพธ์ที่ต้องการ</figcaption></figure>
+<div class="box key"><span class="box-title">📌 สรุปในอินโฟกราฟิก</span>
+<ul>
+<li>FR คือ “ต้องทำอะไรได้บ้าง”</li>
+<li>NFR คือ “ต้องทำงานดีแค่ไหน”</li>
+<li>Quality Attributes ช่วยกำหนดสถาปัตยกรรม ให้ระบบ “ใช้งานได้ดี น่าเชื่อถือ และขยายได้”</li>
+</ul></div>
+
+<h2 id="s3-9">3.9 Quality Attribute Scenario: แม่แบบ 6 องค์ประกอบ</h2>
+<p>NFR ที่ดีต้องวัดผลได้ <b>Quality Attribute Scenario</b> คือวิธีเขียนคุณภาพหนึ่งด้านออกมาเป็น “สถานการณ์” ที่เจาะจง ว่าใครหรืออะไรทำให้เกิดเหตุการณ์ใด ในสภาวะใด กับส่วนใดของระบบ แล้วระบบต้องตอบสนองอย่างไร และวัดผลด้วยตัวเลขใด เมื่อเขียนครบ ทุกคนในทีมจะเข้าใจคุณภาพข้อนั้นตรงกันและนำไปทดสอบได้</p>
+
+<h3 id="h-c96cda7">องค์ประกอบ 6 ส่วนของ Scenario และคำถามช่วยคิด</h3>
+<p>Template มาตรฐานของ Quality Attribute Scenario มี 6 ข้อเรียงตามลำดับนี้เสมอ</p>
+<div class="table-wrap"><table>
+<thead><tr><th>ลำดับ</th><th>องค์ประกอบ</th><th>คำถามช่วยคิด</th><th>จำง่าย</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Source</td><td>ใคร/อะไรเป็นต้นเหตุ</td><td>ใคร</td></tr>
+<tr><td>2</td><td>Stimulus</td><td>เกิดเหตุการณ์อะไร</td><td>ทำอะไร</td></tr>
+<tr><td>3</td><td>Environment</td><td>เกิดเมื่อไร/สภาวะไหน</td><td>ตอนไหน</td></tr>
+<tr><td>4</td><td>Artifact</td><td>ส่วนไหนของระบบได้รับผล</td><td>กระทบอะไร</td></tr>
+<tr><td>5</td><td>Response</td><td>ระบบทำอะไรตอบกลับ</td><td>ระบบตอบอย่างไร</td></tr>
+<tr><td>6</td><td>Response Measure</td><td>วัดผลเป็นตัวเลขอะไร</td><td>ต้องดีแค่ไหน</td></tr>
+</tbody></table></div>
+<div class="box key"><span class="box-title">📌 จำง่าย</span>
+<b>ใคร → ทำอะไร → ตอนไหน → กระทบอะไร → ระบบตอบอย่างไร → ต้องดีแค่ไหน</b></div>
+<div class="flow"><span>Source</span><b>→</b><span>Stimulus</span><b>→</b><span>Environment</span><b>→</b><span>Artifact</span><b>→</b><span>Response</span><b>→</b><span>Response Measure</span></div>
+
+<h3 id="h-0cb0687">ภาพรวม: Scenario อยู่ตรงไหนระหว่างธุรกิจกับสถาปัตยกรรม</h3>
+<p>Scenario ทำหน้าที่เป็นขั้นกลางของการแปลงในหัวข้อ 3.8 โดยรับคำบ่นหรือความต้องการทางธุรกิจเข้ามา แล้วส่งออกเป็นตัวเลขที่ใช้ตัดสินได้ว่าสถาปัตยกรรมต้องมีอะไร เส้นทางเต็มที่จะฝึกใน Workshop เป็นดังนี้</p>
+<div class="flow"><span>ปัญหาทางธุรกิจ</span><b>→</b><span>FR และ NFR</span><b>→</b><span>Quality Attribute</span><b>→</b><span>Scenario 6 องค์ประกอบ</span><b>→</b><span>Architectural Requirements</span></div>
+<div class="grid-2">
+<div class="box warn"><span class="box-title">⚠️ กติกา</span>
+ห้ามเขียน NFR แบบกำกวม เช่น “ต้องเร็ว”, “ต้องปลอดภัย”, “ต้องดี” เพราะไม่มีใครตรวจได้ว่าทำสำเร็จแล้วหรือยัง</div>
+<div class="box key"><span class="box-title">✅ ให้ใช้คำที่ “วัดผลได้”</span>
+เช่น ภายในกี่วินาที / รองรับกี่คน / uptime เท่าไร ตัวเลขเหล่านี้คือสิ่งที่จะไปอยู่ในช่อง Response Measure</div>
+</div>
+<p>หัวข้อ 3.10 จะใช้แม่แบบนี้เขียน Scenario ฉบับสมบูรณ์ 5 ข้อ ครบทั้ง 5 Quality Attributes จากระบบเดียวกัน</p>
+
+<h2 id="s3-10">3.10 Workshop ทีละขั้น: เขียน Quality Attribute Scenario จากระบบงานจริง</h2>
+<p>Workshop นี้พาทำตั้งแต่อ่านปัญหาทางธุรกิจจนได้ข้อกำหนดเชิงสถาปัตยกรรม แบ่งเป็น 3 ส่วน รวม 11 ขั้น (Step by Step) ทุกขั้นมีตัวอย่างคำตอบจากระบบเดียวกัน ให้อ่านตัวอย่างแล้วลองทำตามกับระบบของตนเองไปพร้อมกัน</p>
+<div class="table-wrap"><table>
+<thead><tr><th>ส่วน</th><th>ขั้น</th><th>สิ่งที่ทำ</th><th>ผลที่ได้</th></tr></thead>
+<tbody>
+<tr><td>ส่วนที่ 1: แยก FR vs NFR</td><td>Step 1–3</td><td>อ่านโจทย์ธุรกิจ เขียน FR แบบสั้น เขียน NFR แบบวัดได้</td><td>รายการ FR และ NFR ที่มีตัวเลข</td></tr>
+<tr><td>ส่วนที่ 2: เขียน Quality Attribute Scenario</td><td>Step 4–8</td><td>เขียน Scenario ทีละคุณภาพ: Scalability, Performance, Availability, Security, Maintainability</td><td>Scenario ฉบับสมบูรณ์ 5 ข้อ</td></tr>
+<tr><td>ส่วนที่ 3: แปลง Scenario → Architectural Requirements</td><td>Step 9–11</td><td>แยกสิ่งที่สถาปัตยกรรมต้องมี เขียนเป็นข้อกำหนดสั้น ๆ ที่ตรวจได้ และทำตาราง Mapping</td><td>ข้อกำหนดเชิงสถาปัตยกรรม และตาราง Business → QA → Architecture</td></tr>
+</tbody></table></div>
+
+<h3 id="h-f738fd4">เป้าหมายการเรียนรู้ของ Workshop</h3>
+<p>เมื่อทำ workshop นี้จบ นักศึกษาจะสามารถ</p>
+<ol>
+<li>แยก <b>Functional vs Non-Functional Requirements</b> ได้</li>
+<li>เลือก <b>Quality Attributes</b> ที่เกี่ยวข้องกับธุรกิจได้</li>
+<li>เขียน <b>Quality Attribute Scenario</b> แบบวัดผลได้ (measurable)</li>
+<li>แปลงเป็น <b>Architectural Requirements</b> ระดับสถาปัตยกรรมได้</li>
+</ol>
+
+<h3 id="h-71c682b">ระบบตัวอย่าง: ระบบสั่งอาหารเดลิเวอรี่ของมหาวิทยาลัย</h3>
+<div class="box case"><span class="box-title">🧩 ระบบตัวอย่าง (Real-world System): “ระบบสั่งอาหารเดลิเวอรี่ของมหาวิทยาลัย”</span>
+<p><b>ภาพรวม</b> มหาวิทยาลัยมีแอป/เว็บให้นักศึกษาสั่งอาหารจากโรงอาหาร ช่วง<b>พักเที่ยง 11:30–12:30</b> มีผู้ใช้พร้อมกันจำนวนมาก ทำให้ระบบช้าและล่ม</p>
+</div>
+<div class="grid-2">
+<div class="box"><span class="box-title">Actors (ผู้เกี่ยวข้อง)</span>
+<ul>
+<li>นักศึกษา/บุคลากร (ผู้สั่งอาหาร)</li>
+<li>ร้านค้าในโรงอาหาร (รับออเดอร์)</li>
+<li>แอดมิน (จัดการเมนู/ร้าน)</li>
+<li>ระบบชำระเงิน (Payment)</li>
+<li>ระบบแจ้งเตือน (Notification)</li>
+</ul></div>
+<div class="box"><span class="box-title">ฟีเจอร์หลัก (Functional Requirements ตัวอย่าง)</span>
+<ul>
+<li>ผู้ใช้เลือกเมนู → ใส่ตะกร้า → สั่งซื้อ</li>
+<li>ชำระเงิน (QR/Wallet)</li>
+<li>ร้านค้าเห็นรายการออเดอร์ใหม่</li>
+<li>ระบบแจ้งเตือนสถานะ: รับออเดอร์/กำลังทำ/พร้อมรับ</li>
+</ul></div>
+</div>
+<p>สังเกตว่า Actors มีทั้งคน (นักศึกษา/บุคลากร ร้านค้า แอดมิน) และระบบภายนอก (ระบบชำระเงิน ระบบแจ้งเตือน) ทั้งสองกลุ่มเป็น Source ของ Scenario ได้ทั้งคู่ ระบบนี้คือระบบสั่งอาหารในมหาวิทยาลัยที่ใช้เป็นตัวอย่างมาตั้งแต่บทที่ 2 ในบทนี้จะมองจากมุมคุณภาพของระบบ</p>
+
+<h3 id="h-d101b05">ส่วนที่ 1 · Step 1: อ่านโจทย์ธุรกิจ (Business Pain Points)</h3>
+<p>ส่วนที่ 1 ของ Workshop คือการแยก FR vs NFR (Step 1–3) เริ่มจากฟังปัญหาที่ผู้ใช้และเจ้าของระบบเล่าด้วยภาษาของเขาเอง</p>
+<div class="box case"><span class="box-title">🧩 โจทย์ธุรกิจ</span>
+“ช่วงพักเที่ยงคนสั่งพร้อมกันเยอะ ระบบช้า จ่ายเงินติดขัด และบางครั้งร้านไม่เห็นออเดอร์”</div>
+<p>ให้ไฮไลต์คำสำคัญ แล้วจับคู่แต่ละคำกับ Quality Attribute ที่เกี่ยวข้อง</p>
+<div class="table-wrap"><table>
+<thead><tr><th>คำสำคัญในโจทย์</th><th>Quality Attribute ที่เกี่ยวข้อง</th><th>เหตุผล</th></tr></thead>
+<tbody>
+<tr><td>“พร้อมกันเยอะ”</td><td>Scalability</td><td>เป็นเรื่องปริมาณผู้ใช้ที่เพิ่มขึ้นในช่วงเวลาเดียวกัน</td></tr>
+<tr><td>“ช้า”</td><td>Performance</td><td>เป็นเรื่องความเร็วในการตอบสนอง</td></tr>
+<tr><td>“บางครั้งร้านไม่เห็นออเดอร์”</td><td>Availability / Reliability</td><td>ระบบส่วนที่ร้านใช้ไม่พร้อมทำงาน หรือทำงานได้ไม่แน่นอนในบางครั้ง</td></tr>
+<tr><td>“จ่ายเงินติดขัด”</td><td>Availability + Security + Integration</td><td>การชำระเงินต้องพร้อมใช้ ต้องปลอดภัย และต้องเชื่อมต่อกับระบบชำระเงินภายนอก</td></tr>
+</tbody></table></div>
+<p>คำบ่นหนึ่งประโยคจึงแตกออกได้เป็นคุณภาพหลายด้าน และคำสำคัญบางคำเกี่ยวกับคุณภาพมากกว่าหนึ่งด้าน ผลของขั้นนี้คือรายชื่อ Quality Attributes ที่ต้องนำไปเขียน Scenario ในส่วนที่ 2</p>
+
+<h3 id="h-9811071">ส่วนที่ 1 · Step 2: เขียน FR แบบสั้น (3–5 ข้อ)</h3>
+<p>เขียนสิ่งที่ระบบต้องทำได้เป็นประโยคสั้น ๆ 3 ถึง 5 ข้อ เพื่อให้เห็นขอบเขตของระบบก่อนพูดถึงคุณภาพ</p>
+<div class="box sample"><span class="box-title">📄 ตัวอย่าง FR</span>
+<ol>
+<li>ผู้ใช้สามารถสั่งอาหารและยืนยันคำสั่งซื้อได้</li>
+<li>ระบบสามารถชำระเงินผ่าน QR ได้</li>
+<li>ร้านค้าต้องเห็นออเดอร์ใหม่ทันที</li>
+<li>ผู้ใช้ติดตามสถานะออเดอร์ได้</li>
+<li>แอดมินจัดการเมนูและราคาได้</li>
+</ol></div>
+<p>ทั้ง 5 ข้อตอบคำถามว่า “ระบบทำอะไรได้” ตามความหมายของ FR ในหัวข้อ 3.1.1 และครอบคลุม Actors หลักครบ คือ ผู้สั่งอาหาร ระบบชำระเงิน ร้านค้า และแอดมิน</p>
+
+<h3 id="h-76d7d00">ส่วนที่ 1 · Step 3: เขียน NFR แบบ “วัดได้”</h3>
+<p>ให้ใช้คำที่ “วัดผลได้” เช่น ภายในกี่วินาที / รองรับกี่คน / uptime เท่าไร</p>
+<div class="box sample"><span class="box-title">📄 ตัวอย่าง NFR</span>
+<ul>
+<li>ระบบต้องรองรับผู้ใช้พร้อมกัน<b>อย่างน้อย 3,000 คน</b> ในช่วง 11:30–12:30</li>
+<li>95% ของการค้นหาเมนูต้องตอบสนอง<b>ไม่เกิน 2 วินาที</b></li>
+<li>การสร้างออเดอร์ต้องสำเร็จภายใน<b>ไม่เกิน 3 วินาที</b></li>
+<li>ระบบต้องมี Availability <b>99.9%/เดือน</b></li>
+<li>ข้อมูลการชำระเงินต้องถูกส่งผ่าน HTTPS และมีการตรวจสอบ token ทุกครั้ง</li>
+</ul></div>
+<div class="box warn"><span class="box-title">⚠️ กติกา</span>
+ห้ามเขียน NFR แบบกำกวม เช่น “ต้องเร็ว”, “ต้องปลอดภัย”, “ต้องดี”</div>
+<p>เทียบตัวอย่างทั้ง 5 ข้อกับคำสำคัญใน Step 1 จะเห็นว่า NFR แต่ละข้อคือคำบ่นเดิมที่ถูกเติมตัวเลขหรือเงื่อนไขที่ตรวจได้</p>
+<div class="table-wrap"><table>
+<thead><tr><th>ตัวอย่าง NFR</th><th>Quality Attribute</th><th>สิ่งที่ทำให้วัดได้</th></tr></thead>
+<tbody>
+<tr><td>รองรับผู้ใช้พร้อมกันอย่างน้อย 3,000 คน ในช่วง 11:30–12:30</td><td>Scalability</td><td>จำนวนคน และช่วงเวลา</td></tr>
+<tr><td>95% ของการค้นหาเมนูตอบสนองไม่เกิน 2 วินาที</td><td>Performance</td><td>สัดส่วนของคำขอ และเวลา</td></tr>
+<tr><td>การสร้างออเดอร์สำเร็จภายในไม่เกิน 3 วินาที</td><td>Performance</td><td>เวลา</td></tr>
+<tr><td>Availability 99.9%/เดือน</td><td>Availability</td><td>ร้อยละของเวลาที่พร้อมใช้งานต่อเดือน</td></tr>
+<tr><td>ข้อมูลการชำระเงินส่งผ่าน HTTPS และตรวจสอบ token ทุกครั้ง</td><td>Security</td><td>เงื่อนไขที่ตรวจได้ว่าทำหรือไม่ทำ (ใช้ HTTPS, ตรวจ token ทุกครั้ง)</td></tr>
+</tbody></table></div>
+
+<h3 id="h-ba9cc5a">ส่วนที่ 2 · Template มาตรฐานของ Quality Attribute Scenario</h3>
+<p>ส่วนที่ 2 ของ Workshop คือการเขียน Quality Attribute Scenario (Step 4–8) ทุกข้อใช้ Template เดียวกันจากหัวข้อ 3.9 ให้นักศึกษาคัดลอก Template นี้ไปกรอก</p>
+<div class="box task"><span class="box-title">✍️ Template มาตรฐาน (ให้นักศึกษาคัดลอกไปกรอก): Quality Attribute Scenario</span>
+<ol>
+<li>Source (ใคร/อะไรเป็นต้นเหตุ) <span class="blank"></span></li>
+<li>Stimulus (เกิดเหตุการณ์อะไร) <span class="blank"></span></li>
+<li>Environment (เกิดเมื่อไร/สภาวะไหน) <span class="blank"></span></li>
+<li>Artifact (ส่วนไหนของระบบได้รับผล) <span class="blank"></span></li>
+<li>Response (ระบบทำอะไรตอบกลับ) <span class="blank"></span></li>
+<li>Response Measure (วัดผลเป็นตัวเลขอะไร) <span class="blank"></span></li>
+</ol></div>
+
+<h3 id="h-810ec29">ส่วนที่ 2 · Step 4: เลือก 1 Quality Attribute ก่อน (เริ่มจาก Scalability)</h3>
+<p>ไม่ต้องเขียนทุกคุณภาพพร้อมกัน ให้เลือกมา 1 ด้านก่อน ในตัวอย่างนี้เริ่มจาก Scalability เพราะโจทย์มี “คนพร้อมกันเยอะ” เป็นปัญหาหลัก</p>
+<div class="table-wrap"><table>
+<thead><tr><th colspan="2">Scenario ตัวอย่าง #1: Scalability (ฉบับสมบูรณ์)</th></tr></thead>
+<tbody>
+<tr><td>1. Source</td><td>ผู้ใช้จำนวนมาก (นักศึกษา)</td></tr>
+<tr><td>2. Stimulus</td><td>ส่งคำสั่ง “ยืนยันการสั่งซื้อ” พร้อมกัน</td></tr>
+<tr><td>3. Environment</td><td>ช่วงพักเที่ยง 11:30–12:30</td></tr>
+<tr><td>4. Artifact</td><td>Order Service + Database</td></tr>
+<tr><td>5. Response</td><td>ระบบกระจายโหลดไปหลาย instance และคิวงานบางส่วนเพื่อไม่ให้ DB ล่ม</td></tr>
+<tr><td>6. Response Measure</td><td>รองรับผู้ใช้พร้อมกัน ≥ 3,000 คน และการสร้างออเดอร์สำเร็จ ≥ 99.5% ภายใน 3 วินาที</td></tr>
+</tbody></table></div>
+<p>อ่านต่อกันเป็นประโยคได้ว่า เมื่อผู้ใช้จำนวนมากส่งคำสั่ง “ยืนยันการสั่งซื้อ” พร้อมกันในช่วงพักเที่ยง Order Service และ Database ต้องรับมือได้ด้วยการกระจายโหลดไปหลาย instance (instance คือโปรแกรมชุดเดียวกันที่เปิดทำงานหลายตัวพร้อมกัน) และนำงานบางส่วนเข้าคิว โดยวัดผลจากตัวเลข 3 ตัว คือ ผู้ใช้พร้อมกันอย่างน้อย 3,000 คน อัตราสร้างออเดอร์สำเร็จอย่างน้อย 99.5% และเวลาไม่เกิน 3 วินาที ตัวเลข 3,000 คนและ 3 วินาทีมาจาก NFR ที่เขียนไว้ใน Step 3</p>
+
+<h3 id="h-4b15eb5">ส่วนที่ 2 · Step 5: ทำ Performance ต่อ (ให้เห็นความต่างจาก Scalability)</h3>
+<div class="table-wrap"><table>
+<thead><tr><th colspan="2">Scenario ตัวอย่าง #2: Performance</th></tr></thead>
+<tbody>
+<tr><td>1. Source</td><td>ผู้ใช้</td></tr>
+<tr><td>2. Stimulus</td><td>เปิดหน้า “รายการเมนูร้าน”</td></tr>
+<tr><td>3. Environment</td><td>ช่วงปกติ (ไม่ใช่พีค)</td></tr>
+<tr><td>4. Artifact</td><td>Menu Service + Cache</td></tr>
+<tr><td>5. Response</td><td>ระบบดึงข้อมูลเมนูจาก cache ก่อน ถ้าไม่พบค่อย query DB</td></tr>
+<tr><td>6. Response Measure</td><td>95% ของ request ต้องได้ผลลัพธ์ ≤ 2 วินาที และ throughput ≥ 200 req/sec</td></tr>
+</tbody></table></div>
+<p>cache คือที่พักข้อมูลที่ถูกเรียกใช้บ่อย ทำให้ไม่ต้อง query ฐานข้อมูลทุกครั้ง ข้อมูลเมนูเหมาะกับวิธีนี้เพราะผู้ใช้จำนวนมากเปิดดูข้อมูลชุดเดียวกัน ส่วน Response Measure ใช้ตัวชี้วัดจากหัวข้อ 3.4 ครบทั้งเวลาตอบสนอง (≤ 2 วินาที) และ Throughput (≥ 200 req/sec)</p>
+<div class="box key"><span class="box-title">📌 ความต่างระหว่าง Scenario #1 กับ #2</span>
+<div class="table-wrap compact"><table>
+<thead><tr><th>จุดที่เทียบ</th><th>#1 Scalability</th><th>#2 Performance</th></tr></thead>
+<tbody>
+<tr><td>Source และ Stimulus</td><td>ผู้ใช้<b>จำนวนมาก</b>ทำสิ่งเดียวกัน<b>พร้อมกัน</b></td><td>ผู้ใช้เปิดหน้าหนึ่งหน้า</td></tr>
+<tr><td>Environment</td><td>ช่วงพักเที่ยง (ช่วงพีค)</td><td>ช่วงปกติ (ไม่ใช่พีค)</td></tr>
+<tr><td>สิ่งที่วัด</td><td>รับผู้ใช้พร้อมกันได้กี่คนโดยที่งานยังสำเร็จ</td><td>แต่ละ request ได้ผลลัพธ์เร็วแค่ไหน และระบบทำงานได้กี่ request ต่อวินาที</td></tr>
+</tbody></table></div>
+Scalability จึงดูว่าระบบรับ “ปริมาณที่เพิ่มขึ้น” ได้หรือไม่ ส่วน Performance ดูว่าระบบ “ตอบเร็ว” แค่ไหนแม้ไม่ใช่ช่วงพีค</div>
+
+<h3 id="h-aaf7b03">ส่วนที่ 2 · Step 6: ทำ Availability ต่อ (เหตุการณ์ระบบล่ม/เน็ตหลุด)</h3>
+<p>Scenario ด้าน Availability ต่างจากสองข้อแรกตรงที่ Source ไม่ใช่ผู้ใช้ แต่เป็นความผิดปกติที่เกิดขึ้นภายในระบบเอง</p>
+<div class="table-wrap"><table>
+<thead><tr><th colspan="2">Scenario ตัวอย่าง #3: Availability</th></tr></thead>
+<tbody>
+<tr><td>1. Source</td><td>Server เครื่องหนึ่งล่ม หรือ DB primary มีปัญหา</td></tr>
+<tr><td>2. Stimulus</td><td>Health check fail / connection หลุด</td></tr>
+<tr><td>3. Environment</td><td>ระหว่างช่วงพักเที่ยง</td></tr>
+<tr><td>4. Artifact</td><td>Order Service + Database layer</td></tr>
+<tr><td>5. Response</td><td>ระบบ failover ไป instance สำรอง และ service ยังรับ order ได้ต่อ</td></tr>
+<tr><td>6. Response Measure</td><td>downtime รวมไม่เกิน 43 นาที/เดือน (99.9%) และ failover ภายใน 60 วินาที</td></tr>
+</tbody></table></div>
+<p>คำที่ควรรู้ในข้อนี้: <b>DB primary</b> คือฐานข้อมูลเครื่องหลัก <b>Health check</b> คือการตรวจเป็นระยะว่าเครื่องหรือบริการยังทำงานปกติหรือไม่ และ <b>failover</b> คือการสลับไปใช้ instance สำรองเมื่อตัวหลักมีปัญหา ส่วน Response Measure มีตัวเลข 2 ตัว คือ downtime รวมทั้งเดือน (43 นาที ซึ่งเท่ากับ Availability 99.9%/เดือน ตาม NFR ใน Step 3) และเวลาที่ใช้สลับไปเครื่องสำรองในแต่ละครั้ง (ภายใน 60 วินาที)</p>
+
+<h3 id="h-6e61aa0">ส่วนที่ 2 · Step 7: ทำ Security ต่อ (กรณีโดนขโมย session / ยิง API)</h3>
+<p>Scenario ด้าน Security มี Source เป็นผู้ไม่หวังดี และ Stimulus คือการกระทำที่ระบบต้องตรวจจับให้ได้</p>
+<div class="table-wrap"><table>
+<thead><tr><th colspan="2">Scenario ตัวอย่าง #4: Security</th></tr></thead>
+<tbody>
+<tr><td>1. Source</td><td>ผู้โจมตี (attacker/bot)</td></tr>
+<tr><td>2. Stimulus</td><td>ยิง API /orders แบบสุ่ม token จำนวนมาก</td></tr>
+<tr><td>3. Environment</td><td>ตลอดเวลา โดยเฉพาะช่วงพีค</td></tr>
+<tr><td>4. Artifact</td><td>API Gateway + Auth Service</td></tr>
+<tr><td>5. Response</td><td>ระบบ rate limit, block IP, ตรวจ token และบันทึก audit log</td></tr>
+<tr><td>6. Response Measure</td><td>ตรวจจับและบล็อกภายใน 5 วินาที, login/token failure spike แจ้งเตือนภายใน 1 นาที</td></tr>
+</tbody></table></div>
+<p>Response ของข้อนี้มี 4 การกระทำ คือ <b>rate limit</b> (จำกัดจำนวนคำขอในช่วงเวลาหนึ่ง) <b>block IP</b> (ปิดกั้นที่อยู่ต้นทางที่ผิดปกติ) <b>ตรวจ token</b> (ตรวจหลักฐานยืนยันตัวตนที่แนบมากับคำขอ ซึ่งคือเรื่อง Authentication ในหัวข้อ 3.6) และ<b>บันทึก audit log</b> (เก็บประวัติเหตุการณ์ไว้ตรวจสอบย้อนหลัง) ส่วน Response Measure วัด 2 อย่าง คือความเร็วในการตรวจจับและบล็อก (ภายใน 5 วินาที) และความเร็วในการแจ้งเตือนเมื่อจำนวน login หรือ token ที่ล้มเหลวพุ่งสูงผิดปกติ (spike) (ภายใน 1 นาที) Artifact คือ API Gateway และ Auth Service ซึ่งเป็นด่านแรกที่รับคำขอจากภายนอก (รู้จัก API Gateway เพิ่มใน <a href="ch4-microservices.html">หัวข้อ 4.2</a>)</p>
+
+<h3 id="h-ac1cd3c">ส่วนที่ 2 · Step 8: ทำ Maintainability ต่อ (ระบบต้องเพิ่มฟีเจอร์เร็ว)</h3>
+<p>Scenario ด้าน Maintainability ไม่ได้เกิดตอนระบบกำลังให้บริการ แต่เกิดตอนทีมพัฒนาต้องแก้ไขระบบ Source จึงเป็นทีมพัฒนา และ Stimulus คือความต้องการเปลี่ยนแปลง</p>
+<div class="table-wrap"><table>
+<thead><tr><th colspan="2">Scenario ตัวอย่าง #5: Maintainability</th></tr></thead>
+<tbody>
+<tr><td>1. Source</td><td>ทีมพัฒนา</td></tr>
+<tr><td>2. Stimulus</td><td>ต้องเพิ่ม “โปรโมชั่นลด 10% สำหรับนักศึกษาปี 1”</td></tr>
+<tr><td>3. Environment</td><td>ก่อนเปิดเทอม 2 สัปดาห์</td></tr>
+<tr><td>4. Artifact</td><td>Pricing/Promotion module</td></tr>
+<tr><td>5. Response</td><td>เพิ่ม rule ใหม่โดยไม่แก้โค้ดส่วน order/payment มาก</td></tr>
+<tr><td>6. Response Measure</td><td>เปลี่ยนแปลงเสร็จภายใน 2 วัน, unit tests ผ่าน ≥ 90%, ไม่กระทบฟีเจอร์เดิม (regression ต่ำ)</td></tr>
+</tbody></table></div>
+<p>ข้อนี้แสดงว่าคุณภาพที่ดูเป็นนามธรรมอย่าง “ดูแลรักษาได้ง่าย” ก็วัดได้ด้วยตัวเลข 3 อย่าง คือ เวลาที่ใช้เปลี่ยนแปลง (ภายใน 2 วัน) ผลการทดสอบ (unit tests ผ่าน ≥ 90%) และผลกระทบต่อฟีเจอร์เดิม (regression ต่ำ โดย regression หมายถึงการที่ของเดิมซึ่งเคยทำงานได้กลับเสียหลังการแก้ไข) Response ที่ว่า “เพิ่ม rule ใหม่โดยไม่แก้โค้ดส่วน order/payment มาก” ทำได้ก็ต่อเมื่อเรื่องราคาและโปรโมชั่นถูกแยกเป็นโมดูลของตัวเองตามแนวคิด Modular Design ในหัวข้อ 3.7</p>
+<div class="box key"><span class="box-title">📌 สังเกตจาก Scenario ทั้ง 5 ข้อ</span>
+<ul>
+<li><b>Source ไม่จำเป็นต้องเป็นผู้ใช้เสมอ</b> อาจเป็นผู้ใช้ (#1, #2) ความผิดปกติของเครื่อง (#3) ผู้โจมตี (#4) หรือทีมพัฒนา (#5)</li>
+<li><b>Artifact ระบุชื่อส่วนของระบบให้ชัด</b> เช่น Order Service + Database, Menu Service + Cache, API Gateway + Auth Service, Pricing/Promotion module ไม่เขียนกว้าง ๆ ว่า “ระบบ”</li>
+<li><b>Response Measure ทุกข้อมีตัวเลข</b> และส่วนใหญ่มีมากกว่าหนึ่งตัว เช่น 3,000 คนคู่กับ 99.5% ภายใน 3 วินาที</li>
+</ul></div>
+
+<h3 id="h-5f8d1bf">ส่วนที่ 3 · Step 9: เลือก Scenario 1 ข้อ แล้วแยก “ต้องมีอะไรในสถาปัตยกรรม”</h3>
+<p>ส่วนที่ 3 ของ Workshop คือการแปลง Scenario → Architectural Requirements ซึ่งตั้งช่วงไว้เป็น Step 9–12 โดยขั้นที่มีรายละเอียดให้ลงมือทำคือ Step 9 ถึง Step 11 เริ่มจากเลือก Scenario มา 1 ข้อ แล้วถามว่าถ้าจะทำให้ได้ตาม Response และ Response Measure ของข้อนั้น สถาปัตยกรรมต้องมีอะไรบ้าง</p>
+<p><b>ตัวอย่าง: Scenario Scalability</b> จาก Scenario → สรุปเป็น “Architectural Requirements”</p>
+<ul>
+<li>ต้องมี <b>Load Balancer</b></li>
+<li>Order Service ต้อง <b>scale ได้หลาย instance</b></li>
+<li>ต้องมี <b>Queue</b> (เช่น order-created events)</li>
+<li>DB ต้องรองรับการเขียนจำนวนมาก (เช่น <b>index, connection pool, read/write separation</b>)</li>
+<li>ต้องมี monitoring (เช่น latency, error rate)</li>
+</ul>
+<p>แต่ละข้อย้อนกลับไปหาที่มาใน Scenario ตัวอย่าง #1 ได้ดังนี้</p>
+<div class="table-wrap"><table>
+<thead><tr><th>ข้อความใน Scenario #1</th><th>สิ่งที่สถาปัตยกรรมต้องมี</th></tr></thead>
+<tbody>
+<tr><td>Response: “กระจายโหลดไปหลาย instance”</td><td>Load Balancer และ Order Service ที่ scale ได้หลาย instance</td></tr>
+<tr><td>Response: “คิวงานบางส่วนเพื่อไม่ให้ DB ล่ม”</td><td>Queue (เช่น order-created events) สำหรับพักงานไว้ทยอยทำ</td></tr>
+<tr><td>Artifact: “Order Service + Database” และ Stimulus ที่มีคำสั่งยืนยันการสั่งซื้อเข้ามาพร้อมกัน</td><td>DB ที่รองรับการเขียนจำนวนมาก (เช่น index, connection pool, read/write separation)</td></tr>
+<tr><td>Response Measure: “≥ 3,000 คน” และ “สำเร็จ ≥ 99.5% ภายใน 3 วินาที”</td><td>monitoring (เช่น latency, error rate) เพื่อให้รู้ว่าทำได้ตามตัวเลขจริงหรือไม่</td></tr>
+</tbody></table></div>
+<p>คำที่ควรรู้: <b>index</b> ช่วยให้ฐานข้อมูลค้นข้อมูลได้เร็วขึ้น <b>connection pool</b> คือชุดการเชื่อมต่อฐานข้อมูลที่เปิดเตรียมไว้ให้ใช้ซ้ำ <b>read/write separation</b> คือการแยกงานอ่านกับงานเขียนของฐานข้อมูลออกจากกัน ส่วน <b>error rate</b> คืออัตราคำขอที่ล้มเหลว</p>
+
+<h3 id="h-d4a6abc">ส่วนที่ 3 · Step 10: เขียนเป็นข้อกำหนดสถาปัตยกรรมแบบสั้น (ตรวจได้)</h3>
+<p>นำสิ่งที่แยกได้มาเขียนเป็นประโยคข้อกำหนดสั้น ๆ ที่ผู้ตรวจเปิดดูแบบสถาปัตยกรรมแล้วตอบได้ว่า “มี” หรือ “ไม่มี”</p>
+<div class="box sample"><span class="box-title">📄 ตัวอย่างข้อกำหนดสถาปัตยกรรม</span>
+<ol>
+<li>ระบบต้องรองรับการเพิ่ม instance ของ Order Service ได้แบบ horizontal scaling</li>
+<li>ต้องมี queue สำหรับงานที่ไม่จำเป็นต้อง sync (เช่น notification)</li>
+<li>ต้องมี cache สำหรับเมนูร้านค้า</li>
+<li>ต้องมี health check และ failover strategy</li>
+<li>ต้องมี centralized logging + metrics</li>
+</ol></div>
+<p>ข้อกำหนดทั้ง 5 ข้อไม่ได้มาจาก Scenario เดียว แต่รวบรวมจาก Scenario หลายข้อที่เขียนไว้ในส่วนที่ 2</p>
+<div class="table-wrap"><table>
+<thead><tr><th>ข้อ</th><th>ข้อกำหนดสถาปัตยกรรม</th><th>ตอบ Scenario ใด</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>เพิ่ม instance ของ Order Service ได้แบบ horizontal scaling</td><td>#1 Scalability (กระจายโหลดไปหลาย instance)</td></tr>
+<tr><td>2</td><td>queue สำหรับงานที่ไม่จำเป็นต้อง sync (เช่น notification)</td><td>#1 Scalability (คิวงานบางส่วนเพื่อไม่ให้ DB ล่ม)</td></tr>
+<tr><td>3</td><td>cache สำหรับเมนูร้านค้า</td><td>#2 Performance (ดึงข้อมูลเมนูจาก cache ก่อน)</td></tr>
+<tr><td>4</td><td>health check และ failover strategy</td><td>#3 Availability (Health check fail แล้ว failover ไป instance สำรอง)</td></tr>
+<tr><td>5</td><td>centralized logging + metrics</td><td>การ monitoring ใน Step 9 และการบันทึก audit log กับการแจ้งเตือนใน #4 Security</td></tr>
+</tbody></table></div>
+<p>“งานที่ไม่จำเป็นต้อง sync” หมายถึงงานที่ผู้ใช้ไม่ต้องรอผลทันที เช่น การส่ง notification จึงนำเข้าคิวไว้ทำทีหลังได้ ส่วน centralized logging + metrics คือการรวม log และค่าตัวชี้วัดของทุกบริการไว้ที่เดียวเพื่อให้ตรวจสอบได้ง่าย</p>
+
+<h3 id="h-c40eb24">ส่วนที่ 3 · Step 11: Mapping (Business → QA → Architecture) แบบตาราง</h3>
+<p>ขั้นสุดท้ายคือสรุปทั้งหมดลงตารางเดียว ที่อ่านจากซ้ายไปขวาแล้วเห็นเส้นทางจากปัญหาทางธุรกิจไปถึงสิ่งที่ต้องออกแบบ ให้นักศึกษาทำตารางนี้ “อย่างน้อย 5 แถว”</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Business Need</th><th>Quality Attribute</th><th>Scenario Measure</th><th>Architectural Requirement</th></tr></thead>
+<tbody>
+<tr><td>ช่วงพักเที่ยงคนสั่งเยอะ</td><td>Scalability</td><td>3,000 users, &lt;3s</td><td>LB + scale services + queue</td></tr>
+<tr><td>คนบ่นว่าช้า</td><td>Performance</td><td>95% &lt;2s</td><td>cache + optimize query</td></tr>
+<tr><td>ระบบล่มบ่อย</td><td>Availability</td><td>99.9%</td><td>failover + monitoring</td></tr>
+<tr><td>กลัวข้อมูลรั่ว</td><td>Security</td><td>block within 5s</td><td>rate limit + auth + audit</td></tr>
+<tr><td>ต้องเพิ่มโปรไว</td><td>Maintainability</td><td>change in 2 days</td><td>modular pricing rules</td></tr>
+</tbody></table></div>
+<p>คำย่อในตาราง: LB คือ Load Balancer, s คือวินาที, auth คือการยืนยันตัวตนและตรวจสิทธิ์, audit คือ audit log และ “โปร” คือโปรโมชั่น ตารางนี้คือการแปลง 3 ระดับของหัวข้อ 3.8 ที่เพิ่มคอลัมน์ Scenario Measure เข้ามาตรงกลาง ทำให้ทุกแถวมีตัวเลขกำกับ</p>
+<div class="box analogy"><span class="box-title">💡 วิธีอ่านตาราง 1 แถวเป็น 1 ประโยค</span>
+แถวแรก: เพราะ “ช่วงพักเที่ยงคนสั่งเยอะ” ระบบจึงต้องมี Scalability ซึ่งวัดจากการรองรับผู้ใช้ 3,000 คนโดยตอบสนองภายใน 3 วินาที ดังนั้นสถาปัตยกรรมต้องมี Load Balancer, service ที่ scale ได้ และ queue ถ้าอ่านแถวใดแล้วเหตุผลไม่ต่อเนื่องกัน แสดงว่าแถวนั้นยังเลือก Quality Attribute หรือ Architectural Requirement ไม่ตรงกับปัญหา</div>
+<div class="box task"><span class="box-title">✍️ ลองทำเอง</span>
+เลือกระบบที่คุ้นเคย 1 ระบบ แล้วทำตาม Step 1 ถึง Step 11 ให้ได้ผลงานครบ 4 อย่าง
+<ul class="checklist">
+<li>FR แบบสั้น 3–5 ข้อ และ NFR แบบวัดได้ที่ไม่มีคำกำกวม</li>
+<li>Quality Attribute Scenario ครบ 6 องค์ประกอบ ตาม Template มาตรฐาน</li>
+<li>ข้อกำหนดสถาปัตยกรรมแบบสั้นที่ตรวจได้</li>
+<li>ตาราง Mapping (Business → QA → Architecture) อย่างน้อย 5 แถว</li>
+</ul></div>
+
+<h2 id="s3-11">3.11 แบบฝึกหัด: Workshop Quality Attribute Scenario ระบบ Smart Canteen Queue</h2>
+<p>ใบงานนี้ให้ทำซ้ำกระบวนการของหัวข้อ 3.10 กับระบบใหม่ที่เล็กกว่า โดยมี 3 ส่วน คือ แยก FR และ NFR เขียน Quality Attribute Scenario 3 ข้อ และแปลง Scenario 1 ข้อเป็น Architectural Requirement ควรลองทำเองให้ครบก่อน แล้วจึงเปิดดูตัวอย่างคำตอบที่ซ่อนไว้ใต้แต่ละส่วน</p>
+
+<h3 id="h-6e72dcc">ใบงาน Workshop: วัตถุประสงค์และข้อมูลผู้ทำ</h3>
+<div class="box task"><span class="box-title">✍️ ใบงาน Workshop: Quality Attribute Scenario · วิชา 819710 สถาปัตยกรรมซอฟต์แวร์ (Software Architecture)</span>
+<div class="table-wrap compact"><table>
+<tbody>
+<tr><th>ชื่อ-นามสกุล</th><td><span class="blank"></span></td><th>รหัสนักศึกษา</th><td><span class="blank"></span></td></tr>
+<tr><th>กลุ่ม/ห้อง</th><td><span class="blank"></span></td><th>วันที่</th><td><span class="blank"></span></td></tr>
+</tbody></table></div>
+<p><b>วัตถุประสงค์</b></p>
+<ul>
+<li>แยก Functional Requirements (FR) และ Non-Functional Requirements (NFR) ได้</li>
+<li>เลือก Quality Attribute ที่เหมาะกับปัญหาของระบบได้</li>
+<li>เขียน Quality Attribute Scenario ที่ชัดเจนและวัดผลได้</li>
+<li>เชื่อมโยง Scenario ไปสู่แนวคิดด้านสถาปัตยกรรมเบื้องต้นได้</li>
+</ul></div>
+
+<h3 id="h-0635e92">ระบบจำลอง Smart Canteen Queue และปัญหาที่พบ</h3>
+<div class="box case"><span class="box-title">🧩 ระบบจำลอง: Smart Canteen Queue</span>
+<p>มหาวิทยาลัยมีระบบเว็บขนาดเล็กสำหรับให้นักศึกษาดูเมนูอาหาร สั่งอาหารล่วงหน้า และดูสถานะคิวรับอาหาร ร้านค้าสามารถรับออเดอร์และเปลี่ยนสถานะเป็น “รับออเดอร์ → กำลังทำ → พร้อมรับ” ได้</p>
+<p><b>ปัญหา:</b> ช่วงพักเที่ยง 11:30–12:30 มีนักศึกษาใช้งานพร้อมกันมาก ทำให้หน้าเมนูช้า บางครั้งออเดอร์ไม่ขึ้นที่หน้าร้าน และมหาวิทยาลัยต้องการให้ข้อมูลผู้ใช้ปลอดภัย</p></div>
+<details class="quiz"><summary>แนวคิดก่อนเริ่ม: คำสำคัญในปัญหานี้ชี้ไปที่ Quality Attribute ด้านใดบ้าง (ใช้วิธีของ Step 1)</summary>
+<p>แนวคิดในการตอบ (เทียบจากวิธีไฮไลต์คำสำคัญใน Step 1 ของหัวข้อ 3.10 ไม่ใช่เฉลยทางการของใบงาน): “ใช้งานพร้อมกันมาก” ชี้ไปที่ Scalability, “หน้าเมนูช้า” ชี้ไปที่ Performance, “บางครั้งออเดอร์ไม่ขึ้นที่หน้าร้าน” ชี้ไปที่ Availability และ “ต้องการให้ข้อมูลผู้ใช้ปลอดภัย” ชี้ไปที่ Security ซึ่งตรงกับตัวเลือก 4 ด้านที่ใบงานส่วนที่ 2 ให้เลือก</p></details>
+
+<h3 id="h-a9fdf76">ใบงานส่วนที่ 1: แยก FR และ NFR</h3>
+<div class="box task"><span class="box-title">✍️ คำสั่ง</span>
+อ่านข้อกำหนดด้านล่าง แล้วระบุว่าเป็น FR หรือ NFR พร้อมระบุ Quality Attribute ถ้าเป็น NFR
+<div class="table-wrap"><table>
+<thead><tr><th>ข้อ</th><th>ข้อกำหนด</th><th>FR / NFR</th><th>Quality Attribute (ถ้ามี)</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>นักศึกษาสามารถเลือกเมนูและยืนยันคำสั่งซื้อได้</td><td></td><td></td></tr>
+<tr><td>2</td><td>ร้านค้าสามารถเปลี่ยนสถานะคำสั่งซื้อได้</td><td></td><td></td></tr>
+<tr><td>3</td><td>95% ของการเปิดหน้าเมนูต้องตอบสนองภายใน 2 วินาที</td><td></td><td></td></tr>
+<tr><td>4</td><td>ระบบต้องรองรับผู้ใช้พร้อมกันอย่างน้อย 1,000 คนช่วงพักเที่ยง</td><td></td><td></td></tr>
+<tr><td>5</td><td>ข้อมูลการเข้าสู่ระบบต้องส่งผ่านการเชื่อมต่อที่เข้ารหัส</td><td></td><td></td></tr>
+</tbody></table></div></div>
+<details class="quiz"><summary>ดูคำตอบส่วนที่ 1</summary>
+<div class="table-wrap"><table>
+<thead><tr><th>ข้อ</th><th>ข้อกำหนด</th><th>FR / NFR</th><th>Quality Attribute (ถ้ามี)</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>นักศึกษาสามารถเลือกเมนูและยืนยันคำสั่งซื้อได้</td><td>FR</td><td>-</td></tr>
+<tr><td>2</td><td>ร้านค้าสามารถเปลี่ยนสถานะคำสั่งซื้อได้</td><td>FR</td><td>-</td></tr>
+<tr><td>3</td><td>95% ของการเปิดหน้าเมนูต้องตอบสนองภายใน 2 วินาที</td><td>NFR</td><td>Performance</td></tr>
+<tr><td>4</td><td>ระบบต้องรองรับผู้ใช้พร้อมกันอย่างน้อย 1,000 คนช่วงพักเที่ยง</td><td>NFR</td><td>Scalability</td></tr>
+<tr><td>5</td><td>ข้อมูลการเข้าสู่ระบบต้องส่งผ่านการเชื่อมต่อที่เข้ารหัส</td><td>NFR</td><td>Security</td></tr>
+</tbody></table></div>
+<p>เหตุผล: ข้อ 1 และ 2 บอกสิ่งที่ผู้ใช้ทำกับระบบได้ จึงเป็น FR ข้อ 3 ถึง 5 ไม่ได้เพิ่มฟังก์ชันใหม่ แต่กำหนดมาตรฐานของการทำงาน จึงเป็น NFR โดยข้อ 3 พูดถึงเวลาตอบสนอง (Performance) ข้อ 4 พูดถึงจำนวนผู้ใช้พร้อมกัน (Scalability) และข้อ 5 พูดถึงการเข้ารหัสข้อมูล (Security)</p></details>
+
+<h3 id="h-c3e1dc4">ใบงานส่วนที่ 2: เขียน Quality Attribute Scenario 3 ข้อ</h3>
+<div class="box task"><span class="box-title">✍️ คำสั่ง</span>
+จากปัญหาของ Smart Canteen Queue ให้เขียน Scenario จำนวน 3 ข้อ โดยเลือกจาก Scalability, Performance, Availability และ Security (เลือกเพียง 3 Quality Attributes)</div>
+<h4>ตัวอย่างก่อนเริ่มทำ</h4>
+<div class="table-wrap"><table>
+<thead><tr><th>องค์ประกอบ</th><th>คำถามช่วยคิด</th><th>ตัวอย่าง: Performance</th></tr></thead>
+<tbody>
+<tr><td>Source</td><td>ใคร/อะไรเป็นต้นเหตุ</td><td>นักศึกษา</td></tr>
+<tr><td>Stimulus</td><td>เกิดเหตุการณ์อะไร</td><td>เปิดหน้าเมนูอาหาร</td></tr>
+<tr><td>Environment</td><td>เกิดเมื่อไร/สภาวะไหน</td><td>ช่วงพักเที่ยง 11:30–12:30</td></tr>
+<tr><td>Artifact</td><td>ส่วนไหนของระบบได้รับผล</td><td>Menu Service + Database</td></tr>
+<tr><td>Response</td><td>ระบบทำอะไรตอบกลับ</td><td>ระบบดึงข้อมูลเมนูและส่งผลลัพธ์กลับ</td></tr>
+<tr><td>Response Measure</td><td>วัดผลเป็นตัวเลขอะไร</td><td>95% ของ request ตอบสนอง ≤ 2 วินาที</td></tr>
+</tbody></table></div>
+<p>ตัวอย่างนี้มาจากปัญหา “หน้าเมนูช้า” และใช้ตัวเลขเดียวกับข้อกำหนดข้อ 3 ของส่วนที่ 1 ให้เขียน Scenario ของตนเองลงในแบบฟอร์ม 3 ชุดต่อไปนี้ โดยระบุ Quality Attribute ที่เลือกไว้ที่หัวแบบฟอร์มทุกชุด</p>
+<h4>Scenario #1</h4>
+<p><b>Quality Attribute ที่เลือก:</b> <span class="blank"></span></p>
+<div class="table-wrap compact"><table>
+<thead><tr><th>หัวข้อ</th><th>คำถามช่วยคิด</th><th>คำตอบของนักศึกษา</th></tr></thead>
+<tbody>
+<tr><td>1. Source</td><td>ใคร/อะไรเป็นต้นเหตุ</td><td></td></tr>
+<tr><td>2. Stimulus</td><td>เกิดเหตุการณ์อะไร</td><td></td></tr>
+<tr><td>3. Environment</td><td>เกิดเมื่อไร/สภาวะไหน</td><td></td></tr>
+<tr><td>4. Artifact</td><td>ส่วนไหนของระบบได้รับผล</td><td></td></tr>
+<tr><td>5. Response</td><td>ระบบทำอะไรตอบกลับ</td><td></td></tr>
+<tr><td>6. Response Measure</td><td>วัดผลเป็นตัวเลขอะไร</td><td></td></tr>
+</tbody></table></div>
+<h4>Scenario #2</h4>
+<p><b>Quality Attribute ที่เลือก:</b> <span class="blank"></span></p>
+<div class="table-wrap compact"><table>
+<thead><tr><th>หัวข้อ</th><th>คำถามช่วยคิด</th><th>คำตอบของนักศึกษา</th></tr></thead>
+<tbody>
+<tr><td>1. Source</td><td>ใคร/อะไรเป็นต้นเหตุ</td><td></td></tr>
+<tr><td>2. Stimulus</td><td>เกิดเหตุการณ์อะไร</td><td></td></tr>
+<tr><td>3. Environment</td><td>เกิดเมื่อไร/สภาวะไหน</td><td></td></tr>
+<tr><td>4. Artifact</td><td>ส่วนไหนของระบบได้รับผล</td><td></td></tr>
+<tr><td>5. Response</td><td>ระบบทำอะไรตอบกลับ</td><td></td></tr>
+<tr><td>6. Response Measure</td><td>วัดผลเป็นตัวเลขอะไร</td><td></td></tr>
+</tbody></table></div>
+<h4>Scenario #3</h4>
+<p><b>Quality Attribute ที่เลือก:</b> <span class="blank"></span></p>
+<div class="table-wrap compact"><table>
+<thead><tr><th>หัวข้อ</th><th>คำถามช่วยคิด</th><th>คำตอบของนักศึกษา</th></tr></thead>
+<tbody>
+<tr><td>1. Source</td><td>ใคร/อะไรเป็นต้นเหตุ</td><td></td></tr>
+<tr><td>2. Stimulus</td><td>เกิดเหตุการณ์อะไร</td><td></td></tr>
+<tr><td>3. Environment</td><td>เกิดเมื่อไร/สภาวะไหน</td><td></td></tr>
+<tr><td>4. Artifact</td><td>ส่วนไหนของระบบได้รับผล</td><td></td></tr>
+<tr><td>5. Response</td><td>ระบบทำอะไรตอบกลับ</td><td></td></tr>
+<tr><td>6. Response Measure</td><td>วัดผลเป็นตัวเลขอะไร</td><td></td></tr>
+</tbody></table></div>
+<p>เมื่อเขียนครบแล้ว เทียบกับตัวอย่างคำตอบของใบงาน ซึ่งเลือก Performance, Scalability และ Security</p>
+<details class="quiz"><summary>ตัวอย่างคำตอบ Scenario #1: Performance</summary>
+<div class="table-wrap compact"><table>
+<thead><tr><th>หัวข้อ</th><th>คำถามช่วยคิด</th><th>ตัวอย่างคำตอบ</th></tr></thead>
+<tbody>
+<tr><td>1. Source</td><td>ใคร/อะไรเป็นต้นเหตุ</td><td>นักศึกษา</td></tr>
+<tr><td>2. Stimulus</td><td>เกิดเหตุการณ์อะไร</td><td>เปิดหน้าเมนูอาหาร</td></tr>
+<tr><td>3. Environment</td><td>เกิดเมื่อไร/สภาวะไหน</td><td>ช่วงพักเที่ยง 11:30–12:30</td></tr>
+<tr><td>4. Artifact</td><td>ส่วนไหนของระบบได้รับผล</td><td>Menu Service + Database</td></tr>
+<tr><td>5. Response</td><td>ระบบทำอะไรตอบกลับ</td><td>ระบบดึงข้อมูลเมนูและส่งผลลัพธ์กลับ</td></tr>
+<tr><td>6. Response Measure</td><td>วัดผลเป็นตัวเลขอะไร</td><td>95% ของ request ตอบสนอง ≤ 2 วินาที</td></tr>
+</tbody></table></div>
+<p>คำตอบข้อนี้ตรงกับ “ตัวอย่างก่อนเริ่มทำ” ทุกช่อง</p></details>
+<details class="quiz"><summary>ตัวอย่างคำตอบ Scenario #2: Scalability</summary>
+<div class="table-wrap compact"><table>
+<thead><tr><th>หัวข้อ</th><th>คำถามช่วยคิด</th><th>ตัวอย่างคำตอบ</th></tr></thead>
+<tbody>
+<tr><td>1. Source</td><td>ใคร/อะไรเป็นต้นเหตุ</td><td>นักศึกษาจำนวนมาก</td></tr>
+<tr><td>2. Stimulus</td><td>เกิดเหตุการณ์อะไร</td><td>ส่งคำสั่งซื้อและเข้าใช้งานพร้อมกัน</td></tr>
+<tr><td>3. Environment</td><td>เกิดเมื่อไร/สภาวะไหน</td><td>ช่วงพักเที่ยง 11:30–12:30 (Peak load)</td></tr>
+<tr><td>4. Artifact</td><td>ส่วนไหนของระบบได้รับผล</td><td>ทั้งระบบ (Web Server + Application Server)</td></tr>
+<tr><td>5. Response</td><td>ระบบทำอะไรตอบกลับ</td><td>ระบบทำการ Auto-scale เพิ่มทรัพยากรเพื่อรองรับโหลด</td></tr>
+<tr><td>6. Response Measure</td><td>วัดผลเป็นตัวเลขอะไร</td><td>(ตัวอย่างคำตอบของใบงานไม่ได้ให้ค่าในช่องนี้ ให้กำหนดตัวเลขเอง)</td></tr>
+</tbody></table></div>
+<p>Auto-scale คือการให้ระบบเพิ่มทรัพยากรเองโดยอัตโนมัติเมื่อโหลดสูงขึ้น</p>
+<p>แนวคิดในการตอบช่อง Response Measure (เป็นแนวทาง ไม่ใช่เฉลยทางการ): ใช้ตัวเลขจากข้อกำหนดข้อ 4 ของส่วนที่ 1 คือ รองรับผู้ใช้พร้อมกันอย่างน้อย 1,000 คนช่วงพักเที่ยง และควรระบุด้วยว่าเมื่อมีผู้ใช้ระดับนั้นระบบยังต้องตอบสนองได้ตามเกณฑ์ใด เช่น เกณฑ์ 95% ภายใน 2 วินาทีของข้อ 3 ตามแบบของ Scenario ตัวอย่าง #1 ในหัวข้อ 3.10 ที่มีทั้งจำนวนคนและเวลา</p></details>
+<details class="quiz"><summary>ตัวอย่างคำตอบ Scenario #3: Security</summary>
+<div class="table-wrap compact"><table>
+<thead><tr><th>หัวข้อ</th><th>คำถามช่วยคิด</th><th>ตัวอย่างคำตอบ</th></tr></thead>
+<tbody>
+<tr><td>1. Source</td><td>ใคร/อะไรเป็นต้นเหตุ</td><td>ผู้ใช้งาน (นักศึกษา/ร้านค้า)</td></tr>
+<tr><td>2. Stimulus</td><td>เกิดเหตุการณ์อะไร</td><td>ส่งข้อมูลการเข้าสู่ระบบ (Login)</td></tr>
+<tr><td>3. Environment</td><td>เกิดเมื่อไร/สภาวะไหน</td><td>การทำงานปกติ (Normal operation)</td></tr>
+<tr><td>4. Artifact</td><td>ส่วนไหนของระบบได้รับผล</td><td>Authentication Service + Network Connection</td></tr>
+<tr><td>5. Response</td><td>ระบบทำอะไรตอบกลับ</td><td>ระบบทำการเข้ารหัสข้อมูลขณะรับส่งผ่านเครือข่าย</td></tr>
+<tr><td>6. Response Measure</td><td>วัดผลเป็นตัวเลขอะไร</td><td>ข้อมูล 100% ถูกส่งผ่านโปรโตคอลการเชื่อมต่อที่เข้ารหัส (HTTPS/TLS)</td></tr>
+</tbody></table></div>
+<p>ข้อนี้ตอบข้อกำหนดข้อ 5 ของส่วนที่ 1 (ข้อมูลการเข้าสู่ระบบต้องส่งผ่านการเชื่อมต่อที่เข้ารหัส) สังเกตว่า Source ของ Scenario ด้าน Security ไม่จำเป็นต้องเป็นผู้โจมตีเสมอ ผู้ใช้ปกติที่ส่งข้อมูลสำคัญก็เป็นต้นเหตุให้ระบบต้องปกป้องข้อมูลได้เช่นกัน</p></details>
+<details class="quiz"><summary>ถ้าเลือก Availability เป็น 1 ใน 3 ข้อ ควรเริ่มคิดอย่างไร</summary>
+<p>แนวคิดในการตอบ (เป็นแนวทาง ไม่ใช่เฉลยทางการ): ใบงานไม่ได้ให้ตัวอย่างคำตอบด้าน Availability ไว้ ให้เริ่มจากปัญหา “บางครั้งออเดอร์ไม่ขึ้นที่หน้าร้าน” แล้วใช้ Scenario ตัวอย่าง #3 ในหัวข้อ 3.10 เป็นแบบ คือกำหนด Source เป็นความผิดปกติของเครื่องหรือการเชื่อมต่อ กำหนด Artifact เป็นส่วนของระบบที่รับออเดอร์และแสดงผลที่หน้าร้าน กำหนด Response เป็นสิ่งที่ระบบต้องทำเพื่อให้ร้านยังเห็นออเดอร์ได้ต่อ และกำหนด Response Measure เป็นตัวเลข เช่น ร้อยละของ Availability หรือ downtime ที่ยอมรับได้ต่อเดือน</p></details>
+
+<h3 id="h-f3cff40">ใบงานส่วนที่ 3: จาก Scenario สู่ Architectural Requirement</h3>
+<div class="box task"><span class="box-title">✍️ คำสั่ง</span>
+เลือก Scenario ที่สำคัญที่สุด 1 ข้อ แล้วเสนอแนวคิดด้านสถาปัตยกรรมที่ช่วยให้ระบบทำได้ตาม Response Measure (ตอบเป็นแนวคิดสั้น ๆ ไม่จำเป็นต้องออกแบบระบบทั้งหมด)
+<div class="table-wrap"><table>
+<thead><tr><th>หัวข้อ</th><th>คำตอบ</th></tr></thead>
+<tbody>
+<tr><td>Quality Attribute ที่เลือก</td><td><span class="blank"></span></td></tr>
+<tr><td>ปัญหาที่ต้องแก้</td><td><span class="blank"></span></td></tr>
+<tr><td>Response Measure ที่ต้องทำให้ได้</td><td><span class="blank"></span></td></tr>
+<tr><td>Architectural Requirement / แนวทางที่เสนอ</td><td><span class="blank"></span></td></tr>
+<tr><td>เหตุผลสั้น ๆ</td><td><span class="blank"></span></td></tr>
+</tbody></table></div></div>
+<div class="box key"><span class="box-title">📌 จำง่าย</span>
+<b>ใคร → ทำอะไร → ตอนไหน → กระทบอะไร → ระบบตอบอย่างไร → ต้องดีแค่ไหน</b></div>
+<details class="quiz"><summary>แนวคิดในการตอบส่วนที่ 3 (ตัวอย่างเมื่อเลือก Performance)</summary>
+<p>ใบงานไม่ได้ให้เฉลยของส่วนนี้ ตารางต่อไปนี้เป็นแนวทางที่เทียบจาก Step 9 ถึง Step 11 ของหัวข้อ 3.10 ไม่ใช่เฉลยทางการ คำตอบอื่นที่มีเหตุผลเชื่อมจาก Response Measure ไปถึงแนวทางที่เสนอได้ก็ถือว่าใช้ได้</p>
+<div class="table-wrap"><table>
+<thead><tr><th>หัวข้อ</th><th>แนวคำตอบ</th></tr></thead>
+<tbody>
+<tr><td>Quality Attribute ที่เลือก</td><td>Performance</td></tr>
+<tr><td>ปัญหาที่ต้องแก้</td><td>หน้าเมนูช้าในช่วงพักเที่ยง 11:30–12:30</td></tr>
+<tr><td>Response Measure ที่ต้องทำให้ได้</td><td>95% ของ request ตอบสนอง ≤ 2 วินาที</td></tr>
+<tr><td>Architectural Requirement / แนวทางที่เสนอ</td><td>ต้องมี cache สำหรับข้อมูลเมนู และปรับ query ของฐานข้อมูลให้เร็วขึ้น (cache + optimize query)</td></tr>
+<tr><td>เหตุผลสั้น ๆ</td><td>ผู้ใช้จำนวนมากเปิดดูเมนูชุดเดียวกัน ถ้าดึงจาก cache ก่อนแล้วค่อย query DB เมื่อไม่พบ Menu Service จะตอบได้เร็วขึ้นและฐานข้อมูลรับภาระน้อยลง</td></tr>
+</tbody></table></div></details>
+
+<h2 id="h-ea45f62">สรุปบทที่ 3 และทบทวน</h2>
+<div class="box key"><span class="box-title">📌 ประเด็นสำคัญ</span>
+<ul>
+<li><b>FR</b> คือ “ระบบต้องทำอะไรได้บ้าง” ผู้ใช้มองเห็นโดยตรง ถ้าไม่มี ระบบใช้งานไม่ได้ ส่วน <b>NFR</b> คือ “ระบบต้องทำงานดีแค่ไหน” เป็นมาตรฐานของการทำงาน ถ้าไม่มี ระบบอาจใช้ได้แต่ใช้ไม่ดี และ NFR กระทบสถาปัตยกรรมมากกว่า FR</li>
+<li><b>Quality Attributes</b> คือคุณสมบัติคุณภาพของระบบซอฟต์แวร์ เป็นหัวใจของ Software Architecture เพราะกำหนดโครงสร้าง เทคโนโลยี และการออกแบบ ช่วยให้ระบบ “ใช้งานได้ดี น่าเชื่อถือ และขยายได้”</li>
+<li>คุณภาพที่พบบ่อย 5 ด้าน: <b>Scalability</b> (รองรับผู้ใช้หรือปริมาณงานที่เพิ่มขึ้นโดยไม่ช้าหรือพัง) <b>Performance</b> (ความเร็วและประสิทธิภาพในการตอบสนอง วัดด้วย Response Time, Throughput, Latency) <b>Availability</b> (เปิดใช้งานได้ตลอดเวลาแค่ไหน เช่น 99.9% ต่อปีคือ Downtime ประมาณ 8.7 ชั่วโมง) <b>Security</b> (ปกป้องข้อมูลและระบบจากการเข้าถึงที่ไม่ได้รับอนุญาต) และ <b>Maintainability</b> (ความง่ายในการแก้ไข ปรับปรุง และพัฒนาระบบในอนาคต)</li>
+<li>การแปลงมี 3 ระดับ: <b>Business Requirement → Quality Attribute → Architectural Requirement</b> เช่น “รองรับผู้ใช้จำนวนมาก” → Scalability, Performance → ต้องใช้ Load Balancer และสามารถ scale server ได้</li>
+<li><b>Quality Attribute Scenario</b> มี 6 องค์ประกอบ: Source, Stimulus, Environment, Artifact, Response, Response Measure จำง่ายว่า ใคร → ทำอะไร → ตอนไหน → กระทบอะไร → ระบบตอบอย่างไร → ต้องดีแค่ไหน</li>
+<li>กติกาสำคัญ: ห้ามเขียน NFR แบบกำกวม เช่น “ต้องเร็ว”, “ต้องปลอดภัย”, “ต้องดี” ให้ใช้คำที่วัดผลได้ เช่น ภายในกี่วินาที รองรับกี่คน uptime เท่าไร</li>
+<li>Workshop 11 ขั้นสรุปได้เป็น 3 ช่วง: แยก FR vs NFR (Step 1–3) เขียน Scenario ทีละคุณภาพ (Step 4–8) และแปลง Scenario เป็น Architectural Requirements พร้อมตาราง Mapping อย่างน้อย 5 แถว (Step 9–11)</li>
+</ul></div>
+
+<details class="quiz"><summary>คำถามทบทวน 1: FR กับ NFR ต่างกันอย่างไร และข้อใดกระทบสถาปัตยกรรมมากกว่า</summary>
+<p>FR ตอบคำถามว่าระบบ “ทำอะไรได้” ผู้ใช้มองเห็นชัดเจน เช่น สมัครสมาชิก ส่วน NFR ตอบคำถามว่าระบบ “ทำได้ดีแค่ไหน” ผู้ใช้มองไม่เห็นโดยตรง เช่น รองรับผู้ใช้ 10,000 คน NFR กระทบสถาปัตยกรรมมาก ส่วน FR กระทบน้อย</p></details>
+<details class="quiz"><summary>คำถามทบทวน 2: “กดปุ่มแล้วรอ 10 วินาที” กับ “ผู้ใช้เพิ่มจาก 100 เป็น 100,000 คน” เป็นเรื่องของ Quality Attribute ด้านใด</summary>
+<p>“กดปุ่มแล้วรอ 10 วินาที” เป็นตัวอย่างปัญหาด้าน Performance (ความเร็วในการตอบสนอง) ส่วน “ผู้ใช้เพิ่มจาก 100 เป็น 100,000 คน” เป็นตัวอย่างสถานการณ์ด้าน Scalability (การรองรับผู้ใช้หรือปริมาณงานที่เพิ่มขึ้น)</p></details>
+<details class="quiz"><summary>คำถามทบทวน 3: Availability 99%, 99.9% และ 99.99% ยอมให้มี Downtime ต่อปีประมาณเท่าใด</summary>
+<p>99% ประมาณ 3.65 วันต่อปี, 99.9% ประมาณ 8.7 ชั่วโมงต่อปี และ 99.99% ประมาณ 52 นาทีต่อปี</p></details>
+<details class="quiz"><summary>คำถามทบทวน 4: “ระบบต้องเร็ว” ผิดกติกาข้อใด และถ้าจะเขียนให้ถูกสำหรับการค้นหาเมนูควรเขียนอย่างไร</summary>
+<p>ผิดกติกาห้ามเขียน NFR แบบกำกวม เพราะไม่มีตัวเลขให้วัด ตัวอย่างที่วัดได้จาก Workshop คือ “95% ของการค้นหาเมนูต้องตอบสนองไม่เกิน 2 วินาที”</p></details>
+<details class="quiz"><summary>คำถามทบทวน 5: จงบอกองค์ประกอบ 6 ส่วนของ Quality Attribute Scenario ตามลำดับ พร้อมคำถามช่วยคิดของแต่ละส่วน</summary>
+<p>1) Source: ใคร/อะไรเป็นต้นเหตุ 2) Stimulus: เกิดเหตุการณ์อะไร 3) Environment: เกิดเมื่อไร/สภาวะไหน 4) Artifact: ส่วนไหนของระบบได้รับผล 5) Response: ระบบทำอะไรตอบกลับ 6) Response Measure: วัดผลเป็นตัวเลขอะไร</p></details>
+<details class="quiz"><summary>คำถามทบทวน 6: จาก Scenario ตัวอย่าง #1 (Scalability) ของระบบสั่งอาหารเดลิเวอรี่ สถาปัตยกรรมต้องมีอะไรบ้าง</summary>
+<p>ต้องมี Load Balancer, Order Service ที่ scale ได้หลาย instance, Queue (เช่น order-created events), DB ที่รองรับการเขียนจำนวนมาก (เช่น index, connection pool, read/write separation) และ monitoring (เช่น latency, error rate) เมื่อย่อลงตาราง Mapping จะได้ว่า “ช่วงพักเที่ยงคนสั่งเยอะ” → Scalability → 3,000 users, &lt;3s → LB + scale services + queue</p></details>
+
+<div class="box bridge"><span class="box-title">➡️ ต่อไป: บทที่ 4 รูปแบบสถาปัตยกรรมซอฟต์แวร์</span>
+ตอนนี้เขียนได้แล้วว่าระบบต้องมีคุณภาพด้านใด ในระดับเท่าใด และสถาปัตยกรรมต้องมีอะไรบ้าง คำถามถัดไปคือ “จะจัดโครงสร้างของทั้งระบบแบบใดจึงจะได้คุณภาพเหล่านั้น” บทที่ 4 จะแนะนำรูปแบบสถาปัตยกรรมที่ใช้กันแพร่หลาย โดยเริ่มจาก 4.1 Layered Architecture และจะได้ใช้ Quality Attributes ของบทนี้เป็นเกณฑ์เปรียบเทียบข้อดีข้อจำกัดของแต่ละรูปแบบ <a href="ch4.html">ไปหน้าถัดไป</a></div>
+<p class="sources">ที่มา: เรียบเรียงจาก <a class="orig" href="../ch3/%E0%B8%9A%E0%B8%97%E0%B8%97%E0%B8%B5%E0%B9%88%203%20Quality%20Attributes%20%E0%B9%81%E0%B8%A5%E0%B8%B0%20Non-Functional%20Requirements%20%281%29.pdf" target="_blank" rel="noopener" title="เปิดไฟล์ต้นฉบับ"><code>ch3/บทที่ 3 Quality Attributes และ Non-Functional Requirements (1).pdf</code></a>, <a class="orig" href="../ch3/%E0%B8%9A%E0%B8%97%E0%B8%97%E0%B8%B5%E0%B9%88_3_Workshop_Quality_Attribute_Scenario%20%281%29.docx" target="_blank" rel="noopener" title="เปิดไฟล์ต้นฉบับ"><code>ch3/บทที่_3_Workshop_Quality_Attribute_Scenario (1).docx</code></a> และอินโฟกราฟิก <a class="orig" href="../ch3/3_Quality_Attributes%20%281%29.png" target="_blank" rel="noopener" title="เปิดไฟล์ต้นฉบับ"><code>ch3/3_Quality_Attributes (1).png</code></a></p>
+
+</article></main>
+</body>
+</html>

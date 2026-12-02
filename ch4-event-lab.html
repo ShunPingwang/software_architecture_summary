@@ -1,0 +1,3216 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.3 ปฏิบัติ ปฏิบัติการ CatCare Shop แบบ Event-Driven · สถาปัตยกรรมซอฟต์แวร์ 819710</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/toc.js"></script>
+<script src="assets/site.js"></script>
+</head>
+<body>
+<main><article class="content">
+
+<div class="chapter-kicker">บทที่ 4 · 4.3 Event-Driven (ภาคปฏิบัติ)</div>
+<h1>ปฏิบัติการ: CatCare Shop แบบ Event-Driven</h1>
+<p class="lead">หน้านี้พาลงมือกับ CatCare Shop เวอร์ชันที่หน้าเว็บเพียง "ประกาศว่าเกิดอะไรขึ้น" แล้วปล่อยให้ worker กับ handler มารับไปทำต่อ ตั้งแต่ติดตั้ง เปิดระบบ ทำการทดลอง 9 รายการ ไปจนถึงอ่านโค้ดทุกไฟล์ที่เกี่ยวกับเหตุการณ์</p>
+
+<div class="box bridge"><span class="box-title">🔗 เชื่อมจากหน้าก่อน</span>ใน <a href="ch4-event.html">4.3 Event-Driven Architecture</a> เราเรียนภาคทฤษฎีว่าระบบแบบนี้ประกอบด้วยผู้ประกาศเหตุการณ์ ช่องทางส่งเหตุการณ์ และผู้รับฟัง ซึ่งสื่อสารกันแบบไม่ต้องรอคำตอบ หน้านี้เปลี่ยนคำอธิบายเหล่านั้นให้เป็นโปรแกรมที่รันได้จริง โดยใช้ร้าน CatCare Shop ร้านเดิมที่เคยทำมาแล้วในแบบ Layered (<a href="ch4-layered-lab.html">4.1 ปฏิบัติ</a>) และแบบ Microservices (<a href="ch4-microservices-lab.html">4.2 ปฏิบัติ</a>) จึงเทียบได้ตรง ๆ ว่างานเดียวกันเปลี่ยนไปอย่างไรเมื่อเปลี่ยนสถาปัตยกรรม</div>
+
+<div class="box objectives"><span class="box-title">🎯 เมื่อจบหน้านี้ ผู้เรียนจะสามารถ</span>
+<ul>
+<li>ชี้ได้ว่าไฟล์ใดในโปรเจกต์ทำหน้าที่ Producer, Event Bus / Queue และ Consumer และเหตุการณ์ทั้ง 7 ชนิดถูกประกาศและรับฟังโดยใคร</li>
+<li>สร้างตาราง <code>events</code> บน Supabase ตั้งค่า <code>config.php</code> อย่างปลอดภัย แล้วเปิดเว็บกับ worker ได้ทั้ง 3 วิธี</li>
+<li>ทำการทดลองในห้องเรียนครบ 9 รายการ และอธิบายบทเรียนของแต่ละรายการ เช่น Temporal Decoupling, Eventual Consistency, Idempotency และ Competing Consumers</li>
+<li>อ่านโค้ด <code>publish()</code>, <code>process_event()</code>, <code>retry_event()</code>, <code>worker.php</code>, <code>subscriptions.php</code> และ handler แต่ละตัว แล้วอธิบายได้ว่าพฤติกรรมที่เห็นในการทดลองเกิดจากโค้ดบรรทัดใด</li>
+<li>เพิ่มความสามารถใหม่ให้ระบบด้วยการเขียน handler และเพิ่ม 1 บรรทัดใน <code>subscriptions.php</code> โดยไม่แก้หน้าเว็บ</li>
+<li>บอกข้อจำกัดของตัวอย่างนี้ และสิ่งที่ระบบจริงต้องทำเพิ่ม</li>
+</ul></div>
+
+<h2 id="h-c56afe5">รู้จักปฏิบัติการ: CatCare Shop ที่เปลี่ยนวิธีคิดเป็นการประกาศเหตุการณ์</h2>
+
+<p>ปฏิบัติการนี้ยังเป็นระบบ CatCare Shop เดิม (จัดการสินค้า ลูกค้า และคำสั่งซื้อของร้านขายของใช้สำหรับแมว) แต่เปลี่ยนวิธีคิดของโปรแกรมเป็น <b>"ประกาศว่าเกิดอะไรขึ้น แล้วให้คนที่สนใจมารับไปทำต่อ"</b></p>
+
+<div class="box key"><span class="box-title">📌 สาระสำคัญของเวอร์ชันนี้</span>
+<ul>
+<li>ยังเป็น <b>PHP ล้วน + Bootstrap</b> เหมือนเวอร์ชันก่อน ๆ <b>ไม่ต้องใช้</b> Composer, Docker, RabbitMQ หรือ Kafka</li>
+<li>ใช้ <b>ตาราง <code>events</code> บน Supabase</b> เป็นทั้ง "คิว" (ที่พักเหตุการณ์รอประมวลผล) และ "สมุดบันทึกเหตุการณ์" (ประวัติว่าเคยเกิดอะไรขึ้นบ้าง) ไปพร้อมกัน</li>
+<li>โค้ดทั้งหมดอยู่ในไฟล์ <a class="orig" href="../ch4/event-driven.zip" target="_blank" rel="noopener" title="เปิดไฟล์ต้นฉบับ"><code>ch4/event-driven.zip</code></a> แตกไฟล์แล้วจะได้โฟลเดอร์ <code>event-driven</code> ซึ่งมีคู่มือ <code>README.md</code> และโค้ดครบทุกไฟล์ที่อธิบายในหน้านี้</li>
+</ul></div>
+
+<h3 id="h-feabe98">แผนภาพรวม: จาก Producer ผ่านตาราง events ไปถึง Consumer</h3>
+
+<p>แผนภาพจากคู่มือปฏิบัติการแสดงเส้นทางของเหตุการณ์ 1 ครั้ง ตั้งแต่ผู้ใช้กดเพิ่มสินค้าเข้าบิลจนถึงการแจ้งเตือนฝ่ายคลัง ให้อ่านจากกรอบบนลงล่าง</p>
+
+<div class="code-title">แผนภาพสถาปัตยกรรมของโปรเจกต์ (จาก README.md)</div>
+<pre><code> ┌──────────────── Producer (ผู้ประกาศ) ────────────────┐
+ │  หน้าเว็บ PHP  (php -S localhost:8000)                  │
+ │   order_items.php : บันทึก order_items                   │
+ │                     publish('OrderItemAdded', {...}) ──┼──┐   ตอบผู้ใช้ทันที
+ └────────────────────────────────────────────────────┘  │   ไม่รอใคร
+                                                          ▼
+                     ┌────────────── Supabase ───────────────┐
+                     │  ตาราง events  (คิว + สมุดบันทึก)       │
+                     │  #12 OrderItemAdded   pending          │
+                     └───────────────────────────────────────┘
+                                                          │  worker ดึงคิวทุก 2 วินาที
+ ┌──────────────── Consumer (ผู้รับฟัง) ─────────────────┐  │
+ │  worker.php  (php worker.php)                     ◀──┼──┘
+ │     ดู handlers/subscriptions.php ว่าใครสมัครรับ OrderItemAdded │
+ │       ├─▶ stock_decrease      ตัดสต็อก ── ถ้าเหลือน้อย ──▶ publish('ProductStockLow')
+ │       └─▶ order_recalc_total  คำนวณยอดบิลใหม่                    │
+ │                                            ProductStockLow ──▶ notify (แจ้งเตือน) │
+ └──────────────────────────────────────────────────────────────┘</code></pre>
+
+<p>ถ้าย่อแผนภาพให้เหลือเฉพาะเส้นทางหลัก จะได้ดังนี้</p>
+
+<div class="flow"><span>หน้าเว็บ (Producer)</span><b>→ publish →</b><span>ตาราง events (คิว + สมุดบันทึก)</span><b>→ worker ดึงคิว →</b><span>handler ที่สมัครรับ (Consumer)</span></div>
+
+<ol class="steps">
+<li><b>Producer (ผู้ประกาศ)</b> คือหน้าเว็บ PHP ที่รันด้วยคำสั่ง <code>php -S localhost:8000</code> ในภาพใช้ <code>order_items.php</code> เป็นตัวอย่าง: หน้านี้บันทึกแถวลงตาราง <code>order_items</code> แล้วเรียก <code>publish('OrderItemAdded', {...})</code> จากนั้น <b>ตอบผู้ใช้ทันที ไม่รอใคร</b></li>
+<li><b>Supabase</b> เก็บเหตุการณ์ไว้ในตาราง <code>events</code> ซึ่งเป็นทั้งคิวและสมุดบันทึก ในภาพคือแถว <code>#12 OrderItemAdded</code> ที่มีสถานะ <code>pending</code> (รอประมวลผล)</li>
+<li><b>Consumer (ผู้รับฟัง)</b> คือ <code>worker.php</code> ที่รันด้วยคำสั่ง <code>php worker.php</code> ในอีกหน้าต่างหนึ่ง worker <b>ดึงคิวทุก 2 วินาที</b> แล้วเปิดดู <code>handlers/subscriptions.php</code> ว่าใครสมัครรับ <code>OrderItemAdded</code> ไว้</li>
+<li>worker ส่งเหตุการณ์ให้ handler 2 ตัวตามลำดับ: <code>stock_decrease</code> ตัดสต็อก และ <code>order_recalc_total</code> คำนวณยอดบิลใหม่</li>
+<li>ถ้าตัดสต็อกแล้วเหลือน้อย <code>stock_decrease</code> จะ <code>publish('ProductStockLow')</code> ต่อเอง เหตุการณ์ใหม่นี้กลับเข้าคิว แล้วถูกส่งให้ handler <code>notify</code> เพื่อแจ้งเตือน</li>
+</ol>
+
+<h3 id="s3">3 บทบาทหลักของ EDA ในโปรเจกต์นี้</h3>
+
+<div class="table-wrap"><table>
+<thead><tr><th>บทบาท</th><th>ในโปรเจกต์นี้คือ</th><th>หน้าที่</th></tr></thead>
+<tbody>
+<tr><td><b>Producer</b><br>ผู้ประกาศ</td><td>หน้าเว็บ (<code>customer_form.php</code>, <code>order_form.php</code>, <code>order_items.php</code>, <code>orders.php</code>)</td><td>ทำงานของตัวเองเสร็จ แล้วเรียก <code>publish()</code> จบ โดย <b>ไม่รู้ว่าใครจะมารับ</b></td></tr>
+<tr><td><b>Event Bus / Queue</b></td><td>ตาราง <code>events</code> บน Supabase + <code>inc/event_bus.php</code></td><td>เก็บเหตุการณ์ไว้จนกว่าจะมีคนมาประมวลผล ไม่หาย แม้ worker ปิดอยู่</td></tr>
+<tr><td><b>Consumer</b><br>ผู้รับฟัง</td><td><code>worker.php</code> + ฟังก์ชันใน <code>handlers/</code></td><td>หยิบเหตุการณ์ออกจากคิว ส่งให้ handler ที่สมัครรับไว้</td></tr>
+</tbody>
+</table></div>
+
+<h3 id="h-4b5e8bf">เหตุการณ์ทั้ง 7 ชนิด: ใครประกาศ และ handler ใดรับฟัง</h3>
+
+<p>ตารางนี้คือ "แผนที่" ของทั้งระบบ ควรเปิดไว้ข้าง ๆ ตลอดการทดลอง เพราะบอกได้ทันทีว่าเมื่อกดปุ่มใดบนหน้าเว็บ จะมีงานใดเกิดตามมาในฝั่ง worker</p>
+
+<div class="table-wrap"><table>
+<thead><tr><th>เหตุการณ์</th><th>ใครประกาศ</th><th>handler ที่รับฟัง</th></tr></thead>
+<tbody>
+<tr><td><code>CustomerRegistered</code></td><td><code>customer_form.php</code> (เพิ่มลูกค้า)</td><td><code>notify</code> : อีเมลต้อนรับ</td></tr>
+<tr><td><code>OrderCreated</code></td><td><code>order_form.php</code> (สร้างบิล)</td><td><code>notify</code></td></tr>
+<tr><td><code>OrderItemAdded</code></td><td><code>order_items.php</code> (เพิ่มสินค้า)</td><td><code>stock_decrease</code>, <code>order_recalc_total</code></td></tr>
+<tr><td><code>OrderItemRemoved</code></td><td><code>order_items.php</code> (ลบสินค้า)</td><td><code>stock_increase</code>, <code>order_recalc_total</code></td></tr>
+<tr><td><code>OrderStatusChanged</code></td><td><code>order_form.php</code> (เปลี่ยนสถานะ)</td><td><code>stock_restore_if_cancelled</code>, <code>notify</code></td></tr>
+<tr><td><code>OrderDeleted</code></td><td><code>orders.php</code> (ลบบิล)</td><td><code>stock_restore_order</code>, <code>notify</code></td></tr>
+<tr><td><code>ProductStockLow</code></td><td><b>handler</b> <code>stock_decrease</code> (ไม่ใช่หน้าเว็บ)</td><td><code>notify</code> : แจ้งฝ่ายคลังสินค้า</td></tr>
+</tbody>
+</table></div>
+
+<div class="box key"><span class="box-title">📌 กติกาการตั้งชื่อเหตุการณ์</span>ตั้งชื่อเหตุการณ์เป็น <b>"สิ่งที่เกิดขึ้นแล้ว"</b> (อดีตกาล) เช่น <code>OrderCreated</code> ไม่ใช่คำสั่ง เช่น <code>CreateOrder</code> หรือ <code>DecreaseStock</code> เพราะผู้ประกาศแค่ <b>"เล่าข่าว"</b> ไม่ได้ <b>"สั่งงาน"</b> ในโค้ดใช้รูปแบบ "คำนาม + กริยาช่อง 3" เสมอ เช่น <code>Order</code> + <code>Created</code>, <code>Customer</code> + <code>Registered</code></div>
+
+<h3 id="h-113b46f">เวอร์ชันนี้ต่างจากเวอร์ชันเดิมตรงไหน</h3>
+
+<p>หน้าที่เห็นความต่างชัดที่สุดคือ <code>order_items.php</code> (เพิ่มสินค้าเข้าบิล) ซึ่งผู้สอนเขียนเทียบไว้ที่หัวไฟล์ดังนี้</p>
+
+<div class="grid-2">
+<div class="box"><span class="box-title">เวอร์ชันเดิม: ทำทุกอย่างเองทันที</span>
+<ol>
+<li>บันทึก <code>order_items</code></li>
+<li>คำนวณยอดรวม แล้วอัปเดต <code>orders</code></li>
+<li>(ถ้าจะตัดสต็อก ต้องเขียนเพิ่มที่นี่)</li>
+<li>(ถ้าจะแจ้งเตือน ต้องเขียนเพิ่มที่นี่)</li>
+</ol></div>
+<div class="box"><span class="box-title">เวอร์ชันนี้: Event-Driven</span>
+<ol>
+<li>บันทึก <code>order_items</code></li>
+<li>ประกาศ <code>OrderItemAdded</code> แล้วจบ</li>
+</ol>
+<p>จากนั้น worker รับไปทำต่อ: <code>stock_decrease</code>, <code>order_recalc_total</code></p></div>
+</div>
+
+<div class="grid-2">
+<div class="box key"><span class="box-title">📌 ข้อดี</span>หน้าเว็บสั้นลง ตอบเร็วขึ้น และเพิ่มงานใหม่ได้โดยไม่ต้องแตะไฟล์นี้</div>
+<div class="box warn"><span class="box-title">⚠️ ราคาที่ต้องจ่าย</span>ยอดรวมและสต็อกจะอัปเดต "ตามมาทีหลัง" เรียกว่า Eventual Consistency (ข้อมูลถูกต้องในที่สุด)</div>
+</div>
+
+<p>ตารางเปรียบเทียบครบทั้ง 3 สถาปัตยกรรม (Monolith, Microservices, Event-Driven) อยู่ในหัวข้อ "เปรียบเทียบ 3 สถาปัตยกรรมของ CatCare Shop" ท้ายหน้านี้ หลังจากได้ลองและอ่านโค้ดแล้ว</p>
+
+<h2 id="h-00738b6">โครงสร้างไฟล์ของโปรเจกต์ event-driven</h2>
+
+<p>เมื่อแตกไฟล์ <a class="orig" href="../ch4/event-driven.zip" target="_blank" rel="noopener" title="เปิดไฟล์ต้นฉบับ"><code>ch4/event-driven.zip</code></a> จะได้โครงสร้างดังนี้ ไฟล์ที่มีเครื่องหมาย ★ คือไฟล์ที่ต้องแก้หรือเป็นหัวใจของสถาปัตยกรรม</p>
+
+<pre><code>event-driven/
+├─ config.php                ← ★ แก้ไฟล์นี้ (Supabase URL + Secret Key)
+├─ start-all.bat             ← ดับเบิลคลิก เปิดเว็บ + worker พร้อมกัน (Windows)
+├─ worker.php                ← ★ Consumer : รันแยกใน terminal
+├─ sql/
+│   └─ create_events_table.sql   ← สร้างตาราง events (รันครั้งเดียว)
+├─ inc/
+│   ├─ event_bus.php         ← ★ หัวใจ : publish(), process_event(), retry_event()
+│   ├─ supabase.php          ← คุยกับ Supabase (เหมือนเดิม + sb_clear_error)
+│   ├─ auth.php  app.php  header.php  footer.php
+├─ handlers/                 ← ผู้รับฟังเหตุการณ์
+│   ├─ subscriptions.php     ← ★ ตารางผูก "เหตุการณ์ → handler" (จุดเดียวในระบบ)
+│   ├─ stock.php             ← ตัด/คืนสต็อก และประกาศ ProductStockLow
+│   ├─ order_total.php       ← คำนวณ orders.total_amount
+│   └─ notification.php      ← จำลองส่งอีเมล (เขียนลง logs/notifications.log)
+├─ events.php                ← หน้าติดตามเหตุการณ์ + ปุ่ม "ประมวลผลตอนนี้" / "ลองใหม่"
+├─ login.php  logout.php  index.php
+├─ products.php  product_form.php
+├─ customers.php customer_form.php
+└─ orders.php    order_form.php   order_items.php</code></pre>
+
+<div class="table-wrap"><table>
+<thead><tr><th>ไฟล์ / โฟลเดอร์</th><th>บทบาท</th><th>รายละเอียด</th></tr></thead>
+<tbody>
+<tr><td><code>config.php</code> ★</td><td>ตั้งค่า</td><td>ไฟล์ที่ต้องแก้: ใส่ Supabase URL และ Secret Key รวมถึงค่าตั้งค่าของระบบ Event</td></tr>
+<tr><td><code>start-all.bat</code></td><td>ตัวช่วยเปิดระบบ</td><td>ดับเบิลคลิกเพื่อเปิดเว็บและ worker พร้อมกัน (Windows)</td></tr>
+<tr><td><code>worker.php</code> ★</td><td>Consumer</td><td>โปรแกรมผู้รับฟัง รันแยกใน terminal</td></tr>
+<tr><td><code>sql/create_events_table.sql</code></td><td>ฐานข้อมูล</td><td>สร้างตาราง <code>events</code> (รันครั้งเดียว)</td></tr>
+<tr><td><code>inc/event_bus.php</code> ★</td><td>Event Bus</td><td>หัวใจของระบบ: <code>publish()</code>, <code>process_event()</code>, <code>retry_event()</code></td></tr>
+<tr><td><code>inc/supabase.php</code></td><td>เชื่อมฐานข้อมูล</td><td>คุยกับ Supabase เหมือนเวอร์ชันเดิม และเพิ่ม <code>sb_clear_error()</code></td></tr>
+<tr><td><code>inc/auth.php</code>, <code>inc/app.php</code>, <code>inc/header.php</code>, <code>inc/footer.php</code></td><td>ส่วนร่วมของหน้าเว็บ</td><td>ล็อกอิน ฟังก์ชันช่วย (รวมถึง <code>emit()</code>) ส่วนหัวและส่วนท้ายของทุกหน้า</td></tr>
+<tr><td><code>handlers/</code></td><td>ผู้รับฟังเหตุการณ์</td><td>โฟลเดอร์ของ handler ทั้งหมด</td></tr>
+<tr><td><code>handlers/subscriptions.php</code> ★</td><td>ตารางสมัครรับ</td><td>ตารางผูก "เหตุการณ์ → handler" ซึ่งเป็นจุดเดียวในระบบ</td></tr>
+<tr><td><code>handlers/stock.php</code></td><td>handler</td><td>ตัดและคืนสต็อก และประกาศ <code>ProductStockLow</code></td></tr>
+<tr><td><code>handlers/order_total.php</code></td><td>handler</td><td>คำนวณ <code>orders.total_amount</code></td></tr>
+<tr><td><code>handlers/notification.php</code></td><td>handler</td><td>จำลองการส่งอีเมล โดยเขียนลง <code>logs/notifications.log</code></td></tr>
+<tr><td><code>events.php</code></td><td>หน้าติดตาม</td><td>หน้าติดตามเหตุการณ์ พร้อมปุ่ม "ประมวลผลตอนนี้" และ "ลองใหม่"</td></tr>
+<tr><td><code>login.php</code>, <code>logout.php</code>, <code>index.php</code></td><td>หน้าเว็บ</td><td>เข้าสู่ระบบ ออกจากระบบ และหน้าหลัก</td></tr>
+<tr><td><code>products.php</code>, <code>product_form.php</code></td><td>หน้าเว็บ</td><td>รายการสินค้าและฟอร์มสินค้า</td></tr>
+<tr><td><code>customers.php</code>, <code>customer_form.php</code></td><td>หน้าเว็บ</td><td>รายชื่อลูกค้าและฟอร์มลูกค้า</td></tr>
+<tr><td><code>orders.php</code>, <code>order_form.php</code>, <code>order_items.php</code></td><td>หน้าเว็บ</td><td>รายการคำสั่งซื้อ ฟอร์มคำสั่งซื้อ และรายการสินค้าในบิล</td></tr>
+</tbody>
+</table></div>
+
+<p>สังเกตว่าโครงสร้างแบ่งเป็น 3 กลุ่มตามบทบาทของ EDA พอดี: หน้าเว็บที่ระดับบนสุดคือ Producer, <code>inc/event_bus.php</code> กับตาราง <code>events</code> คือ Event Bus / Queue, ส่วน <code>worker.php</code> กับโฟลเดอร์ <code>handlers/</code> คือ Consumer</p>
+
+<h2 id="h-8e76bcb">เตรียมระบบ: ฐานข้อมูล config.php และการเปิดเว็บกับ worker</h2>
+
+<h3 id="h-9731e71">ขั้นที่ 1 เตรียมฐานข้อมูล: เพิ่มตาราง events บน Supabase</h3>
+
+<p>เวอร์ชันนี้ใช้โปรเจกต์ Supabase และตารางเดิมของ CatCare Shop (<code>users</code>, <code>products</code>, <code>customers</code>, <code>orders</code>, <code>order_items</code>) ตามที่เตรียมไว้ใน README หลักของ CatCare Shop ข้อ 3.1 ถึง 3.4 แล้ว <b>เพิ่มตาราง <code>events</code> อีก 1 ตาราง</b> ดังนี้</p>
+
+<ol class="steps">
+<li>เปิด Supabase Dashboard</li>
+<li>เข้าเมนู <b>SQL Editor</b></li>
+<li>วางเนื้อหาของไฟล์ <code>sql/create_events_table.sql</code> แล้วกด <b>Run</b> (รันครั้งเดียว)</li>
+</ol>
+
+<div class="table-wrap"><table>
+<thead><tr><th>คอลัมน์</th><th>ชนิด</th><th>ความหมาย</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td>bigint (identity)</td><td>ลำดับการเกิดเหตุการณ์</td></tr>
+<tr><td><code>event_type</code></td><td>text</td><td>ชื่อเหตุการณ์ เช่น <code>OrderItemAdded</code></td></tr>
+<tr><td><code>payload</code></td><td>jsonb</td><td>ข้อมูลประกอบ เช่น <code>{"order_id":"…","product_id":"…","qty":2}</code></td></tr>
+<tr><td><code>status</code></td><td>text</td><td><code>pending</code> → <code>processing</code> → <code>done</code> / <code>failed</code></td></tr>
+<tr><td><code>handled</code></td><td>jsonb</td><td>รายชื่อ handler ที่ทำสำเร็จแล้ว (กันทำซ้ำตอนกดลองใหม่)</td></tr>
+<tr><td><code>attempts</code></td><td>int</td><td>ประมวลผลไปแล้วกี่ครั้ง</td></tr>
+<tr><td><code>error</code></td><td>text</td><td>สาเหตุที่ล้มเหลว</td></tr>
+<tr><td><code>created_at</code> / <code>processed_at</code></td><td>timestamptz</td><td>เวลาเกิด / เวลาประมวลผล</td></tr>
+</tbody>
+</table></div>
+
+<div class="code-title">sql/create_events_table.sql</div>
+<pre><code>-- =====================================================================
+-- create_events_table.sql
+-- ตาราง events = "คิว" และ "สมุดบันทึกเหตุการณ์" ของระบบ Event-Driven
+-- นำไปรันใน Supabase Dashboard &gt; SQL Editor ครั้งเดียว
+-- =====================================================================
+
+create table if not exists events (
+  id           bigint generated always as identity primary key,  -- เลขลำดับ = ลำดับการเกิดเหตุการณ์
+  event_type   text        not null,                              -- เช่น OrderItemAdded
+  payload      jsonb       not null default '{}'::jsonb,          -- ข้อมูลประกอบเหตุการณ์
+  status       text        not null default 'pending'             -- pending / processing / done / failed
+               check (status in ('pending', 'processing', 'done', 'failed')),
+  handled      jsonb       not null default '[]'::jsonb,          -- รายชื่อ handler ที่ทำสำเร็จแล้ว
+  attempts     int         not null default 0,                    -- ประมวลผลไปแล้วกี่ครั้ง
+  error        text,                                              -- ข้อความ error ล่าสุด (ถ้ามี)
+  created_at   timestamptz not null default now(),
+  processed_at timestamptz
+);
+
+-- worker ค้นหาเหตุการณ์ที่ status = 'pending' บ่อยมาก จึงทำ index ไว้
+create index if not exists events_status_idx on events (status, id);
+
+-- เปิด RLS เหมือนตารางอื่น (เว็บเราใช้ Secret Key ซึ่งข้าม RLS อยู่แล้ว)
+alter table events enable row level security;</code></pre>
+
+<p>จุดที่ควรสังเกตในคำสั่ง SQL นี้</p>
+<ul>
+<li><code>id</code> เป็นเลขที่ฐานข้อมูลออกให้เองเรียงขึ้นไปเรื่อย ๆ <b>เลขลำดับจึงเท่ากับลำดับการเกิดเหตุการณ์</b> worker ใช้เลขนี้เรียงคิวจากเก่าไปใหม่</li>
+<li><code>status</code> มีค่าเริ่มต้นเป็น <code>'pending'</code> และมี <code>check</code> บังคับให้เป็นได้เพียง 4 ค่า: <code>pending</code>, <code>processing</code>, <code>done</code>, <code>failed</code></li>
+<li><code>payload</code> มีค่าเริ่มต้นเป็นออบเจ็กต์ว่าง <code>{}</code> ส่วน <code>handled</code> เริ่มต้นเป็นรายการว่าง <code>[]</code> และ <code>attempts</code> เริ่มที่ 0</li>
+<li><code>error</code> เก็บข้อความ error ล่าสุด (ถ้ามี) ส่วน <code>processed_at</code> ว่างไว้จนกว่าจะถูกประมวลผล</li>
+<li>มีการสร้าง index <code>events_status_idx</code> บน <code>(status, id)</code> เพราะ worker ค้นหาเหตุการณ์ที่ <code>status = 'pending'</code> บ่อยมาก</li>
+<li>เปิด RLS (row level security) เหมือนตารางอื่น โดยเว็บของเราใช้ Secret Key ซึ่งข้าม RLS อยู่แล้ว</li>
+</ul>
+
+<h3 id="h-5751111">ขั้นที่ 2 แก้ config.php และเก็บ Secret Key ให้ปลอดภัย</h3>
+
+<p>เปิดไฟล์ <code>config.php</code> แล้วใส่ <code>SUPABASE_URL</code> และ <code>SUPABASE_KEY</code> (Secret key) เหมือนเวอร์ชันเดิม ค่าที่เห็นในไฟล์ตัวอย่างเป็นเพียงตัวยึดตำแหน่ง ผู้เรียนต้องแทนด้วยค่าของโปรเจกต์ตนเอง</p>
+
+<div class="code-title">config.php</div>
+<pre><code>&lt;?php
+// =====================================================================
+// config.php - ไฟล์ตั้งค่า (เวอร์ชัน Event-Driven)
+// ---------------------------------------------------------------------
+// ใช้โปรเจค Supabase "CatCare-Mall" เดิม แต่ต้องสร้างตาราง events เพิ่ม 1 ตาราง
+// (ดูไฟล์ sql/create_events_table.sql)
+//
+// ⚠️ ห้ามอัปโหลดไฟล์นี้ขึ้น GitHub เพราะมี Secret Key ของ Supabase
+// =====================================================================
+
+// 1) Project URL  เช่น https://abcdefghijk.supabase.co
+define('SUPABASE_URL', 'https://xxxxxxxxxxxxxxxx.supabase.co');
+
+// 2) Secret Key (sb_secret_... หรือ service_role) ใช้ได้เฉพาะฝั่งเซิร์ฟเวอร์
+define('SUPABASE_KEY', 'ใส่_secret_key_ที่นี่');
+
+// ชื่อร้าน (แสดงบนแถบเมนู)
+// define('SHOP_NAME', 'CatCare Shop');
+define('SHOP_NAME', 'CatCare Shop');
+
+// ---------------------------------------------------------------------
+// ค่าตั้งค่าของระบบ Event
+// ---------------------------------------------------------------------
+define('LOW_STOCK_LIMIT', 5);     // สต็อกต่ำกว่าค่านี้ จะเกิดเหตุการณ์ ProductStockLow
+define('WORKER_SLEEP', 2);        // worker ตรวจคิวทุก ๆ กี่วินาที
+define('WORKER_BATCH', 10);       // หยิบเหตุการณ์จากคิวครั้งละกี่รายการ
+define('NOTIFY_LOG', __DIR__ . '/logs/notifications.log');   // ไฟล์จำลองการส่งอีเมล/แจ้งเตือน
+
+ini_set('display_errors', 1);
+error_reporting(E_ALL);
+date_default_timezone_set('Asia/Bangkok');</code></pre>
+
+<div class="table-wrap"><table>
+<thead><tr><th>ค่าคงที่</th><th>ค่าในไฟล์ตัวอย่าง</th><th>ความหมาย</th></tr></thead>
+<tbody>
+<tr><td><code>SUPABASE_URL</code></td><td><code>https://xxxxxxxxxxxxxxxx.supabase.co</code> (ตัวยึดตำแหน่ง)</td><td>Project URL ของ Supabase เช่น <code>https://abcdefghijk.supabase.co</code></td></tr>
+<tr><td><code>SUPABASE_KEY</code></td><td><code>ใส่_secret_key_ที่นี่</code> (ตัวยึดตำแหน่ง)</td><td>Secret Key (<code>sb_secret_...</code> หรือ <code>service_role</code>) ใช้ได้เฉพาะฝั่งเซิร์ฟเวอร์</td></tr>
+<tr><td><code>SHOP_NAME</code></td><td><code>CatCare Shop</code></td><td>ชื่อร้านที่แสดงบนแถบเมนู</td></tr>
+<tr><td><code>LOW_STOCK_LIMIT</code></td><td>5</td><td>สต็อกต่ำกว่าค่านี้ จะเกิดเหตุการณ์ <code>ProductStockLow</code></td></tr>
+<tr><td><code>WORKER_SLEEP</code></td><td>2</td><td>worker ตรวจคิวทุก ๆ กี่วินาที</td></tr>
+<tr><td><code>WORKER_BATCH</code></td><td>10</td><td>หยิบเหตุการณ์จากคิวครั้งละกี่รายการ</td></tr>
+<tr><td><code>NOTIFY_LOG</code></td><td><code>logs/notifications.log</code> ในโฟลเดอร์โปรเจกต์</td><td>ไฟล์จำลองการส่งอีเมลและแจ้งเตือน</td></tr>
+</tbody>
+</table></div>
+
+<p>3 บรรทัดท้ายไฟล์สั่งให้ PHP แสดง error ทุกชนิดบนจอ (เหมาะกับการเรียน) และตั้งเขตเวลาเป็น <code>Asia/Bangkok</code> เวลาที่เห็นในหน้าต่าง worker และไฟล์แจ้งเตือนจึงเป็นเวลาประเทศไทย</p>
+
+<div class="box warn"><span class="box-title">⚠️ ข้อควรระวัง: ห้ามอัปโหลด config.php ขึ้น GitHub</span>
+<p>หัวไฟล์ <code>config.php</code> เตือนไว้ชัดเจนว่า <b>ห้ามอัปโหลดไฟล์นี้ขึ้น GitHub เพราะมี Secret Key ของ Supabase</b> Secret Key ใช้ได้เฉพาะฝั่งเซิร์ฟเวอร์และข้าม RLS ได้ ใครได้ไปก็อ่านและแก้ข้อมูลทุกตารางได้</p>
+<p>โปรเจกต์จึงมีไฟล์ <code>.gitignore</code> กันไว้ให้แล้ว ทั้ง <code>config.php</code> และโฟลเดอร์ <code>logs/</code> ที่ worker เขียนไฟล์แจ้งเตือนระหว่างทำงาน</p>
+<div class="code-title">.gitignore</div>
+<pre><code># ห้ามอัปโหลดไฟล์ที่มี Secret Key ขึ้น repository
+config.php
+# ไฟล์แจ้งเตือนที่ worker เขียนขึ้นระหว่างทำงาน
+logs/</code></pre>
+</div>
+
+<h3 id="h-9103ffe">ขั้นที่ 3 เปิดเว็บและ worker (เลือกได้ 3 วิธี)</h3>
+
+<p>ระบบนี้มีโปรแกรม 2 ตัวที่ต้องทำงานคู่กัน: <b>เว็บ</b> (Producer) และ <b>worker</b> (Consumer) เลือกวิธีเปิดได้ตามเครื่องที่ใช้</p>
+
+<h4>วิธีที่ 1 Windows: ดับเบิลคลิก start-all.bat</h4>
+<p>ดับเบิลคลิกไฟล์ <code>start-all.bat</code> จะได้ 2 หน้าต่าง คือ web และ worker สคริปต์นี้ทำงานตามลำดับดังนี้</p>
+<ol>
+<li>ย้ายไปยังโฟลเดอร์ของตัวสคริปต์เอง</li>
+<li>หา <code>php.exe</code> โดยดูจากตัวแปร <code>PHP_PATH</code> ในไฟล์ก่อน (ค่าในไฟล์คือ <code>D:\dev\xampp\php\php.exe</code>) ถ้าไม่พบจึงลองคำสั่ง <code>php</code> ใน PATH ของเครื่อง และถ้ายังไม่พบจะค้นในไดรฟ์ C ถึง G ที่ <code>\xampp\php\php.exe</code> และ <code>\dev\xampp\php\php.exe</code></li>
+<li>ถ้าหาไม่พบเลย จะแสดงข้อความ <code>[ERROR] php.exe not found. Edit start-all.bat and set PHP_PATH.</code> แล้วหยุด ให้เปิดไฟล์ไปแก้ <code>PHP_PATH</code> เป็นตำแหน่ง <code>php.exe</code> ของเครื่องตนเอง</li>
+<li>เปิดหน้าต่าง <code>web :8000</code> ด้วยคำสั่ง <code>php -S localhost:8000</code> และหน้าต่าง <code>worker (event consumer)</code> ด้วยคำสั่ง <code>php worker.php</code></li>
+<li>รอ 2 วินาที แล้วเปิดเบราว์เซอร์ไปที่ <code>http://localhost:8000/login.php</code></li>
+<li>แสดงคำแนะนำให้ลองปิดหน้าต่าง worker เพิ่มสินค้าเข้าบิล แล้วเปิด worker ใหม่ด้วย <code>php worker.php</code> (คือการทดลองแรกของหน้านี้)</li>
+</ol>
+<p>หัวไฟล์ระบุด้วยว่าต้องใช้ <code>php.exe</code> ที่เปิดส่วนขยาย <b>curl</b> ไว้ เพราะโค้ดคุยกับ Supabase ผ่าน curl</p>
+
+<details class="more"><summary>ดูโค้ดเต็ม: start-all.bat</summary>
+<pre><code>@echo off
+REM ==================================================================
+REM  Start CatCare Event-Driven: 1 web server + 1 worker (event consumer)
+REM  Requires php.exe with the curl extension enabled
+REM ==================================================================
+cd /d %~dp0
+
+REM  If PHP is somewhere unusual, put the full path here
+set PHP_PATH=D:\dev\xampp\php\php.exe
+
+set PHP=
+if not "%PHP_PATH%"=="" if exist "%PHP_PATH%" set PHP="%PHP_PATH%"
+
+if not defined PHP (
+  where php &gt;nul 2&gt;nul
+  if not errorlevel 1 set PHP=php
+)
+
+if not defined PHP (
+  for %%D in (C D E F G) do (
+    if not defined PHP if exist "%%D:\xampp\php\php.exe"      set PHP="%%D:\xampp\php\php.exe"
+    if not defined PHP if exist "%%D:\dev\xampp\php\php.exe"  set PHP="%%D:\dev\xampp\php\php.exe"
+  )
+)
+
+if not defined PHP (
+  echo [ERROR] php.exe not found. Edit start-all.bat and set PHP_PATH.
+  pause
+  exit /b 1
+)
+echo Using PHP: %PHP%
+
+start "web  :8000"             %PHP% -S localhost:8000
+start "worker (event consumer)" %PHP% worker.php
+
+timeout /t 2 &gt;nul
+start http://localhost:8000/login.php
+
+echo.
+echo Started. Try closing the worker window, add items to an order, then start it again:
+echo   %PHP% worker.php</code></pre>
+</details>
+
+<h4>วิธีที่ 2 เปิดเอง 2 terminal</h4>
+<p>เปิด terminal 2 หน้าต่างในโฟลเดอร์ <code>event-driven</code> หน้าต่างแรกรันเว็บ</p>
+<pre><code>php -S localhost:8000</code></pre>
+<p>หน้าต่างที่สองรัน worker</p>
+<pre><code>php worker.php</code></pre>
+<p>จากนั้นเปิด <code>http://localhost:8000/login.php</code> แล้วเข้าสู่ระบบด้วย <b>admin / 1234</b></p>
+<p>worker มี 2 แบบการรัน: <code>php worker.php</code> ทำงานวนไปเรื่อย ๆ และตรวจคิวทุก <code>WORKER_SLEEP</code> วินาที (กด Ctrl+C เพื่อหยุด) ส่วน <code>php worker.php --once</code> ประมวลผลที่ค้างในคิวรอบเดียวแล้วจบ</p>
+
+<h4>วิธีที่ 3 XAMPP (ไม่มี terminal)</h4>
+<p>วางโฟลเดอร์ใน <code>htdocs</code> แล้วเปิดเว็บตามปกติ <b>ไม่ต้องรัน worker</b> ให้ไปที่เมนู <b>📡 เหตุการณ์</b> แล้วกดปุ่ม <b>⚙️ ประมวลผลตอนนี้</b> แทน ปุ่มนี้ทำงานแทน worker 1 รอบ (ตัวไฟล์ <code>worker.php</code> เองรันผ่านเบราว์เซอร์ไม่ได้ ถ้าเปิดจากเว็บจะขึ้นข้อความว่าต้องรันจาก command line หรือให้กดปุ่มนี้ในหน้า <code>events.php</code>)</p>
+
+<div class="box key"><span class="box-title">📌 สรุปขั้นเตรียมระบบ</span>
+<ul class="checklist">
+<li>มีตารางเดิมของ CatCare Shop และรัน <code>sql/create_events_table.sql</code> แล้ว</li>
+<li>ใส่ <code>SUPABASE_URL</code> และ <code>SUPABASE_KEY</code> ใน <code>config.php</code> แล้ว และไม่ได้นำไฟล์นี้ขึ้น GitHub</li>
+<li>เปิดเว็บที่ <code>localhost:8000</code> และเปิด worker (หรือรู้ว่าจะกดปุ่ม "ประมวลผลตอนนี้" แทน)</li>
+<li>เข้าสู่ระบบด้วย admin / 1234 ได้</li>
+</ul></div>
+
+<h2 id="h-510e330">ลองดูการทำงานทีละขั้น: ตามเหตุการณ์แรกจากหน้าเว็บถึง worker</h2>
+
+<p>ก่อนเริ่มการทดลอง ให้ตามเหตุการณ์ 1 ครั้งให้ครบวงจรก่อน เพื่อให้รู้ว่าระบบที่ "ทำงานปกติ" หน้าตาเป็นอย่างไร</p>
+
+<ol class="steps">
+<li><b>เปิด worker ไว้</b> แล้วไปที่เมนู <b>คำสั่งซื้อ → สร้างคำสั่งซื้อ</b> จากนั้น <b>เพิ่มสินค้า 2 ชิ้น</b> เข้าบิล</li>
+<li>หน้าเว็บขึ้นแถบข้อความ <code>📣 ประกาศเหตุการณ์ OrderItemAdded (#5) แล้ว</code> <b>หน้าเว็บทำงานเสร็จแค่นี้</b> คือบันทึกรายการสินค้าและประกาศเหตุการณ์ ยังไม่ได้ตัดสต็อกหรือคำนวณยอดบิลเลย</li>
+<li>ดูหน้าต่าง worker จะเห็นบรรทัดทำนองนี้
+<pre><code>[10:31:02] ✔ #5 OrderItemAdded → stock_decrease, order_recalc_total
+[10:31:04] ✔ #6 ProductStockLow → notify</code></pre></li>
+<li>กลับมาที่หน้าเว็บ กด <b>🔄 รีเฟรช</b> ยอดใน "ตาราง orders" จะตรงกับยอดที่คำนวณบนหน้า และสต็อกลดลง</li>
+<li>ไปที่เมนู <b>📡 เหตุการณ์</b> ดู payload ของแต่ละเหตุการณ์ และแจ้งเตือนที่ถูก "ส่ง" ออกไป</li>
+</ol>
+
+<div class="box case"><span class="box-title">🧩 อ่านผลลัพธ์ในหน้าต่าง worker</span>
+<ul>
+<li>ตัวเลขใน <code>[ ]</code> คือเวลาที่ worker ประมวลผล เครื่องหมาย <code>✔</code> หมายถึงสำเร็จ <code>#5</code> คือเลข <code>id</code> ของเหตุการณ์ในตาราง <code>events</code> ตามด้วยชื่อเหตุการณ์ และหลังลูกศรคือรายชื่อ handler ที่ทำสำเร็จตามลำดับ</li>
+<li>บรรทัดแรกบอกว่าเหตุการณ์ <code>OrderItemAdded</code> 1 ครั้งถูกส่งให้ handler 2 ตัว คือ <code>stock_decrease</code> แล้วตามด้วย <code>order_recalc_total</code></li>
+<li>บรรทัดที่สองคือเหตุการณ์ <code>#6 ProductStockLow</code> ซึ่ง <b>ไม่มีใครกดบนหน้าเว็บ</b> แต่ handler <code>stock_decrease</code> ประกาศต่อเองเพราะสต็อกหลังตัดเหลือน้อยกว่า 5 ชิ้น (บรรทัดนี้จะไม่ปรากฏถ้าสินค้ายังเหลือมาก)</li>
+<li>เวลา 2 บรรทัดห่างกัน 2 วินาที เพราะเหตุการณ์ที่ handler ประกาศต่อจะถูกหยิบในรอบตรวจคิวถัดไป และ worker ตรวจคิวทุก 2 วินาที</li>
+</ul>
+<p>นอกจากบรรทัด <code>✔</code> แล้ว worker ยังพิมพ์ผลได้อีก 4 แบบ ซึ่งจะได้เห็นในการทดลองถัดไป: <code>✔ #N ชื่อเหตุการณ์ (ไม่มีผู้รับฟัง)</code>, <code>✘ #N ชื่อเหตุการณ์ พลาดที่ ชื่อ handler : สาเหตุ</code>, <code>… #N ชื่อเหตุการณ์ ถูก worker ตัวอื่นหยิบไปแล้ว</code> และ <code>✘ อ่านคิวไม่ได้ : สาเหตุ</code></p>
+</div>
+
+<h3 id="h-f26d2b6">จุดสังเกตบนหน้าจอที่บอกว่างานเบื้องหลังไปถึงไหนแล้ว</h3>
+
+<p>เพราะงานส่วนใหญ่ย้ายไปเกิด "ทีหลัง" ในฝั่ง worker ผู้สอนจึงใส่ตัวช่วยสังเกตไว้หลายจุดบนหน้าเว็บ รู้จักไว้ก่อนจะทำให้ทดลองได้สนุกขึ้น</p>
+
+<div class="table-wrap"><table>
+<thead><tr><th>ตำแหน่ง</th><th>สิ่งที่แสดง</th><th>ใช้สังเกตอะไร</th></tr></thead>
+<tbody>
+<tr><td>แถบข้อความสีฟ้าด้านบนของทุกหน้า</td><td><code>📣 ประกาศเหตุการณ์ OrderItemAdded (#5) แล้ว</code> ต่อท้ายด้วยคำว่า "รอ worker ประมวลผล"</td><td>หน้าเว็บเพิ่งประกาศเหตุการณ์ใด และได้เลขลำดับเท่าไร</td></tr>
+<tr><td>เมนู <b>📡 เหตุการณ์</b> บนแถบเมนู</td><td>ป้ายสีเหลือง เช่น <code>3 ค้าง</code> เมื่อมีเหตุการณ์สถานะ <code>pending</code></td><td>worker ทำงานทันหรือไม่</td></tr>
+<tr><td>หน้า <b>รายการสินค้าในคำสั่งซื้อ</b> (<code>order_items.php</code>)</td><td>ยอด 2 ค่า: "ยอดรวมในตาราง orders (worker คำนวณ)" ที่ส่วนหัวของบิล และ "ยอดรวม (คำนวณสดบนหน้านี้)" ที่ท้ายตาราง ถ้า 2 ค่านี้ไม่เท่ากันจะขึ้นป้าย <code>⏳ รอ worker อัปเดต</code></td><td>ช่วงเวลาที่ข้อมูลยังไม่สอดคล้องกัน</td></tr>
+<tr><td><b>หน้าหลัก</b> (<code>index.php</code>)</td><td>กล่องเตือน 3 แบบ: มีเหตุการณ์ค้างในคิวกี่รายการ (พร้อมถามว่าเปิด <code>php worker.php</code> ไว้หรือยัง และลิงก์ไปกดประมวลผลที่หน้าเหตุการณ์), มีเหตุการณ์ประมวลผลไม่สำเร็จกี่รายการ (ลิงก์ไปดูสาเหตุ), และรายชื่อสินค้าใกล้หมดที่เหลือน้อยกว่า 5 ชิ้น รวมถึงกรอบ "📡 เหตุการณ์ล่าสุด" 6 รายการ</td><td>ภาพรวมสุขภาพของคิว</td></tr>
+<tr><td>หน้า <b>📡 เหตุการณ์ (Event Log)</b> (<code>events.php</code>)</td><td>ตาราง 50 เหตุการณ์ล่าสุด มีคอลัมน์ #, เหตุการณ์, ข้อมูล (payload), สถานะ, handler ที่ทำแล้ว และเวลา (สร้าง / ทำ) กรองตามสถานะได้ มีปุ่ม <b>🔄 รีเฟรช</b>, <b>⚙️ ประมวลผลตอนนี้</b> และปุ่ม <b>↩️ ลองใหม่</b> ในแถวที่ <code>failed</code> พร้อมสาเหตุ ถ้าเหตุการณ์ถูกประมวลผลมากกว่า 1 ครั้งจะขึ้น "ครั้งที่ N"</td><td>ประวัติทั้งหมดของระบบ และจุดที่ล้มเหลว</td></tr>
+<tr><td>ด้านขวาของหน้าเหตุการณ์</td><td>กรอบ "🔗 ใครสมัครรับเหตุการณ์อะไร" (อ่านจาก <code>handlers/subscriptions.php</code>) และกรอบ "📬 แจ้งเตือนล่าสุด" (อ่าน 20 บรรทัดล่าสุดจาก <code>logs/notifications.log</code> เรียงใหม่สุดขึ้นก่อน)</td><td>ผลของ handler <code>notify</code></td></tr>
+</tbody>
+</table></div>
+
+<p>ไฟล์ <code>logs/notifications.log</code> คือ "อีเมลจำลอง" ของระบบ ตัวอย่างที่ติดมากับโปรเจกต์มี 2 บรรทัด เกิดจากการเพิ่มลูกค้าใหม่ 1 คน (<code>CustomerRegistered</code>) แล้วสร้างบิล 1 ใบ (<code>OrderCreated</code>)</p>
+
+<div class="code-title">logs/notifications.log (ตัวอย่างผลลัพธ์)</div>
+<pre><code>2026-09-22 11:28:24 | 📧 ถึง somchaij@mycatcareshop.com : ยินดีต้อนรับคุณ สมชาย ใจดี สู่ CatCare Shop
+2026-09-22 11:28:46 | 🧾 คำสั่งซื้อใหม่ 09e910a5 ของลูกค้ารหัส 1</code></pre>
+
+<p>แต่ละบรรทัดขึ้นต้นด้วยวันเวลา คั่นด้วย <code>|</code> แล้วตามด้วยข้อความ รหัส <code>09e910a5</code> คือ 8 ตัวอักษรแรกของเลขที่บิล</p>
+
+<h2 id="h-727359c">การทดลองในห้องเรียน 9 รายการ (ส่วนสำคัญที่สุดของปฏิบัติการ)</h2>
+
+<p>การทดลองชุดนี้คือหัวใจของปฏิบัติการ แต่ละรายการถูกออกแบบให้เห็นคุณสมบัติ 1 อย่างของ Event-Driven Architecture ด้วยตาตนเอง ทำตามลำดับจากบนลงล่าง และจดสิ่งที่เห็นเทียบกับคอลัมน์กลาง</p>
+
+<div class="table-wrap"><table>
+<thead><tr><th>ที่</th><th>การทดลอง</th><th>สิ่งที่จะเห็น</th><th>บทเรียน</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><b>ปิดหน้าต่าง worker</b> แล้วเพิ่มสินค้าเข้าบิล 3 ครั้ง</td><td>หน้าเว็บยังใช้ได้ปกติ แต่สต็อกไม่ลด ยอดบิลขึ้น "⏳ รอ worker อัปเดต" และเมนูขึ้น <code>3 ค้าง</code></td><td><b>Temporal Decoupling</b> : ผู้ประกาศไม่ต้องรอผู้รับ</td></tr>
+<tr><td>2</td><td>เปิด worker กลับมา</td><td>งานที่ค้างถูกทำต่อจนครบตามลำดับ ไม่มีอะไรหาย</td><td><b>Durable Queue</b> : เหตุการณ์ถูกเก็บไว้ในฐานข้อมูล</td></tr>
+<tr><td>3</td><td>ดูช่วงเวลาระหว่างกดเพิ่มสินค้า กับตอนยอดบิลเปลี่ยน</td><td>ยอดบิลเปลี่ยน "ตามมาทีหลัง" 0–2 วินาที</td><td><b>Eventual Consistency</b></td></tr>
+<tr><td>4</td><td>ตัดสต็อกจนเหลือน้อยกว่า 5</td><td>เกิดเหตุการณ์ <code>ProductStockLow</code> ต่อเองโดยไม่มีใครกดอะไร</td><td><b>Event Chaining</b> : handler เป็นผู้ประกาศต่อได้</td></tr>
+<tr><td>5</td><td>เปลี่ยนสถานะบิลเป็น "ยกเลิก"</td><td>สต็อกของทุกรายการถูกคืน และมีแจ้งเตือน</td><td>เหตุการณ์ 1 ครั้ง มีผู้รับหลายราย (<b>Fan-out</b>)</td></tr>
+<tr><td>6</td><td>ใส่ <code>//</code> หน้า <code>'notify',</code> ใน <code>subscriptions.php</code> ที่ <code>OrderCreated</code></td><td>สร้างบิลได้ตามปกติ แต่ไม่มีแจ้งเตือน</td><td>ปิดและเปิดความสามารถ <b>โดยไม่แตะหน้าเว็บ</b> (<b>Loose Coupling</b>)</td></tr>
+<tr><td>7</td><td>แก้ <code>NOTIFY_LOG</code> ใน config ให้เป็นโฟลเดอร์ที่ไม่มีอยู่ เช่น <code>Z:/x/n.log</code> แล้วสร้างบิล</td><td>เหตุการณ์ขึ้น <code>failed</code> พร้อมสาเหตุ แต่บิลถูกบันทึกแล้ว จากนั้นแก้กลับแล้วกด <b>↩️ ลองใหม่</b></td><td><b>Failure Isolation + Retry</b></td></tr>
+<tr><td>8</td><td>ใส่ <code>throw new RuntimeException('ทดสอบ');</code> บรรทัดแรกของ <code>order_recalc_total</code> แล้วเพิ่มสินค้าเข้าบิล จากนั้นลบบรรทัดนั้น รีสตาร์ท worker แล้วกดลองใหม่</td><td>สต็อกไม่ถูกตัดซ้ำ เพราะ <code>stock_decrease</code> อยู่ในช่อง <code>handled</code> แล้ว</td><td><b>Idempotency</b> : ทำซ้ำต้องไม่เกิดผลซ้ำ</td></tr>
+<tr><td>9</td><td>เปิด <code>php worker.php</code> 2 หน้าต่างพร้อมกัน</td><td>ไม่มีเหตุการณ์ถูกทำซ้ำ บางบรรทัดขึ้น "ถูก worker ตัวอื่นหยิบไปแล้ว"</td><td><b>Competing Consumers</b> และการจองงานด้วย <code>status=eq.pending</code></td></tr>
+</tbody>
+</table></div>
+
+<p>คำอธิบายต่อไปนี้ขยายแต่ละการทดลองว่าควรทำอย่างไร ดูที่ไหน และเพราะอะไรจึงเห็นผลเช่นนั้น ส่วนโค้ดที่อยู่เบื้องหลังจะเปิดอ่านในหัวข้อ "อ่านโค้ด" ถัดไป</p>
+
+<h3 id="h-e8f102c">การทดลองที่ 1 ถึง 3: ปิด worker เปิด worker และจับเวลา</h3>
+
+<p><b>การทดลองที่ 1 (Temporal Decoupling)</b> ปิดหน้าต่าง worker แล้วเพิ่มสินค้าเข้าบิล 3 ครั้ง หน้าเว็บยังบันทึกรายการสินค้าและตอบกลับได้ตามปกติทุกครั้ง เพราะงานของหน้าเว็บมีเพียงบันทึกข้อมูลของตัวเองแล้วประกาศเหตุการณ์ ไม่ได้รอให้ใครตัดสต็อกเสร็จก่อน สิ่งที่บอกว่างานเบื้องหลังยังไม่เกิดคือ สต็อกของสินค้าไม่ลด ยอดบิลในตาราง <code>orders</code> ยังเป็นค่าเก่าและขึ้นป้าย <code>⏳ รอ worker อัปเดต</code> ส่วนเมนูเหตุการณ์ขึ้นป้าย <code>3 ค้าง</code> คำว่า Temporal Decoupling จึงหมายถึงผู้ประกาศกับผู้รับ <b>ไม่จำเป็นต้องทำงานอยู่ในเวลาเดียวกัน</b></p>
+
+<p><b>การทดลองที่ 2 (Durable Queue)</b> เปิด worker กลับมาด้วย <code>php worker.php</code> เหตุการณ์ทั้ง 3 รายการที่ค้างจะถูกทำต่อจนครบ <b>ตามลำดับ</b> ที่เกิด และไม่มีรายการใดหาย เพราะเหตุการณ์ไม่ได้อยู่ในหน่วยความจำของโปรแกรมใด แต่ถูกเก็บเป็นแถวในตาราง <code>events</code> บนฐานข้อมูล คิวจึง "คงทน" (durable) ต่อการปิดโปรแกรม</p>
+
+<p><b>การทดลองที่ 3 (Eventual Consistency)</b> ขณะ worker เปิดอยู่ ให้กดเพิ่มสินค้าแล้วสังเกตช่วงเวลาก่อนที่ยอดบิลจะเปลี่ยน ยอดจะเปลี่ยน "ตามมาทีหลัง" ประมาณ 0–2 วินาที เพราะ worker ตรวจคิวทุก 2 วินาที ในช่วงสั้น ๆ นั้นข้อมูล 2 ที่ยังไม่ตรงกัน (รายการสินค้าเพิ่มแล้ว แต่ยอดรวมและสต็อกยังเป็นค่าเก่า) แล้วจึงกลับมาถูกต้องในที่สุด นี่คือความหมายของ Eventual Consistency</p>
+
+<h3 id="h-640def4">การทดลองที่ 4 ถึง 6: เหตุการณ์ต่อเนื่อง ผู้รับหลายราย และการปิดเปิดความสามารถ</h3>
+
+<p><b>การทดลองที่ 4 (Event Chaining)</b> เลือกสินค้าที่สต็อกเหลือไม่มาก แล้วเพิ่มเข้าบิลจนสต็อกเหลือน้อยกว่า 5 ชิ้น จะเห็นเหตุการณ์ <code>ProductStockLow</code> โผล่ขึ้นในหน้าต่าง worker และหน้าเหตุการณ์ โดยไม่มีใครกดอะไรบนหน้าเว็บ ผู้ประกาศเหตุการณ์นี้คือ handler <code>stock_decrease</code> เอง handler จึงเป็นได้ทั้งผู้รับฟังและผู้ประกาศในเวลาเดียวกัน เหตุการณ์หนึ่งทำให้เกิดอีกเหตุการณ์หนึ่งต่อเป็นทอด ๆ ผลสุดท้ายคือบรรทัด <code>⚠️ ถึงฝ่ายคลังสินค้า : "ชื่อสินค้า" เหลือ N ชิ้น กรุณาสั่งเพิ่ม</code> ในไฟล์แจ้งเตือน</p>
+
+<p><b>การทดลองที่ 5 (Fan-out)</b> เปิดบิลที่มีสินค้าอยู่ กด "แก้ไข" แล้วเปลี่ยนสถานะเป็น "ยกเลิก" หน้าเว็บประกาศ <code>OrderStatusChanged</code> เพียงครั้งเดียว แต่มีผู้รับ 2 ราย: <code>stock_restore_if_cancelled</code> คืนสต็อกของทุกรายการในบิล และ <code>notify</code> เขียนแจ้งเตือนว่าบิลเปลี่ยนสถานะจากอะไรเป็นอะไร การที่เหตุการณ์ 1 ครั้งกระจายไปยังผู้รับหลายรายเรียกว่า Fan-out (ข้อสังเกต: บิลที่ยกเลิกแล้วจะเปลี่ยนสถานะกลับไม่ได้ และแก้ไขรายการสินค้าไม่ได้ เพราะระบบคืนสต็อกไปแล้ว)</p>
+
+<p><b>การทดลองที่ 6 (Loose Coupling)</b> เปิดไฟล์ <code>handlers/subscriptions.php</code> ใส่ <code>//</code> หน้าบรรทัด <code>'notify',</code> ใต้ <code>'OrderCreated'</code> แล้วสร้างบิลใหม่ บิลถูกสร้างได้ตามปกติ แต่ไม่มีแจ้งเตือน "คำสั่งซื้อใหม่" อีกต่อไป เราปิดความสามารถ 1 อย่างได้ <b>โดยไม่แตะหน้าเว็บ <code>order_form.php</code> เลย</b> เพราะหน้าเว็บไม่เคยรู้ว่ามีใครรับเหตุการณ์ของตน นี่คือ Loose Coupling ทำเสร็จแล้วอย่าลืมลบ <code>//</code> ออกเพื่อเปิดความสามารถคืน</p>
+
+<div class="box warn"><span class="box-title">⚠️ ข้อควรระวังเมื่อแก้ไฟล์ระหว่างการทดลองที่ 6 ถึง 8</span>worker โหลด <code>config.php</code>, <code>subscriptions.php</code> และไฟล์ handler เพียงครั้งเดียวตอนเริ่มทำงาน ถ้าเปิด worker ค้างไว้ การแก้ไฟล์จะยังไม่มีผล ต้องปิดหน้าต่าง worker (หรือกด Ctrl+C) แล้วรัน <code>php worker.php</code> ใหม่ทุกครั้งที่แก้ไฟล์เหล่านี้ ส่วนผู้ที่ใช้ปุ่ม "⚙️ ประมวลผลตอนนี้" แทน worker ไม่ต้องรีสตาร์ทอะไร เพราะหน้าเว็บโหลดไฟล์ใหม่ทุกครั้งที่กด</div>
+
+<h3 id="h-ff870a5">การทดลองที่ 7 ถึง 9: ความล้มเหลว การลองใหม่ การทำซ้ำ และ worker หลายตัว</h3>
+
+<p><b>การทดลองที่ 7 (Failure Isolation + Retry)</b></p>
+<ol class="steps">
+<li>แก้ค่า <code>NOTIFY_LOG</code> ใน <code>config.php</code> ให้ชี้ไปยังโฟลเดอร์ที่ไม่มีอยู่ เช่น <code>Z:/x/n.log</code></li>
+<li>สร้างบิลใหม่ 1 ใบ หน้าเว็บบันทึกบิลและประกาศ <code>OrderCreated</code> ได้ตามปกติ</li>
+<li>เมื่อ worker ส่งเหตุการณ์ให้ <code>notify</code> การเขียนไฟล์แจ้งเตือนจะล้มเหลว เหตุการณ์จึงขึ้นสถานะ <code>failed</code> พร้อมสาเหตุ (ข้อความ "เขียนไฟล์แจ้งเตือนไม่ได้" ตามด้วยตำแหน่งไฟล์) และหน้าหลักขึ้นกล่องเตือนสีแดงว่ามีเหตุการณ์ประมวลผลไม่สำเร็จ</li>
+<li>ตรวจดูหน้าคำสั่งซื้อ: <b>บิลถูกบันทึกแล้ว</b> ความล้มเหลวของการแจ้งเตือนไม่ได้ทำให้การสร้างบิลล้มตามไปด้วย (Failure Isolation)</li>
+<li>แก้ <code>NOTIFY_LOG</code> กลับเป็นค่าเดิม แล้วไปที่หน้าเหตุการณ์ กด <b>↩️ ลองใหม่</b> ที่แถวนั้น เหตุการณ์กลับเข้าคิวเป็น <code>pending</code> และถูกประมวลผลสำเร็จในรอบถัดไป (Retry)</li>
+</ol>
+
+<p><b>การทดลองที่ 8 (Idempotency)</b></p>
+<ol class="steps">
+<li>เปิด <code>handlers/order_total.php</code> ใส่ <code>throw new RuntimeException('ทดสอบ');</code> เป็นบรรทัดแรกของฟังก์ชัน <code>order_recalc_total</code></li>
+<li>เพิ่มสินค้าเข้าบิล เหตุการณ์ <code>OrderItemAdded</code> มีผู้รับ 2 ตัวตามลำดับ: <code>stock_decrease</code> ทำสำเร็จ (สต็อกถูกตัดแล้ว) แต่ <code>order_recalc_total</code> ล้มเหลว เหตุการณ์จึงเป็น <code>failed</code> โดยช่อง <code>handled</code> มีชื่อ <code>stock_decrease</code> อยู่แล้ว</li>
+<li>ลบบรรทัด <code>throw</code> นั้นออก แล้วรีสตาร์ท worker</li>
+<li>กด <b>↩️ ลองใหม่</b> ที่เหตุการณ์นั้น แล้วตรวจสต็อก: <b>สต็อกไม่ถูกตัดซ้ำ</b> เพราะ worker ข้าม handler ที่มีชื่ออยู่ใน <code>handled</code> แล้ว และทำเฉพาะ <code>order_recalc_total</code> ที่ยังค้าง</li>
+</ol>
+<p>Idempotency คือหลักที่ว่า <b>ทำซ้ำต้องไม่เกิดผลซ้ำ</b> ซึ่งจำเป็นมากในระบบที่มีการลองใหม่ ถ้าไม่มีช่อง <code>handled</code> การลองใหม่ 1 ครั้งจะตัดสต็อกรอบที่ 2 ทันที</p>
+
+<p><b>การทดลองที่ 9 (Competing Consumers)</b> เปิด terminal 2 หน้าต่างแล้วรัน <code>php worker.php</code> ทั้งคู่ จากนั้นสร้างเหตุการณ์หลาย ๆ รายการติดกัน worker ทั้ง 2 ตัวแย่งกันหยิบงานจากคิวเดียวกัน แต่ <b>ไม่มีเหตุการณ์ใดถูกทำซ้ำ</b> บางบรรทัดในหน้าต่างของ worker ตัวที่ช้ากว่าจะขึ้นว่า "ถูก worker ตัวอื่นหยิบไปแล้ว" เพราะก่อนลงมือทำ worker ต้อง "จอง" เหตุการณ์ด้วยการเปลี่ยนสถานะจาก <code>pending</code> เป็น <code>processing</code> โดยมีเงื่อนไข <code>status=eq.pending</code> กำกับไว้ ตัวที่มาถึงทีหลังจึงจองไม่สำเร็จและข้ามไป</p>
+
+<details class="quiz"><summary>ถามตัวเองหลังทดลอง: ในการทดลองที่ 1 ถ้าปิดทั้ง worker และไม่มีใครกด "ประมวลผลตอนนี้" เลยตลอดทั้งวัน บิลที่ขายไปจะเป็นอย่างไร</summary><p>รายการสินค้าในบิลถูกบันทึกครบทุกรายการ เพราะหน้าเว็บบันทึกเองก่อนประกาศเหตุการณ์ แต่สต็อกของสินค้าจะไม่ลด และยอดรวมในตาราง <code>orders</code> จะยังเป็นค่าเก่า เหตุการณ์ทั้งหมดค้างในตาราง <code>events</code> ด้วยสถานะ <code>pending</code> และจะถูกทำต่อตามลำดับทันทีที่เปิด worker กลับมา ไม่มีอะไรหาย ข้อที่ต้องระวังคือระหว่างนั้นหน้าเว็บตรวจสต็อกจากตัวเลขที่ยังไม่ถูกตัด จึงอาจขายเกินจำนวนที่มีจริงได้ (ดูหัวข้อข้อจำกัด)</p></details>
+
+<h2 id="h-4b678c4">อ่านโค้ด Event Bus: inc/event_bus.php ท่อส่งเหตุการณ์ของระบบ</h2>
+
+<p>เมื่อเห็นพฤติกรรมของระบบแล้ว ต่อไปคือเปิดดูว่าโค้ดบรรทัดใดทำให้เกิดพฤติกรรมเหล่านั้น เริ่มจากไฟล์ที่เป็นหัวใจของระบบ คือ <code>inc/event_bus.php</code> ซึ่งผู้สอนเรียกว่า "ท่อส่งเหตุการณ์" (Event Bus) ไฟล์นี้ยาว 168 บรรทัด แบ่งเป็น 2 ฝั่งชัดเจน คือฟังก์ชันฝั่ง Producer (มีเพียง <code>publish()</code>) และฟังก์ชันฝั่ง Consumer</p>
+
+<div class="table-wrap"><table>
+<thead><tr><th>ฟังก์ชัน</th><th>ฝั่ง</th><th>หน้าที่</th><th>ใครเรียกใช้</th></tr></thead>
+<tbody>
+<tr><td><code>publish($type, $payload)</code></td><td>Producer</td><td>ประกาศเหตุการณ์: บันทึกลงตาราง <code>events</code> ด้วยสถานะ <code>pending</code></td><td>หน้าเว็บ (ผ่าน <code>emit()</code>) และ handler <code>stock_change</code></td></tr>
+<tr><td><code>subscribers_of($type)</code></td><td>Consumer</td><td>คืนรายชื่อ handler ที่สมัครรับเหตุการณ์ชนิดนั้น</td><td><code>process_event()</code></td></tr>
+<tr><td><code>process_pending_events($limit)</code></td><td>Consumer</td><td>หยิบเหตุการณ์ที่ค้างในคิวมาประมวลผล 1 รอบ</td><td><code>worker.php</code> (แบบวนรอบ)</td></tr>
+<tr><td><code>process_until_empty($maxRounds)</code></td><td>Consumer</td><td>ประมวลผลซ้ำหลายรอบจนคิวว่าง (หรือครบจำนวนรอบ)</td><td><code>worker.php --once</code> และปุ่ม "ประมวลผลตอนนี้"</td></tr>
+<tr><td><code>process_event($event)</code></td><td>Consumer</td><td>ประมวลผลเหตุการณ์ 1 รายการ: จอง ส่งให้ handler ทุกตัวตามลำดับ และบันทึกผล</td><td><code>process_pending_events()</code></td></tr>
+<tr><td><code>stop_if_db_error()</code></td><td>Consumer</td><td>ให้ handler หยุดทันทีเมื่อคุยกับ Supabase แล้วพลาด</td><td>handler ต่าง ๆ</td></tr>
+<tr><td><code>retry_event($id)</code></td><td>Consumer</td><td>นำเหตุการณ์ที่ล้มเหลวกลับเข้าคิวอีกครั้ง</td><td>ปุ่ม "ลองใหม่" ใน <code>events.php</code></td></tr>
+<tr><td><code>event_count($status)</code></td><td>ทั่วไป</td><td>นับจำนวนเหตุการณ์ตามสถานะ เช่น <code>event_count('pending')</code></td><td>แถบเมนู และหน้าหลัก</td></tr>
+</tbody>
+</table></div>
+
+<h3 id="h-db47ef0">ฝั่ง Producer: publish() และ emit() ประกาศแล้วจบ</h3>
+
+<div class="code-title">inc/event_bus.php (ฟังก์ชัน publish)</div>
+<pre><code>/**
+ * ประกาศเหตุการณ์ = บันทึกลงตาราง events ด้วยสถานะ pending
+ *
+ * @param string $type    ชื่อเหตุการณ์ ใช้รูปแบบ "คำนาม + กริยาช่อง 3" เช่น OrderCreated
+ *                        (บอกสิ่งที่ "เกิดขึ้นแล้ว" ไม่ใช่คำสั่งให้ทำ)
+ * @param array  $payload ข้อมูลประกอบเหตุการณ์ ควรใส่ให้ครบพอที่ผู้รับจะทำงานได้เอง
+ */
+function publish($type, $payload)
+{
+    $rows = sb_insert('events', [
+        'event_type' =&gt; $type,
+        'payload'    =&gt; $payload,
+        'status'     =&gt; 'pending',
+    ]);
+    return $rows[0] ?? null;
+}</code></pre>
+
+<p>ทั้งหมดของการ "ประกาศเหตุการณ์" คือการเพิ่ม 1 แถวลงตาราง <code>events</code> โดยกำหนด 3 ค่า: ชื่อเหตุการณ์ ข้อมูลประกอบ และสถานะ <code>pending</code> แล้วคืนแถวที่เพิ่งบันทึก (ซึ่งมีเลข <code>id</code> ที่ฐานข้อมูลออกให้) หรือ <code>null</code> ถ้าบันทึกไม่ได้ ไม่มีบรรทัดใดเลยที่เรียก handler หรือรอผลจากใคร ผู้ประกาศจึง "จบงานทันที ไม่รอ และไม่รู้ว่าใครจะมารับ" คำอธิบายในโค้ดย้ำ 2 เรื่อง</p>
+<ul>
+<li><b>ชื่อเหตุการณ์</b> ใช้รูปแบบ "คำนาม + กริยาช่อง 3" เช่น <code>OrderCreated</code> เพื่อบอกสิ่งที่ "เกิดขึ้นแล้ว" ไม่ใช่คำสั่งให้ทำ</li>
+<li><b>payload</b> ควรใส่ข้อมูลให้ครบพอที่ผู้รับจะทำงานได้เอง เพราะผู้รับทำงานทีหลังและถามผู้ประกาศกลับไม่ได้</li>
+</ul>
+
+<p>หน้าเว็บไม่ได้เรียก <code>publish()</code> โดยตรง แต่เรียกผ่านฟังก์ชันห่อชื่อ <code>emit()</code> ใน <code>inc/app.php</code> ซึ่งประกาศเหตุการณ์แล้วจำข้อความไว้บอกผู้ใช้ในหน้าถัดไป (แถบ "📣 ประกาศเหตุการณ์ ... แล้ว" ที่เห็นบนจอ)</p>
+
+<div class="code-title">inc/app.php (ฟังก์ชัน emit)</div>
+<pre><code>/**
+ * หน้าเว็บประกาศเหตุการณ์ + จำข้อความไว้บอกผู้ใช้ในหน้าถัดไป
+ * (หน้าเว็บ "ไม่รู้" ว่าใครจะมารับเหตุการณ์นี้ รู้แค่ว่าเกิดอะไรขึ้น)
+ */
+function emit($type, $payload)
+{
+    $event = publish($type, $payload);
+    if ($event) {
+        $_SESSION['flash'][] = '📣 ประกาศเหตุการณ์ ' . $type . ' (#' . $event['id'] . ') แล้ว — รอ worker ประมวลผล';
+    }
+    return $event;
+}</code></pre>
+
+<p>ไฟล์ <code>inc/app.php</code> เป็นไฟล์เริ่มต้นของทุกหน้าเว็บ (include ไฟล์นี้ไฟล์เดียวพอ) เพราะดึง <code>config.php</code>, <code>supabase.php</code>, <code>auth.php</code> และ <code>event_bus.php</code> มาให้ครบ นอกจาก <code>emit()</code> ยังมีฟังก์ชันช่วยอื่น ๆ ได้แก่ <code>e()</code> แสดงข้อความให้ปลอดภัยจาก HTML แปลกปลอม, <code>active()</code> ไฮไลต์เมนูของหน้าปัจจุบัน, <code>take_flash()</code> ดึงข้อความแจ้งผู้ใช้ออกมาแสดงครั้งเดียว, <code>redirect()</code> กลับไปหน้าอื่นแล้วจบการทำงาน และ <code>order_item_list()</code> ที่ดึงรายการสินค้าในบิล (เฉพาะ <code>product_id</code> กับ <code>qty</code>) ไว้แนบไปกับเหตุการณ์ ท้ายไฟล์กำหนดสีป้ายของสถานะคำสั่งซื้อ 4 ค่า (รอชำระเงิน, ชำระแล้ว, จัดส่งแล้ว, ยกเลิก) และสถานะเหตุการณ์ 4 ค่า (pending, processing, done, failed)</p>
+
+<details class="more"><summary>ดูโค้ดเต็ม: inc/app.php</summary>
+<pre><code>&lt;?php
+// =====================================================================
+// inc/app.php - ไฟล์เริ่มต้นของทุกหน้าเว็บ (include ไฟล์นี้ไฟล์เดียวพอ)
+// =====================================================================
+require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/supabase.php';
+require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/event_bus.php';
+
+/** แสดงข้อความให้ปลอดภัย (กัน HTML แปลกปลอม) */
+function e($text) { return htmlspecialchars((string)$text, ENT_QUOTES, 'UTF-8'); }
+
+/** ไฮไลต์เมนูหน้าปัจจุบัน */
+function active($file) {
+    return basename($_SERVER['PHP_SELF']) === $file ? 'active fw-bold' : '';
+}
+
+/**
+ * หน้าเว็บประกาศเหตุการณ์ + จำข้อความไว้บอกผู้ใช้ในหน้าถัดไป
+ * (หน้าเว็บ "ไม่รู้" ว่าใครจะมารับเหตุการณ์นี้ รู้แค่ว่าเกิดอะไรขึ้น)
+ */
+function emit($type, $payload)
+{
+    $event = publish($type, $payload);
+    if ($event) {
+        $_SESSION['flash'][] = '📣 ประกาศเหตุการณ์ ' . $type . ' (#' . $event['id'] . ') แล้ว — รอ worker ประมวลผล';
+    }
+    return $event;
+}
+
+/** ดึงข้อความแจ้งผู้ใช้ออกมาแสดงครั้งเดียว */
+function take_flash()
+{
+    $messages = $_SESSION['flash'] ?? [];
+    unset($_SESSION['flash']);
+    return $messages;
+}
+
+/** กลับไปหน้าอื่นแล้วจบการทำงาน */
+function redirect($url)
+{
+    header('Location: ' . $url);
+    exit;
+}
+
+/** รายการสินค้าในบิล (เฉพาะ product_id กับ qty) ไว้แนบไปกับเหตุการณ์
+ *  ต้องอ่านเก็บไว้ "ก่อน" ลบบิล เพราะพอ worker มารับเหตุการณ์ ข้อมูลในตารางหายไปแล้ว */
+function order_item_list($orderId)
+{
+    return sb_select('order_items', 'select=product_id,qty&amp;order_id=eq.' . urlencode($orderId));
+}
+
+// สีของป้ายสถานะคำสั่งซื้อ และสถานะเหตุการณ์
+$ORDER_STATUS = [
+    'รอชำระเงิน' =&gt; 'secondary',
+    'ชำระแล้ว'   =&gt; 'info',
+    'จัดส่งแล้ว'  =&gt; 'success',
+    'ยกเลิก'     =&gt; 'danger',
+];
+$EVENT_STATUS = [
+    'pending'    =&gt; 'warning text-dark',
+    'processing' =&gt; 'info',
+    'done'       =&gt; 'success',
+    'failed'     =&gt; 'danger',
+];</code></pre>
+</details>
+
+<h3 id="h-fe3f795">ฝั่ง Consumer: หา handler ที่สมัครรับ และอ่านคิวทีละรอบ</h3>
+
+<div class="code-title">inc/event_bus.php (ฟังก์ชัน subscribers_of และ process_pending_events)</div>
+<pre><code>/** รายชื่อ handler ที่สมัครรับเหตุการณ์ชนิดนี้ */
+function subscribers_of($type)
+{
+    static $subscriptions = null;
+    if ($subscriptions === null) {
+        $subscriptions = require __DIR__ . '/../handlers/subscriptions.php';
+    }
+    return $subscriptions[$type] ?? [];
+}
+
+/**
+ * หยิบเหตุการณ์ที่ค้างอยู่ในคิวมาประมวลผล 1 รอบ
+ * @return string[] ข้อความสรุปผลของแต่ละเหตุการณ์ (ไว้แสดงบนจอ)
+ */
+function process_pending_events($limit = WORKER_BATCH)
+{
+    sb_clear_error();
+    $events = sb_select('events', 'select=*&amp;status=eq.pending&amp;order=id.asc&amp;limit=' . (int)$limit);
+    if (sb_error()) {
+        return ['✘ อ่านคิวไม่ได้ : ' . sb_error()];
+    }
+
+    $log = [];
+    foreach ($events as $event) {
+        $log[] = process_event($event);
+    }
+    return $log;
+}</code></pre>
+
+<ul>
+<li><code>subscribers_of()</code> โหลดตารางสมัครรับจาก <code>handlers/subscriptions.php</code> <b>ครั้งเดียว</b> แล้วจำไว้ในตัวแปร <code>static</code> จากนั้นคืนรายชื่อ handler ของเหตุการณ์ที่ถาม ถ้าเหตุการณ์นั้นไม่มีใครสมัครรับจะคืนรายการว่าง นี่คือเหตุผลที่ต้องรีสตาร์ท worker หลังแก้ <code>subscriptions.php</code></li>
+<li><code>process_pending_events()</code> คือ "การตรวจคิว 1 รอบ" คำค้นที่ส่งไป Supabase คือ <code>status=eq.pending&amp;order=id.asc&amp;limit=10</code> แปลว่า เอาเฉพาะแถวที่ยังรอประมวลผล <b>เรียงจากเลขน้อยไปมาก</b> (เกิดก่อนได้ทำก่อน) ครั้งละไม่เกิน <code>WORKER_BATCH</code> รายการ แล้วส่งทีละรายการให้ <code>process_event()</code> ผลที่คืนคือข้อความสรุปของแต่ละเหตุการณ์สำหรับแสดงบนจอ ถ้าอ่านคิวไม่ได้ (เช่น เชื่อมต่อ Supabase ไม่ได้) จะคืนบรรทัด <code>✘ อ่านคิวไม่ได้</code> พร้อมสาเหตุ</li>
+</ul>
+
+<div class="code-title">inc/event_bus.php (ฟังก์ชัน process_until_empty)</div>
+<pre><code>/**
+ * ประมวลผลจนคิวว่าง (หรือครบจำนวนรอบ)
+ * ต้องทำหลายรอบ เพราะ handler อาจประกาศเหตุการณ์ใหม่ต่อเป็นทอด ๆ ได้
+ * เช่น ตัดสต็อกแล้วเหลือน้อย -&gt; ประกาศ ProductStockLow
+ */
+function process_until_empty($maxRounds = 5)
+{
+    $log = [];
+    for ($i = 0; $i &lt; $maxRounds; $i++) {
+        $round = process_pending_events();
+        $log   = array_merge($log, $round);
+        if (!$round || sb_error()) { break; }   // คิวว่างแล้ว หรืออ่านคิวไม่ได้
+    }
+    return $log;
+}</code></pre>
+
+<p><code>process_until_empty()</code> เรียกการตรวจคิวซ้ำหลายรอบจนคิวว่าง (หรือครบ 5 รอบ หรืออ่านคิวไม่ได้) เหตุที่ต้องทำหลายรอบคือ <b>handler อาจประกาศเหตุการณ์ใหม่ต่อเป็นทอด ๆ ได้</b> เช่น ตัดสต็อกแล้วเหลือน้อยจึงประกาศ <code>ProductStockLow</code> เหตุการณ์ใหม่นี้เพิ่งเข้าคิวหลังรอบแรกอ่านคิวไปแล้ว จึงต้องมีรอบถัดไปมาเก็บ</p>
+
+<h3 id="h-e7e035c">process_event(): จองงาน ส่งให้ handler ทีละตัว แล้วบันทึกผล</h3>
+
+<p>ฟังก์ชันนี้คือแกนกลางของ Consumer และเป็นคำตอบของการทดลองที่ 7 ถึง 9 ทั้งหมด อ่านเป็น 2 ช่วง ช่วงแรกคือการ "จอง" เหตุการณ์</p>
+
+<div class="code-title">inc/event_bus.php (process_event ช่วงที่ 1: จองเหตุการณ์)</div>
+<pre><code>/** ประมวลผลเหตุการณ์ 1 รายการ ส่งให้ handler ทุกตัวที่สมัครรับไว้ ตามลำดับ */
+function process_event($event)
+{
+    $id    = (int)$event['id'];
+    $label = '#' . $id . ' ' . $event['event_type'];
+
+    // 1) "จอง" เหตุการณ์ก่อน: เปลี่ยน pending -&gt; processing เฉพาะแถวที่ยังเป็น pending อยู่
+    //    ถ้าเปิด worker 2 ตัวพร้อมกัน ตัวที่ช้ากว่าจะได้ผลว่าง ๆ กลับมา จึงไม่ทำงานซ้ำ
+    sb_clear_error();
+    $claimed = sb_request('PATCH', 'events?id=eq.' . $id . '&amp;status=eq.pending', [
+        'status'   =&gt; 'processing',
+        'attempts' =&gt; (int)($event['attempts'] ?? 0) + 1,
+    ]);
+    if (!$claimed) {
+        return '… ' . $label . ' ถูก worker ตัวอื่นหยิบไปแล้ว';
+    }</code></pre>
+
+<p>คำสั่ง <code>PATCH</code> นี้ขอแก้แถวที่ตรงเงื่อนไข 2 ข้อพร้อมกัน คือ <code>id</code> ตรงกับเหตุการณ์นี้ <b>และ</b> <code>status</code> ยังเป็น <code>pending</code> ให้เปลี่ยนเป็น <code>processing</code> และบวกจำนวนครั้ง <code>attempts</code> ขึ้น 1 Supabase ตอบกลับเป็นรายการแถวที่ถูกแก้จริง ถ้าเปิด worker 2 ตัวพร้อมกัน ตัวที่มาถึงก่อนจะแก้สำเร็จและได้แถวนั้นกลับมา ส่วนตัวที่ช้ากว่าจะพบว่าไม่มีแถวใดตรงเงื่อนไขแล้ว (เพราะสถานะไม่ใช่ <code>pending</code> อีกต่อไป) จึงได้ผลว่าง ๆ กลับมา และคืนข้อความ "ถูก worker ตัวอื่นหยิบไปแล้ว" โดยไม่ทำงานซ้ำ นี่คือกลไกเบื้องหลัง <b>Competing Consumers</b> ในการทดลองที่ 9</p>
+
+<div class="code-title">inc/event_bus.php (process_event ช่วงที่ 2: เรียก handler และบันทึกผล)</div>
+<pre><code>    // 2) ส่งให้ handler ทีละตัว  handler ที่เคยทำสำเร็จแล้ว (ตอนลองรอบก่อน) จะถูกข้าม
+    //    เพื่อไม่ให้ตัดสต็อกซ้ำเวลากด "ลองใหม่"
+    $done    = is_array($event['handled'] ?? null) ? $event['handled'] : [];
+    $handler = '';
+
+    try {
+        foreach (subscribers_of($event['event_type']) as $handler) {
+            if (in_array($handler, $done, true)) { continue; }
+
+            sb_clear_error();
+            $handler($event['payload'], $event);
+            if (sb_error()) { throw new RuntimeException(sb_error()); }
+
+            $done[] = $handler;
+            sb_update('events', $id, ['handled' =&gt; $done]);
+        }
+
+        sb_update('events', $id, [
+            'status'       =&gt; 'done',
+            'handled'      =&gt; $done,
+            'error'        =&gt; null,
+            'processed_at' =&gt; date('c'),
+        ]);
+        return '✔ ' . $label . ($done ? ' → ' . implode(', ', $done) : ' (ไม่มีผู้รับฟัง)');
+
+    } catch (Throwable $ex) {
+        sb_clear_error();
+        sb_update('events', $id, [
+            'status'       =&gt; 'failed',
+            'handled'      =&gt; $done,
+            'error'        =&gt; $handler . ' : ' . $ex-&gt;getMessage(),
+            'processed_at' =&gt; date('c'),
+        ]);
+        return '✘ ' . $label . ' พลาดที่ ' . $handler . ' : ' . $ex-&gt;getMessage();
+    }
+}</code></pre>
+
+<ol class="steps">
+<li><b>อ่านรายชื่อ handler ที่เคยทำสำเร็จแล้ว</b> จากช่อง <code>handled</code> ของเหตุการณ์มาเก็บใน <code>$done</code> (เหตุการณ์ใหม่จะเป็นรายการว่าง)</li>
+<li><b>วนเรียก handler ทีละตัวตามลำดับในตารางสมัครรับ</b> ตัวใดมีชื่ออยู่ใน <code>$done</code> แล้วจะถูกข้าม เพื่อไม่ให้ตัดสต็อกซ้ำเวลากด "ลองใหม่" บรรทัด <code>$handler($event['payload'], $event)</code> คือการเรียกฟังก์ชันตามชื่อที่เก็บอยู่ในตัวแปร handler ทุกตัวจึงได้รับพารามิเตอร์ 2 ตัว คือ payload และเหตุการณ์ทั้งแถว</li>
+<li><b>ตรวจ error หลัง handler ทำงาน</b> ถ้าการคุยกับ Supabase มี error ค้างอยู่ จะโยน <code>RuntimeException</code> เพื่อเข้าสู่ส่วน <code>catch</code></li>
+<li><b>จดความคืบหน้าทันที</b> เมื่อ handler ตัวหนึ่งสำเร็จ จะเพิ่มชื่อลง <code>$done</code> แล้วอัปเดตช่อง <code>handled</code> ในฐานข้อมูลเลย ไม่รอจนครบทุกตัว</li>
+<li><b>สำเร็จทั้งหมด</b>: เปลี่ยนสถานะเป็น <code>done</code> ล้างช่อง <code>error</code> บันทึกเวลา <code>processed_at</code> แล้วคืนบรรทัด <code>✔</code> ตามด้วยรายชื่อ handler ถ้าเหตุการณ์นั้นไม่มีใครสมัครรับ (เช่น ตอนคอมเมนต์ <code>notify</code> ออกในการทดลองที่ 6) ก็ยังถือว่า <code>done</code> แต่ข้อความจะเป็น "(ไม่มีผู้รับฟัง)"</li>
+<li><b>มี handler ตัวใดพลาด</b> (ไม่ว่าจะเป็น error จากฐานข้อมูลหรือ exception ใด ๆ): เปลี่ยนสถานะเป็น <code>failed</code> เก็บ <code>handled</code> เท่าที่ทำสำเร็จ บันทึกช่อง <code>error</code> ในรูป "ชื่อ handler : สาเหตุ" และเวลา <code>processed_at</code> แล้วคืนบรรทัด <code>✘ ... พลาดที่ ...</code> handler ที่อยู่ถัดจากตัวที่พลาดจะยังไม่ถูกเรียกในรอบนี้</li>
+</ol>
+
+<div class="box key"><span class="box-title">📌 3 แนวคิดที่ซ่อนอยู่ใน process_event()</span>
+<ul>
+<li><b>Failure Isolation</b>: ความผิดพลาดของ handler ถูกจับไว้ใน <code>try ... catch</code> ผลคือเหตุการณ์นั้นเป็น <code>failed</code> เท่านั้น worker ไม่ล้ม เหตุการณ์อื่นในคิวยังถูกทำต่อ และข้อมูลที่หน้าเว็บบันทึกไปแล้วไม่ถูกกระทบ</li>
+<li><b>Idempotency ระดับ handler</b>: ช่อง <code>handled</code> ทำให้การลองใหม่ข้าม handler ที่ทำสำเร็จแล้ว</li>
+<li><b>Competing Consumers</b>: เงื่อนไข <code>status=eq.pending</code> ตอนจอง ทำให้เหตุการณ์ 1 รายการถูกประมวลผลโดย worker เพียงตัวเดียว</li>
+</ul></div>
+
+<h3 id="h-c4e8111">วงจรสถานะของเหตุการณ์ และการลองใหม่ด้วย retry_event()</h3>
+
+<div class="flow"><span>pending</span><b>→ worker จอง →</b><span>processing</span><b>→</b><span>done</span><b>หรือ</b><span>failed</span><b>→ กด "ลองใหม่" →</b><span>pending</span></div>
+
+<div class="table-wrap"><table>
+<thead><tr><th>สถานะ</th><th>ความหมาย</th><th>เกิดขึ้นเมื่อ</th></tr></thead>
+<tbody>
+<tr><td><code>pending</code></td><td>รอประมวลผล</td><td><code>publish()</code> บันทึกเหตุการณ์ใหม่ หรือ <code>retry_event()</code> นำเหตุการณ์ที่ล้มเหลวกลับเข้าคิว</td></tr>
+<tr><td><code>processing</code></td><td>worker กำลังทำอยู่</td><td><code>process_event()</code> จองเหตุการณ์สำเร็จ (พร้อมบวก <code>attempts</code> ขึ้น 1)</td></tr>
+<tr><td><code>done</code></td><td>สำเร็จ</td><td>handler ที่สมัครรับทุกตัวทำงานสำเร็จ (หรือไม่มีผู้รับฟังเลย)</td></tr>
+<tr><td><code>failed</code></td><td>มี handler ทำงานพลาด (กดลองใหม่ได้)</td><td>handler ตัวใดตัวหนึ่งโยน error ช่อง <code>error</code> จะบอกชื่อ handler และสาเหตุ</td></tr>
+</tbody>
+</table></div>
+
+<div class="code-title">inc/event_bus.php (ฟังก์ชัน stop_if_db_error, retry_event และ event_count)</div>
+<pre><code>/** ใช้ใน handler : ถ้าคุยกับ Supabase แล้วพลาด ให้หยุดทันที worker จะบันทึกเหตุการณ์เป็น failed */
+function stop_if_db_error()
+{
+    if (sb_error()) { throw new RuntimeException(sb_error()); }
+}
+
+/** นำเหตุการณ์ที่ล้มเหลวกลับเข้าคิวอีกครั้ง */
+function retry_event($id)
+{
+    return sb_request('PATCH', 'events?id=eq.' . (int)$id . '&amp;status=eq.failed', [
+        'status' =&gt; 'pending',
+        'error'  =&gt; null,
+    ]);
+}
+
+/** นับจำนวนเหตุการณ์ตามสถานะ  เช่น event_count('pending') */
+function event_count($status)
+{
+    return count(sb_select('events', 'select=id&amp;status=eq.' . urlencode($status)));
+}</code></pre>
+
+<ul>
+<li><code>retry_event()</code> เปลี่ยนสถานะกลับเป็น <code>pending</code> และล้างช่อง <code>error</code> โดยมีเงื่อนไข <code>status=eq.failed</code> กำกับ จึงลองใหม่ได้เฉพาะเหตุการณ์ที่ล้มเหลวจริง สังเกตว่าฟังก์ชันนี้ <b>ไม่ได้ล้างช่อง <code>handled</code> และ <code>attempts</code></b> เมื่อ worker หยิบเหตุการณ์นี้อีกครั้ง จึงข้าม handler ที่เคยสำเร็จ และนับเป็นการประมวลผลครั้งที่ 2 (หน้าเหตุการณ์จะแสดง "ครั้งที่ 2")</li>
+<li>ในตัวอย่างนี้ <b>การลองใหม่เกิดจากคนกดปุ่มเท่านั้น</b> เหตุการณ์ที่ <code>failed</code> จะค้างอยู่อย่างนั้นจนกว่าจะมีคนกด "↩️ ลองใหม่" ยังไม่มีการลองใหม่อัตโนมัติหรือการจำกัดจำนวนครั้ง (เป็นโจทย์ฝึกต่อยอดข้อ 5)</li>
+<li><code>stop_if_db_error()</code> เป็นตัวช่วยสำหรับ handler: ถ้าคุยกับ Supabase แล้วพลาด ให้หยุดทันทีด้วยการโยน exception แล้ว worker จะบันทึกเหตุการณ์เป็น <code>failed</code></li>
+<li><code>event_count()</code> นับจำนวนเหตุการณ์ตามสถานะ ใช้แสดงป้าย "N ค้าง" บนแถบเมนู และกล่องเตือนบนหน้าหลัก</li>
+</ul>
+
+<details class="more"><summary>ดูโค้ดเต็ม: inc/event_bus.php (168 บรรทัด)</summary>
+<pre><code>&lt;?php
+// =====================================================================
+// inc/event_bus.php - "ท่อส่งเหตุการณ์" (Event Bus) ของระบบ
+// ---------------------------------------------------------------------
+// แนวคิด Event-Driven Architecture (EDA) แบบสั้นที่สุด
+//
+//   1) Producer (ผู้ประกาศ)  : หน้าเว็บทำงานของตัวเองเสร็จ แล้ว "ประกาศ" ว่าเกิดอะไรขึ้น
+//                              publish('OrderItemAdded', [...])
+//                              แล้วจบงานทันที ไม่รอ และไม่รู้ว่าใครจะมารับ
+//
+//   2) Event Bus / Queue      : ตาราง events บน Supabase ทำหน้าที่เป็น "คิว" และ "สมุดบันทึก"
+//
+//   3) Consumer (ผู้รับฟัง)    : worker.php หยิบเหตุการณ์ออกจากคิว แล้วส่งให้ handler
+//                              ทุกตัวที่ "สมัครรับ" เหตุการณ์นั้นไว้ (ดู handlers/subscriptions.php)
+//
+//   หน้าเว็บ ──publish──▶ [ events ] ──worker──▶ handler ตัดสต็อก
+//                                               ├▶ handler คำนวณยอดบิล
+//                                               └▶ handler ส่งแจ้งเตือน
+//
+// สถานะของเหตุการณ์ในตาราง events
+//   pending    = รอประมวลผล        processing = worker กำลังทำอยู่
+//   done       = สำเร็จ             failed     = มี handler ทำงานพลาด (กดลองใหม่ได้)
+// =====================================================================
+
+// ---------------------------------------------------------------------
+// ฝั่ง Producer
+// ---------------------------------------------------------------------
+
+/**
+ * ประกาศเหตุการณ์ = บันทึกลงตาราง events ด้วยสถานะ pending
+ *
+ * @param string $type    ชื่อเหตุการณ์ ใช้รูปแบบ "คำนาม + กริยาช่อง 3" เช่น OrderCreated
+ *                        (บอกสิ่งที่ "เกิดขึ้นแล้ว" ไม่ใช่คำสั่งให้ทำ)
+ * @param array  $payload ข้อมูลประกอบเหตุการณ์ ควรใส่ให้ครบพอที่ผู้รับจะทำงานได้เอง
+ */
+function publish($type, $payload)
+{
+    $rows = sb_insert('events', [
+        'event_type' =&gt; $type,
+        'payload'    =&gt; $payload,
+        'status'     =&gt; 'pending',
+    ]);
+    return $rows[0] ?? null;
+}
+
+// ---------------------------------------------------------------------
+// ฝั่ง Consumer
+// ---------------------------------------------------------------------
+
+/** รายชื่อ handler ที่สมัครรับเหตุการณ์ชนิดนี้ */
+function subscribers_of($type)
+{
+    static $subscriptions = null;
+    if ($subscriptions === null) {
+        $subscriptions = require __DIR__ . '/../handlers/subscriptions.php';
+    }
+    return $subscriptions[$type] ?? [];
+}
+
+/**
+ * หยิบเหตุการณ์ที่ค้างอยู่ในคิวมาประมวลผล 1 รอบ
+ * @return string[] ข้อความสรุปผลของแต่ละเหตุการณ์ (ไว้แสดงบนจอ)
+ */
+function process_pending_events($limit = WORKER_BATCH)
+{
+    sb_clear_error();
+    $events = sb_select('events', 'select=*&amp;status=eq.pending&amp;order=id.asc&amp;limit=' . (int)$limit);
+    if (sb_error()) {
+        return ['✘ อ่านคิวไม่ได้ : ' . sb_error()];
+    }
+
+    $log = [];
+    foreach ($events as $event) {
+        $log[] = process_event($event);
+    }
+    return $log;
+}
+
+/**
+ * ประมวลผลจนคิวว่าง (หรือครบจำนวนรอบ)
+ * ต้องทำหลายรอบ เพราะ handler อาจประกาศเหตุการณ์ใหม่ต่อเป็นทอด ๆ ได้
+ * เช่น ตัดสต็อกแล้วเหลือน้อย -&gt; ประกาศ ProductStockLow
+ */
+function process_until_empty($maxRounds = 5)
+{
+    $log = [];
+    for ($i = 0; $i &lt; $maxRounds; $i++) {
+        $round = process_pending_events();
+        $log   = array_merge($log, $round);
+        if (!$round || sb_error()) { break; }   // คิวว่างแล้ว หรืออ่านคิวไม่ได้
+    }
+    return $log;
+}
+
+/** ประมวลผลเหตุการณ์ 1 รายการ ส่งให้ handler ทุกตัวที่สมัครรับไว้ ตามลำดับ */
+function process_event($event)
+{
+    $id    = (int)$event['id'];
+    $label = '#' . $id . ' ' . $event['event_type'];
+
+    // 1) "จอง" เหตุการณ์ก่อน: เปลี่ยน pending -&gt; processing เฉพาะแถวที่ยังเป็น pending อยู่
+    //    ถ้าเปิด worker 2 ตัวพร้อมกัน ตัวที่ช้ากว่าจะได้ผลว่าง ๆ กลับมา จึงไม่ทำงานซ้ำ
+    sb_clear_error();
+    $claimed = sb_request('PATCH', 'events?id=eq.' . $id . '&amp;status=eq.pending', [
+        'status'   =&gt; 'processing',
+        'attempts' =&gt; (int)($event['attempts'] ?? 0) + 1,
+    ]);
+    if (!$claimed) {
+        return '… ' . $label . ' ถูก worker ตัวอื่นหยิบไปแล้ว';
+    }
+
+    // 2) ส่งให้ handler ทีละตัว  handler ที่เคยทำสำเร็จแล้ว (ตอนลองรอบก่อน) จะถูกข้าม
+    //    เพื่อไม่ให้ตัดสต็อกซ้ำเวลากด "ลองใหม่"
+    $done    = is_array($event['handled'] ?? null) ? $event['handled'] : [];
+    $handler = '';
+
+    try {
+        foreach (subscribers_of($event['event_type']) as $handler) {
+            if (in_array($handler, $done, true)) { continue; }
+
+            sb_clear_error();
+            $handler($event['payload'], $event);
+            if (sb_error()) { throw new RuntimeException(sb_error()); }
+
+            $done[] = $handler;
+            sb_update('events', $id, ['handled' =&gt; $done]);
+        }
+
+        sb_update('events', $id, [
+            'status'       =&gt; 'done',
+            'handled'      =&gt; $done,
+            'error'        =&gt; null,
+            'processed_at' =&gt; date('c'),
+        ]);
+        return '✔ ' . $label . ($done ? ' → ' . implode(', ', $done) : ' (ไม่มีผู้รับฟัง)');
+
+    } catch (Throwable $ex) {
+        sb_clear_error();
+        sb_update('events', $id, [
+            'status'       =&gt; 'failed',
+            'handled'      =&gt; $done,
+            'error'        =&gt; $handler . ' : ' . $ex-&gt;getMessage(),
+            'processed_at' =&gt; date('c'),
+        ]);
+        return '✘ ' . $label . ' พลาดที่ ' . $handler . ' : ' . $ex-&gt;getMessage();
+    }
+}
+
+/** ใช้ใน handler : ถ้าคุยกับ Supabase แล้วพลาด ให้หยุดทันที worker จะบันทึกเหตุการณ์เป็น failed */
+function stop_if_db_error()
+{
+    if (sb_error()) { throw new RuntimeException(sb_error()); }
+}
+
+/** นำเหตุการณ์ที่ล้มเหลวกลับเข้าคิวอีกครั้ง */
+function retry_event($id)
+{
+    return sb_request('PATCH', 'events?id=eq.' . (int)$id . '&amp;status=eq.failed', [
+        'status' =&gt; 'pending',
+        'error'  =&gt; null,
+    ]);
+}
+
+/** นับจำนวนเหตุการณ์ตามสถานะ  เช่น event_count('pending') */
+function event_count($status)
+{
+    return count(sb_select('events', 'select=id&amp;status=eq.' . urlencode($status)));
+}</code></pre>
+</details>
+
+<h3 id="h-dd68866">inc/supabase.php: เหมือนเวอร์ชันเดิม เพิ่มเพียง sb_clear_error()</h3>
+
+<p>ไฟล์ที่คุยกับ Supabase REST API เหมือนเวอร์ชันเดิมทุกอย่าง (<code>sb_request</code>, <code>sb_select</code>, <code>sb_find</code>, <code>sb_insert</code>, <code>sb_update</code>, <code>sb_delete</code>, <code>sb_delete_by</code>) ต่างจากเดิมเพียงจุดเดียว คือมี <code>sb_clear_error()</code> ให้ล้าง error ได้ เพราะ worker ทำงานวนไปเรื่อย ๆ จึงต้องแยก error ของเหตุการณ์แต่ละรายการออกจากกัน ถ้าไม่ล้าง error ของเหตุการณ์ก่อนหน้าจะค้างมาทำให้เหตุการณ์ถัดไปถูกมองว่าล้มเหลวไปด้วย</p>
+
+<div class="code-title">inc/supabase.php (การเก็บและล้าง error)</div>
+<pre><code>/** เก็บ / อ่านข้อความ error ล่าสุด */
+function sb_error($msg = null)
+{
+    if ($msg !== null) { $GLOBALS['sb_last_error'] = $msg; }
+    return $GLOBALS['sb_last_error'] ?? null;
+}
+
+/** ล้าง error (worker เรียกก่อนเริ่มประมวลผลเหตุการณ์แต่ละรายการ) */
+function sb_clear_error()
+{
+    $GLOBALS['sb_last_error'] = null;
+}</code></pre>
+
+<p>อีกจุดที่เกี่ยวกับ Event Bus โดยตรงคือ <code>sb_request()</code> ส่ง header <code>Prefer: return=representation</code> ไปทุกครั้ง Supabase จึงตอบกลับเป็นแถวที่ถูกเพิ่มหรือแก้ไขจริง <code>publish()</code> ใช้ผลนี้เพื่อรู้เลข <code>id</code> ของเหตุการณ์ และ <code>process_event()</code> ใช้ผลนี้เพื่อรู้ว่าจองเหตุการณ์สำเร็จหรือไม่ เมื่อเชื่อมต่อไม่ได้หรือ Supabase ตอบรหัส 400 ขึ้นไป ฟังก์ชันจะจดข้อความไว้ด้วย <code>sb_error()</code> แล้วคืนรายการว่าง</p>
+
+<details class="more"><summary>ดูโค้ดเต็ม: inc/supabase.php</summary>
+<pre><code>&lt;?php
+// =====================================================================
+// inc/supabase.php - ฟังก์ชันคุยกับ Supabase REST API (เหมือนเวอร์ชันเดิม)
+// ---------------------------------------------------------------------
+// ต่างจากเดิมเพียงจุดเดียว: มี sb_clear_error() ให้ล้าง error ได้
+// เพราะ worker ทำงานวนไปเรื่อย ๆ ต้องแยก error ของเหตุการณ์แต่ละรายการออกจากกัน
+// =====================================================================
+
+function sb_request($method, $path, $data = null)
+{
+    $url = rtrim(SUPABASE_URL, '/') . '/rest/v1/' . $path;
+
+    $headers = [
+        'apikey: ' . SUPABASE_KEY,
+        'Authorization: Bearer ' . SUPABASE_KEY,
+        'Content-Type: application/json',
+        'Prefer: return=representation',
+    ];
+
+    $ch = curl_init($url);
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_CUSTOMREQUEST, $method);
+    curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
+    curl_setopt($ch, CURLOPT_TIMEOUT, 20);
+
+    if ($data !== null) {
+        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data, JSON_UNESCAPED_UNICODE));
+    }
+
+    $response = curl_exec($ch);
+    $status   = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $curlErr  = curl_error($ch);
+
+    if ($response === false) {
+        sb_error('เชื่อมต่อ Supabase ไม่ได้: ' . $curlErr);
+        return [];
+    }
+
+    if ($status &gt;= 400) {
+        sb_error('Supabase ตอบกลับรหัส ' . $status . ' : ' . $response);
+        return [];
+    }
+
+    $result = json_decode($response, true);
+    return is_array($result) ? $result : [];
+}
+
+/** เก็บ / อ่านข้อความ error ล่าสุด */
+function sb_error($msg = null)
+{
+    if ($msg !== null) { $GLOBALS['sb_last_error'] = $msg; }
+    return $GLOBALS['sb_last_error'] ?? null;
+}
+
+/** ล้าง error (worker เรียกก่อนเริ่มประมวลผลเหตุการณ์แต่ละรายการ) */
+function sb_clear_error()
+{
+    $GLOBALS['sb_last_error'] = null;
+}
+
+function sb_select($table, $query = 'select=*')
+{
+    return sb_request('GET', $table . '?' . $query);
+}
+
+function sb_find($table, $id)
+{
+    $rows = sb_request('GET', $table . '?id=eq.' . urlencode($id) . '&amp;select=*&amp;limit=1');
+    return $rows[0] ?? null;
+}
+
+function sb_insert($table, $row)
+{
+    return sb_request('POST', $table, [$row]);
+}
+
+function sb_update($table, $id, $row)
+{
+    return sb_request('PATCH', $table . '?id=eq.' . urlencode($id), $row);
+}
+
+function sb_delete($table, $id)
+{
+    return sb_request('DELETE', $table . '?id=eq.' . urlencode($id));
+}
+
+function sb_delete_by($table, $column, $value)
+{
+    return sb_request('DELETE', $table . '?' . $column . '=eq.' . urlencode($value));
+}</code></pre>
+</details>
+
+<h2 id="h-6790dc3">อ่านโค้ด worker.php: ผู้รับฟังที่รันแยกจากหน้าเว็บ</h2>
+
+<p><code>worker.php</code> คือโปรแกรม "ผู้รับฟังเหตุการณ์" (Event Consumer) ที่รันแยกจากหน้าเว็บในอีกหน้าต่างหนึ่ง ตัวไฟล์สั้นมาก เพราะงานจริงอยู่ใน <code>event_bus.php</code> และ handler ทั้งหมดแล้ว</p>
+
+<div class="code-title">worker.php</div>
+<pre><code>&lt;?php
+// =====================================================================
+// worker.php - โปรแกรม "ผู้รับฟังเหตุการณ์" (Event Consumer)
+// ---------------------------------------------------------------------
+// รันแยกจากหน้าเว็บ ใน terminal อีกหน้าต่างหนึ่ง
+//
+//   php worker.php          ทำงานวนไปเรื่อย ๆ ตรวจคิวทุก WORKER_SLEEP วินาที (กด Ctrl+C เพื่อหยุด)
+//   php worker.php --once   ประมวลผลที่ค้างในคิวรอบเดียวแล้วจบ
+//
+// ลองปิด worker ไว้ แล้วไปเพิ่มสินค้าเข้าบิลบนหน้าเว็บดู
+//   -&gt; หน้าเว็บยังทำงานได้ แต่สต็อกยังไม่ลด ยอดบิลยังไม่เปลี่ยน (เหตุการณ์ค้างเป็น pending)
+//   -&gt; พอเปิด worker ขึ้นมา งานที่ค้างจะถูกทำต่อจนครบ ไม่มีอะไรหาย
+// =====================================================================
+if (PHP_SAPI !== 'cli') {
+    exit('ไฟล์นี้ต้องรันจาก command line : php worker.php  (หรือกดปุ่ม "ประมวลผลตอนนี้" ในหน้า events.php)');
+}
+
+require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/inc/supabase.php';
+require_once __DIR__ . '/inc/event_bus.php';
+
+$once = in_array('--once', $argv, true);
+
+echo '🐱 ' . SHOP_NAME . ' worker เริ่มทำงาน ' . ($once ? '(รอบเดียว)' : '(กด Ctrl+C เพื่อหยุด)') . PHP_EOL;
+
+do {
+    $log = $once ? process_until_empty() : process_pending_events();
+
+    foreach ($log as $line) {
+        echo '[' . date('H:i:s') . '] ' . $line . PHP_EOL;
+    }
+
+    if (!$once) { sleep(WORKER_SLEEP); }
+} while (!$once);
+
+echo 'จบการทำงาน' . PHP_EOL;</code></pre>
+
+<ol class="steps">
+<li><b>ตรวจว่ารันจาก command line</b> ถ้ามีคนเปิดไฟล์นี้ผ่านเบราว์เซอร์ จะหยุดพร้อมข้อความบอกให้รัน <code>php worker.php</code> หรือกดปุ่ม "ประมวลผลตอนนี้" ในหน้า <code>events.php</code></li>
+<li><b>โหลดเพียง 3 ไฟล์</b> คือ <code>config.php</code>, <code>inc/supabase.php</code> และ <code>inc/event_bus.php</code> ไม่ต้องใช้ระบบล็อกอินหรือส่วนแสดงผลของหน้าเว็บเลย worker จึงเป็นโปรแกรมอิสระจากเว็บอย่างแท้จริง</li>
+<li><b>ดูว่ามีตัวเลือก <code>--once</code> หรือไม่</b> แล้วพิมพ์บรรทัดเริ่มต้น <code>🐱 CatCare Shop worker เริ่มทำงาน</code> ตามด้วย "(รอบเดียว)" หรือ "(กด Ctrl+C เพื่อหยุด)"</li>
+<li><b>วนรอบ</b>: ประมวลผลคิว พิมพ์ผลทีละบรรทัดโดยมีเวลา <code>[ชั่วโมง:นาที:วินาที]</code> นำหน้า แล้วพัก <code>WORKER_SLEEP</code> วินาที ก่อนวนรอบใหม่</li>
+<li>ถ้าเป็นแบบ <code>--once</code> จะออกจากวงรอบทันทีหลังรอบแรก แล้วพิมพ์ "จบการทำงาน"</li>
+</ol>
+
+<div class="table-wrap"><table>
+<thead><tr><th>วิธีรัน</th><th>ฟังก์ชันที่เรียกในแต่ละรอบ</th><th>พฤติกรรม</th></tr></thead>
+<tbody>
+<tr><td><code>php worker.php</code></td><td><code>process_pending_events()</code></td><td>ทำงานวนไปเรื่อย ๆ ตรวจคิวทุก <code>WORKER_SLEEP</code> วินาที หยิบครั้งละไม่เกิน <code>WORKER_BATCH</code> รายการ กด Ctrl+C เพื่อหยุด</td></tr>
+<tr><td><code>php worker.php --once</code></td><td><code>process_until_empty()</code></td><td>ประมวลผลที่ค้างในคิวจนว่าง (ไม่เกิน 5 รอบ) แล้วจบ</td></tr>
+<tr><td>ปุ่ม "⚙️ ประมวลผลตอนนี้" ในหน้าเหตุการณ์</td><td><code>process_until_empty()</code></td><td>ทำงานแทน worker 1 ครั้งจากหน้าเว็บ สำหรับผู้ที่รัน <code>php worker.php</code> ไม่ได้ เช่นใช้ XAMPP</td></tr>
+</tbody>
+</table></div>
+
+<h3 id="h-6bebfda">ค่าคงที่ใน config.php ที่กำหนดจังหวะของ worker</h3>
+
+<div class="table-wrap"><table>
+<thead><tr><th>ค่าคงที่</th><th>ค่า</th><th>ใช้ที่ไหน</th><th>ผลที่เห็นในการทดลอง</th></tr></thead>
+<tbody>
+<tr><td><code>WORKER_SLEEP</code></td><td>2</td><td><code>sleep(WORKER_SLEEP)</code> ท้ายแต่ละรอบของ <code>worker.php</code></td><td>ยอดบิลและสต็อกเปลี่ยนตามหลังการกด 0–2 วินาที (การทดลองที่ 3) และเหตุการณ์ที่ handler ประกาศต่อถูกทำในรอบถัดไป</td></tr>
+<tr><td><code>WORKER_BATCH</code></td><td>10</td><td>ค่าเริ่มต้นของ <code>$limit</code> ใน <code>process_pending_events()</code></td><td>แต่ละรอบหยิบเหตุการณ์ที่เก่าที่สุดมาไม่เกิน 10 รายการ ที่เหลือรอรอบถัดไป</td></tr>
+<tr><td><code>LOW_STOCK_LIMIT</code></td><td>5</td><td><code>stock_change()</code> ใน <code>handlers/stock.php</code> รวมถึงหน้าหลักและหน้าสินค้าที่ใช้ค่าเดียวกันแสดงสินค้าใกล้หมด</td><td>ตัดสต็อกแล้วเหลือน้อยกว่า 5 จะเกิด <code>ProductStockLow</code> (การทดลองที่ 4)</td></tr>
+<tr><td><code>NOTIFY_LOG</code></td><td><code>logs/notifications.log</code></td><td><code>write_notification()</code> และ <code>read_notifications()</code> ใน <code>handlers/notification.php</code></td><td>ชี้ไปโฟลเดอร์ที่ไม่มีอยู่ จะทำให้ <code>notify</code> ล้มเหลว (การทดลองที่ 7)</td></tr>
+</tbody>
+</table></div>
+
+<div class="box analogy"><span class="box-title">💡 ลองปิด worker ตามที่หัวไฟล์ชวนไว้</span>คำอธิบายที่หัวไฟล์ <code>worker.php</code> สรุปการทดลองที่ 1 และ 2 ไว้ในตัว: ลองปิด worker แล้วไปเพิ่มสินค้าเข้าบิลบนหน้าเว็บ หน้าเว็บยังทำงานได้ แต่สต็อกยังไม่ลด ยอดบิลยังไม่เปลี่ยน (เหตุการณ์ค้างเป็น <code>pending</code>) พอเปิด worker ขึ้นมา งานที่ค้างจะถูกทำต่อจนครบ ไม่มีอะไรหาย</div>
+
+<h2 id="h-2967472">อ่านโค้ดตารางสมัครรับ: handlers/subscriptions.php ใครรับเหตุการณ์อะไร</h2>
+
+<p>worker รู้ได้อย่างไรว่าเหตุการณ์ <code>OrderItemAdded</code> ต้องส่งให้ใคร คำตอบอยู่ในไฟล์เดียว คือ <code>handlers/subscriptions.php</code> ซึ่งเป็น <b>จุดเดียวในระบบ</b> ที่ผูก "เหตุการณ์" เข้ากับ "handler" (ฟังก์ชันผู้รับฟัง) ไฟล์นี้สั้นและอ่านได้เหมือนตาราง</p>
+
+<div class="code-title">handlers/subscriptions.php</div>
+<pre><code>&lt;?php
+// =====================================================================
+// handlers/subscriptions.php - "ใครสมัครรับเหตุการณ์อะไร"
+// ---------------------------------------------------------------------
+// ไฟล์นี้คือจุดเดียวที่ผูก "เหตุการณ์" เข้ากับ "handler"
+//
+//   - อยากให้ระบบทำงานเพิ่มเมื่อเกิดเหตุการณ์หนึ่ง
+//       -&gt; เขียน handler ใหม่ แล้วเพิ่มชื่อลงในรายการนี้
+//       -&gt; ไม่ต้องแก้หน้าเว็บ (Producer) แม้แต่บรรทัดเดียว
+//   - อยากปิดความสามารถใด -&gt; ใส่ // หน้าชื่อ handler นั้น
+//
+// handler แต่ละตัวทำงานตามลำดับในรายการ และรับพารามิเตอร์ ($payload, $event)
+// =====================================================================
+require_once __DIR__ . '/stock.php';
+require_once __DIR__ . '/order_total.php';
+require_once __DIR__ . '/notification.php';
+
+return [
+
+    // ----- ลูกค้า -----
+    'CustomerRegistered' =&gt; [
+        'notify',                       // ส่งอีเมลต้อนรับ (จำลอง)
+    ],
+
+    // ----- คำสั่งซื้อ -----
+    'OrderCreated' =&gt; [
+        'notify',
+    ],
+    'OrderItemAdded' =&gt; [
+        'stock_decrease',               // ตัดสต็อกสินค้า
+        'order_recalc_total',           // คำนวณยอดรวมของบิลใหม่
+    ],
+    'OrderItemRemoved' =&gt; [
+        'stock_increase',               // คืนสต็อกสินค้า
+        'order_recalc_total',
+    ],
+    'OrderStatusChanged' =&gt; [
+        'stock_restore_if_cancelled',   // ถ้าเปลี่ยนเป็น "ยกเลิก" ให้คืนสต็อกทั้งบิล
+        'notify',
+    ],
+    'OrderDeleted' =&gt; [
+        'stock_restore_order',          // ลบบิลทิ้ง ให้คืนสต็อกทั้งบิล
+        'notify',
+    ],
+
+    // ----- สินค้า (เหตุการณ์นี้ถูกประกาศโดย handler ตัดสต็อก ไม่ใช่หน้าเว็บ) -----
+    'ProductStockLow' =&gt; [
+        'notify',                       // แจ้งเตือนพนักงานให้สั่งของเพิ่ม
+    ],
+];</code></pre>
+
+<ul>
+<li><b>3 บรรทัดแรกของโค้ด</b> ดึงไฟล์ handler ทั้ง 3 ไฟล์ (<code>stock.php</code>, <code>order_total.php</code>, <code>notification.php</code>) เข้ามา เพื่อให้ฟังก์ชันที่ถูกอ้างชื่อในตารางมีตัวตนจริงก่อนถูกเรียก</li>
+<li><b>ทั้งไฟล์คืนค่า (<code>return</code>) เป็นตาราง 1 ชุด</b> ชื่อเหตุการณ์อยู่ทางซ้ายของ <code>=&gt;</code> และรายชื่อ handler อยู่ทางขวา ฟังก์ชัน <code>subscribers_of()</code> ใน Event Bus อ่านตารางนี้ไปใช้ และหน้าเหตุการณ์ก็อ่านตารางเดียวกันไปแสดงในกรอบ "🔗 ใครสมัครรับเหตุการณ์อะไร"</li>
+<li>ตารางแบ่งเป็น 3 กลุ่มตามคำอธิบายในโค้ด: <b>ลูกค้า</b> (<code>CustomerRegistered</code>), <b>คำสั่งซื้อ</b> (<code>OrderCreated</code>, <code>OrderItemAdded</code>, <code>OrderItemRemoved</code>, <code>OrderStatusChanged</code>, <code>OrderDeleted</code>) และ <b>สินค้า</b> (<code>ProductStockLow</code> ซึ่งถูกประกาศโดย handler ตัดสต็อก ไม่ใช่หน้าเว็บ)</li>
+<li><b>handler แต่ละตัวทำงานตามลำดับในรายการ</b> และรับพารามิเตอร์ <code>($payload, $event)</code> เช่น เมื่อเกิด <code>OrderItemAdded</code> ระบบจะเรียก <code>stock_decrease</code> ก่อน แล้วจึงเรียก <code>order_recalc_total</code> ลำดับนี้เองที่ทำให้ในการทดลองที่ 8 ชื่อ <code>stock_decrease</code> เข้าไปอยู่ในช่อง <code>handled</code> ก่อนที่ <code>order_recalc_total</code> จะล้มเหลว</li>
+</ul>
+
+<div class="grid-2">
+<div class="box key"><span class="box-title">📌 อยากให้ระบบทำงานเพิ่มเมื่อเกิดเหตุการณ์หนึ่ง</span>เขียน handler ใหม่ แล้วเพิ่มชื่อลงในรายการของเหตุการณ์นั้น <b>ไม่ต้องแก้หน้าเว็บ (Producer) แม้แต่บรรทัดเดียว</b></div>
+<div class="box key"><span class="box-title">📌 อยากปิดความสามารถใด</span>ใส่ <code>//</code> หน้าชื่อ handler นั้น (คือสิ่งที่ทำในการทดลองที่ 6) เมื่อต้องการเปิดคืนก็ลบ <code>//</code> ออก</div>
+</div>
+
+<h3 id="h-8677a19">มองกลับด้าน: handler แต่ละตัวรับเหตุการณ์อะไรบ้าง</h3>
+
+<p>ตารางในหัวข้อแรกของหน้านี้เรียงตามเหตุการณ์ ถ้าจัดใหม่ให้เรียงตาม handler จะเห็นว่า handler ทั้งระบบมีเพียง 6 ตัว อยู่ใน 3 ไฟล์ และบางตัวรับได้หลายเหตุการณ์</p>
+
+<div class="table-wrap"><table>
+<thead><tr><th>handler</th><th>อยู่ในไฟล์</th><th>สมัครรับเหตุการณ์</th><th>งานที่ทำ</th></tr></thead>
+<tbody>
+<tr><td><code>stock_decrease</code></td><td><code>handlers/stock.php</code></td><td><code>OrderItemAdded</code></td><td>ตัดสต็อกสินค้า</td></tr>
+<tr><td><code>stock_increase</code></td><td><code>handlers/stock.php</code></td><td><code>OrderItemRemoved</code></td><td>คืนสต็อกสินค้า</td></tr>
+<tr><td><code>stock_restore_if_cancelled</code></td><td><code>handlers/stock.php</code></td><td><code>OrderStatusChanged</code></td><td>ถ้าเปลี่ยนเป็น "ยกเลิก" ให้คืนสต็อกทั้งบิล</td></tr>
+<tr><td><code>stock_restore_order</code></td><td><code>handlers/stock.php</code></td><td><code>OrderDeleted</code></td><td>ลบบิลทิ้ง ให้คืนสต็อกทั้งบิล</td></tr>
+<tr><td><code>order_recalc_total</code></td><td><code>handlers/order_total.php</code></td><td><code>OrderItemAdded</code>, <code>OrderItemRemoved</code></td><td>คำนวณยอดรวมของบิลใหม่</td></tr>
+<tr><td><code>notify</code></td><td><code>handlers/notification.php</code></td><td><code>CustomerRegistered</code>, <code>OrderCreated</code>, <code>OrderStatusChanged</code>, <code>OrderDeleted</code>, <code>ProductStockLow</code></td><td>ส่งแจ้งเตือน (จำลอง) เช่น อีเมลต้อนรับลูกค้าใหม่ และแจ้งเตือนพนักงานให้สั่งของเพิ่ม</td></tr>
+</tbody>
+</table></div>
+
+<div class="box analogy"><span class="box-title">💡 เปรียบเทียบให้เห็นภาพ</span>ไฟล์ <code>subscriptions.php</code> ทำหน้าที่เหมือนสมุดรายชื่อผู้สมัครรับข่าวของแต่ละเรื่อง ผู้ประกาศข่าว (หน้าเว็บ) ไม่ต้องถือสมุดเล่มนี้และไม่รู้ว่ามีใครอยู่ในสมุดบ้าง คนถือสมุดคือ worker ซึ่งเปิดดูทุกครั้งที่มีข่าวใหม่ การเพิ่มหรือลบผู้รับข่าวจึงแก้ที่สมุดเล่มเดียว ไม่ต้องไปบอกผู้ประกาศ</div>
+
+<h2 id="h-bdc2558">อ่านโค้ด handler ทั้ง 3 ไฟล์: สต็อก ยอดบิล และแจ้งเตือน</h2>
+
+<p>handler คือฟังก์ชัน PHP ธรรมดาที่ worker เรียกเมื่อมีเหตุการณ์ที่ตนสมัครรับไว้ ทุกตัวได้รับพารามิเตอร์ 2 ตัว คือ <code>$payload</code> (ข้อมูลประกอบเหตุการณ์) และ <code>$event</code> (แถวของเหตุการณ์ทั้งแถว) handler ส่วนใหญ่ใช้เพียงตัวแรก กติกาที่ handler ต้องทำตามมีข้อเดียว: <b>ถ้าทำงานไม่สำเร็จให้โยน error ออกมา</b> แล้ว worker จะบันทึกเหตุการณ์เป็น <code>failed</code> ให้เอง</p>
+
+<h3 id="h-e0220aa">handlers/stock.php: ตัดและคืนสต็อก แล้วประกาศ ProductStockLow ต่อ</h3>
+
+<p>ไฟล์นี้คือผู้รับฟังที่ดูแล "สต็อกสินค้า" (ตาราง <code>products</code>) หัวไฟล์ย้ำจุดต่างจากเวอร์ชันเดิมว่า <b>ในเวอร์ชันนี้หน้าเว็บไม่ได้ตัดสต็อกเองเลย</b> หน้าเว็บแค่ประกาศว่า "มีการเพิ่มสินค้าเข้าบิล" แล้ว handler ในไฟล์นี้จะมารับไปทำต่อ ครึ่งแรกของไฟล์คือ handler 4 ตัว</p>
+
+<div class="code-title">handlers/stock.php (handler 4 ตัว)</div>
+<pre><code>&lt;?php
+// =====================================================================
+// handlers/stock.php - ผู้รับฟังที่ดูแล "สต็อกสินค้า" (ตาราง products)
+// ---------------------------------------------------------------------
+// ในเวอร์ชันนี้ หน้าเว็บไม่ได้ตัดสต็อกเองเลย
+// หน้าเว็บแค่ประกาศว่า "มีการเพิ่มสินค้าเข้าบิล" แล้ว handler นี้จะมารับไปทำต่อ
+// =====================================================================
+
+/** OrderItemAdded : ตัดสต็อก */
+function stock_decrease($payload)
+{
+    stock_change($payload['product_id'], -(int)$payload['qty']);
+}
+
+/** OrderItemRemoved : คืนสต็อก */
+function stock_increase($payload)
+{
+    stock_change($payload['product_id'], (int)$payload['qty']);
+}
+
+/** OrderDeleted : คืนสต็อกของทุกรายการในบิล
+ *  (ยกเว้นบิลที่ถูกยกเลิกไปก่อนแล้ว เพราะตอนยกเลิกได้คืนสต็อกไปแล้วรอบหนึ่ง) */
+function stock_restore_order($payload)
+{
+    if (($payload['status'] ?? '') === 'ยกเลิก') { return; }
+
+    foreach ($payload['items'] as $item) {
+        stock_change($item['product_id'], (int)$item['qty']);
+    }
+}
+
+/** OrderStatusChanged : คืนสต็อกเฉพาะตอนที่บิลเปลี่ยนเป็น "ยกเลิก" */
+function stock_restore_if_cancelled($payload)
+{
+    if ($payload['new_status'] !== 'ยกเลิก') { return; }
+
+    foreach ($payload['items'] as $item) {
+        stock_change($item['product_id'], (int)$item['qty']);
+    }
+}</code></pre>
+
+<div class="table-wrap"><table>
+<thead><tr><th>handler</th><th>รับเหตุการณ์</th><th>ใช้ข้อมูลใดจาก payload</th><th>สิ่งที่ทำ</th></tr></thead>
+<tbody>
+<tr><td><code>stock_decrease</code></td><td><code>OrderItemAdded</code></td><td><code>product_id</code>, <code>qty</code></td><td>ตัดสต็อก: เรียก <code>stock_change()</code> ด้วยจำนวนติดลบ</td></tr>
+<tr><td><code>stock_increase</code></td><td><code>OrderItemRemoved</code></td><td><code>product_id</code>, <code>qty</code></td><td>คืนสต็อก: เรียก <code>stock_change()</code> ด้วยจำนวนบวก</td></tr>
+<tr><td><code>stock_restore_order</code></td><td><code>OrderDeleted</code></td><td><code>status</code>, <code>items</code></td><td>คืนสต็อกของทุกรายการในบิลที่ถูกลบ <b>ยกเว้น</b> บิลที่สถานะเป็น "ยกเลิก" อยู่ก่อนแล้ว เพราะตอนยกเลิกได้คืนสต็อกไปแล้วรอบหนึ่ง</td></tr>
+<tr><td><code>stock_restore_if_cancelled</code></td><td><code>OrderStatusChanged</code></td><td><code>new_status</code>, <code>items</code></td><td>คืนสต็อกของทุกรายการในบิล <b>เฉพาะตอนที่</b> บิลเปลี่ยนเป็น "ยกเลิก" ถ้าเปลี่ยนเป็นสถานะอื่นจะจบทันทีโดยไม่ทำอะไร</td></tr>
+</tbody>
+</table></div>
+
+<p>สังเกต 2 เรื่อง เรื่องแรก handler ที่คืนสต็อกทั้งบิลไม่ได้กลับไปอ่านตาราง <code>order_items</code> แต่ใช้รายการ <code>items</code> ที่ผู้ประกาศแนบมาใน payload เพราะกว่า worker จะมารับเหตุการณ์ ข้อมูลในตารางอาจถูกลบไปแล้ว เรื่องที่สอง handler <code>stock_restore_if_cancelled</code> ถูกเรียกทุกครั้งที่บิลเปลี่ยนสถานะ จึงต้องกรองเองด้วยบรรทัด <code>if ($payload['new_status'] !== 'ยกเลิก') { return; }</code> ผู้ประกาศไม่ได้เลือกให้ว่าใครควรสนใจการเปลี่ยนสถานะแบบใด</p>
+
+<p>งานจริงทั้งหมดอยู่ในฟังก์ชันร่วม <code>stock_change()</code> ครึ่งหลังของไฟล์</p>
+
+<div class="code-title">handlers/stock.php (ฟังก์ชัน stock_change)</div>
+<pre><code>/**
+ * เพิ่ม/ลดสต็อกของสินค้า 1 ชิ้น
+ * ถ้าหลังตัดสต็อกแล้วเหลือน้อย จะ "ประกาศเหตุการณ์ต่อ" = ProductStockLow
+ * (handler เป็นได้ทั้งผู้รับฟัง และผู้ประกาศในเวลาเดียวกัน)
+ */
+function stock_change($productId, $diff)
+{
+    $product = sb_find('products', $productId);
+    stop_if_db_error();
+    if (!$product) { return; }             // สินค้าถูกลบไปแล้ว ไม่มีอะไรต้องทำ
+
+    $newStock = (int)$product['stock'] + $diff;
+    sb_update('products', $productId, ['stock' =&gt; $newStock]);
+    stop_if_db_error();
+
+    if ($diff &lt; 0 &amp;&amp; $newStock &lt; LOW_STOCK_LIMIT) {
+        publish('ProductStockLow', [
+            'product_id' =&gt; $productId,
+            'name'       =&gt; $product['name'],
+            'stock'      =&gt; $newStock,
+        ]);
+    }
+}</code></pre>
+
+<ol class="steps">
+<li><b>อ่านสินค้า</b> จากตาราง <code>products</code> ด้วย <code>sb_find()</code> แล้วเรียก <code>stop_if_db_error()</code> ถ้าอ่านไม่ได้จะหยุดทันทีและเหตุการณ์จะเป็น <code>failed</code></li>
+<li><b>ถ้าไม่พบสินค้า</b> (สินค้าถูกลบไปแล้ว) ไม่มีอะไรต้องทำ จึงจบโดยถือว่าสำเร็จ</li>
+<li><b>คำนวณสต็อกใหม่</b> จากสต็อกปัจจุบันบวกค่า <code>$diff</code> (ติดลบเมื่อตัด เป็นบวกเมื่อคืน) แล้วบันทึกกลับด้วย <code>sb_update()</code> และตรวจ error อีกครั้ง</li>
+<li><b>ประกาศเหตุการณ์ต่อ</b>: ถ้าเป็นการตัดสต็อก (<code>$diff &lt; 0</code>) และสต็อกใหม่น้อยกว่า <code>LOW_STOCK_LIMIT</code> (ค่าในไฟล์ตั้งค่าคือ 5) จะเรียก <code>publish('ProductStockLow', ...)</code> โดยแนบ <code>product_id</code>, <code>name</code> และ <code>stock</code> (จำนวนที่เหลือหลังตัด)</li>
+</ol>
+
+<div class="box key"><span class="box-title">📌 Event Chaining: handler เป็นได้ทั้งผู้รับฟังและผู้ประกาศ</span>
+<p><code>stock_change()</code> ใช้ <code>publish()</code> ตัวเดียวกับที่หน้าเว็บใช้ เหตุการณ์ <code>ProductStockLow</code> จึงเข้าคิวในตาราง <code>events</code> เหมือนเหตุการณ์อื่นทุกประการ แล้วถูก worker หยิบไปส่งให้ <code>notify</code> ในรอบถัดไป นี่คือสิ่งที่เห็นในการทดลองที่ 4</p>
+<p>เงื่อนไข <code>$diff &lt; 0</code> ทำให้การคืนสต็อกไม่ทำให้เกิดการแจ้งเตือน ส่วนการตัดสต็อกทุกครั้งที่ผลลัพธ์ยังต่ำกว่า 5 จะประกาศ <code>ProductStockLow</code> ใหม่ทุกครั้ง</p></div>
+
+<h3 id="h-6c8d0c3">handlers/order_total.php: คำนวณยอดรวมของบิลใหม่ทั้งใบ</h3>
+
+<p>ไฟล์นี้คือผู้รับฟังที่ดูแล "ยอดรวมของบิล" (คอลัมน์ <code>orders.total_amount</code>) หัวไฟล์เทียบ 2 เวอร์ชันไว้ว่า <b>เวอร์ชันเดิม</b> หน้า <code>order_items.php</code> คำนวณยอดเองทันทีหลังบันทึก ส่วน <b>เวอร์ชันนี้</b> หน้าเว็บแค่ประกาศเหตุการณ์ ยอดรวมจะถูกคำนวณ "ตามมาทีหลัง" ช่วงเวลาสั้น ๆ ก่อน worker ทำงาน ยอดในบิลจะยังเป็นค่าเก่า เรียกว่า <b>Eventual Consistency</b> (ข้อมูลถูกต้องในที่สุด)</p>
+
+<div class="code-title">handlers/order_total.php</div>
+<pre><code>&lt;?php
+// =====================================================================
+// handlers/order_total.php - ผู้รับฟังที่ดูแล "ยอดรวมของบิล" (orders.total_amount)
+// ---------------------------------------------------------------------
+// เวอร์ชันเดิม: หน้า order_items.php คำนวณยอดเองทันทีหลังบันทึก
+// เวอร์ชันนี้ : หน้าเว็บแค่ประกาศเหตุการณ์ ยอดรวมจะถูกคำนวณ "ตามมาทีหลัง"
+//              ช่วงเวลาสั้น ๆ ก่อน worker ทำงาน ยอดในบิลจะยังเป็นค่าเก่า
+//              เรียกว่า Eventual Consistency (ข้อมูลถูกต้องในที่สุด)
+// =====================================================================
+
+/** OrderItemAdded / OrderItemRemoved : คำนวณยอดรวมของบิลใหม่ทั้งใบ */
+function order_recalc_total($payload)
+{
+    $orderId = $payload['order_id'];
+
+    $items = sb_select('order_items', 'select=product_id,qty&amp;order_id=eq.' . urlencode($orderId));
+    stop_if_db_error();
+
+    $products = sb_select('products', 'select=id,price');
+    stop_if_db_error();
+
+    $price = [];
+    foreach ($products as $p) { $price[$p['id']] = (int)$p['price']; }
+
+    $total = 0;
+    foreach ($items as $it) {
+        $total += ($price[$it['product_id']] ?? 0) * (int)$it['qty'];
+    }
+
+    sb_update('orders', $orderId, ['total_amount' =&gt; $total]);
+}</code></pre>
+
+<ol class="steps">
+<li>หยิบ <code>order_id</code> จาก payload (handler ตัวนี้ใช้ข้อมูลจากเหตุการณ์เพียงค่าเดียว)</li>
+<li>อ่านรายการสินค้าทั้งหมดของบิลนั้นจากตาราง <code>order_items</code> (เฉพาะ <code>product_id</code> และ <code>qty</code>) แล้วตรวจ error</li>
+<li>อ่านราคาของสินค้าทุกชิ้นจากตาราง <code>products</code> (เฉพาะ <code>id</code> และ <code>price</code>) แล้วตรวจ error จากนั้นทำตารางค้นราคา <code>$price</code> ตามรหัสสินค้า</li>
+<li>วนรวมยอด: ราคาของสินค้า คูณ จำนวน ของทุกรายการ (ถ้าสินค้าถูกลบไปแล้ว ราคาจะนับเป็น 0)</li>
+<li>บันทึกยอดรวมลง <code>orders.total_amount</code></li>
+</ol>
+
+<p>handler ตัวเดียวนี้สมัครรับ 2 เหตุการณ์ คือ <code>OrderItemAdded</code> และ <code>OrderItemRemoved</code> เพราะไม่ว่าจะเพิ่มหรือลบสินค้า งานที่ต้องทำก็เหมือนกัน คือ <b>คำนวณใหม่ทั้งใบจากข้อมูลปัจจุบัน</b> ไม่ได้บวกหรือลบจากยอดเดิม ผลคือถ้า handler นี้ถูกเรียกซ้ำกี่ครั้ง ยอดที่ได้ก็เท่าเดิม ต่างจาก <code>stock_change()</code> ที่บวกลบจากค่าปัจจุบัน ซึ่งถ้าถูกเรียกซ้ำจะเกิดผลซ้ำ (เรื่องนี้กลับมาอีกครั้งในหัวข้อข้อจำกัด)</p>
+
+<h3 id="h-6e8b918">handlers/notification.php: จำลองการส่งแจ้งเตือนด้วยการเขียนไฟล์</h3>
+
+<p>ไฟล์นี้คือผู้รับฟังที่ "ส่งแจ้งเตือน" เพื่อความง่าย ตัวอย่างนี้ <b>ไม่ได้ส่งอีเมลจริง</b> แต่เขียนข้อความลงไฟล์ <code>logs/notifications.log</code> ระบบจริงจะเปลี่ยนตรงนี้เป็นการส่งอีเมล / LINE Notify / SMS</p>
+
+<div class="box key"><span class="box-title">📌 ข้อดีของ EDA ที่ไฟล์นี้แสดงให้เห็น</span>การส่งอีเมลที่ช้าหรือล่ม <b>ไม่ทำให้หน้าเว็บช้าหรือบันทึกบิลไม่ได้</b> เพราะหน้าเว็บประกาศเหตุการณ์เสร็จก็ตอบผู้ใช้ทันที งานแจ้งเตือนเกิดทีหลังในฝั่ง worker</div>
+
+<div class="code-title">handlers/notification.php (handler notify และ short_id)</div>
+<pre><code>&lt;?php
+// =====================================================================
+// handlers/notification.php - ผู้รับฟังที่ "ส่งแจ้งเตือน"
+// ---------------------------------------------------------------------
+// เพื่อความง่าย เราไม่ได้ส่งอีเมลจริง แต่เขียนข้อความลงไฟล์ logs/notifications.log
+// ระบบจริงจะเปลี่ยนตรงนี้เป็นการส่งอีเมล / LINE Notify / SMS
+//
+// ข้อดีของ EDA : การส่งอีเมลที่ช้าหรือล่ม ไม่ทำให้หน้าเว็บช้าหรือบันทึกบิลไม่ได้
+//               เพราะหน้าเว็บประกาศเหตุการณ์เสร็จก็ตอบผู้ใช้ทันที
+// =====================================================================
+
+/** handler ตัวเดียว รับได้หลายเหตุการณ์ โดยดูชนิดจาก $event['event_type'] */
+function notify($payload, $event)
+{
+    switch ($event['event_type']) {
+        case 'CustomerRegistered':
+            $msg = '📧 ถึง ' . $payload['cus_email'] . ' : ยินดีต้อนรับคุณ ' . $payload['cus_name'] . ' สู่ ' . SHOP_NAME;
+            break;
+        case 'OrderCreated':
+            $msg = '🧾 คำสั่งซื้อใหม่ ' . short_id($payload['order_id']) . ' ของลูกค้ารหัส ' . $payload['cus_id'];
+            break;
+        case 'OrderStatusChanged':
+            $msg = '🔔 คำสั่งซื้อ ' . short_id($payload['order_id']) . ' เปลี่ยนสถานะ '
+                 . $payload['old_status'] . ' → ' . $payload['new_status'];
+            break;
+        case 'OrderDeleted':
+            $msg = '🗑️ คำสั่งซื้อ ' . short_id($payload['order_id']) . ' ถูกลบ (' . count($payload['items']) . ' รายการ)';
+            break;
+        case 'ProductStockLow':
+            $msg = '⚠️ ถึงฝ่ายคลังสินค้า : "' . $payload['name'] . '" เหลือ ' . $payload['stock'] . ' ชิ้น กรุณาสั่งเพิ่ม';
+            break;
+        default:
+            $msg = 'เหตุการณ์ ' . $event['event_type'];
+    }
+
+    write_notification($msg);
+}
+
+function short_id($id)
+{
+    return substr((string)$id, 0, 8);
+}</code></pre>
+
+<p><code>notify</code> เป็น <b>handler ตัวเดียวที่รับได้หลายเหตุการณ์</b> โดยดูชนิดจาก <code>$event['event_type']</code> (นี่คือเหตุผลที่ worker ส่งพารามิเตอร์ตัวที่ 2 มาให้) แล้วเลือกแต่งข้อความตามชนิดของเหตุการณ์ ก่อนส่งให้ <code>write_notification()</code> เขียนลงไฟล์ ส่วน <code>short_id()</code> ตัดเลขที่บิลให้เหลือ 8 ตัวอักษรแรกเพื่อให้อ่านง่าย</p>
+
+<div class="table-wrap"><table>
+<thead><tr><th>เหตุการณ์</th><th>ข้อความที่เขียนลงไฟล์แจ้งเตือน</th><th>ข้อมูลจาก payload ที่ใช้</th></tr></thead>
+<tbody>
+<tr><td><code>CustomerRegistered</code></td><td>📧 ถึง (อีเมลลูกค้า) : ยินดีต้อนรับคุณ (ชื่อลูกค้า) สู่ CatCare Shop</td><td><code>cus_email</code>, <code>cus_name</code></td></tr>
+<tr><td><code>OrderCreated</code></td><td>🧾 คำสั่งซื้อใหม่ (เลขที่บิล 8 ตัวแรก) ของลูกค้ารหัส (รหัสลูกค้า)</td><td><code>order_id</code>, <code>cus_id</code></td></tr>
+<tr><td><code>OrderStatusChanged</code></td><td>🔔 คำสั่งซื้อ (เลขที่บิล 8 ตัวแรก) เปลี่ยนสถานะ (สถานะเก่า) → (สถานะใหม่)</td><td><code>order_id</code>, <code>old_status</code>, <code>new_status</code></td></tr>
+<tr><td><code>OrderDeleted</code></td><td>🗑️ คำสั่งซื้อ (เลขที่บิล 8 ตัวแรก) ถูกลบ (N รายการ)</td><td><code>order_id</code>, จำนวนสมาชิกใน <code>items</code></td></tr>
+<tr><td><code>ProductStockLow</code></td><td>⚠️ ถึงฝ่ายคลังสินค้า : "(ชื่อสินค้า)" เหลือ (จำนวน) ชิ้น กรุณาสั่งเพิ่ม</td><td><code>name</code>, <code>stock</code></td></tr>
+<tr><td>เหตุการณ์ชนิดอื่น</td><td>เหตุการณ์ (ชื่อเหตุการณ์)</td><td>ไม่ใช้</td></tr>
+</tbody>
+</table></div>
+
+<p>บรรทัดตัวอย่าง 2 บรรทัดในไฟล์ <code>logs/notifications.log</code> ที่เห็นในหัวข้อ "ลองดูการทำงานทีละขั้น" จึงเป็นผลของ 2 แถวแรกในตารางนี้พอดี คืออีเมลต้อนรับ "สมชาย ใจดี" จาก <code>CustomerRegistered</code> และ "คำสั่งซื้อใหม่ 09e910a5 ของลูกค้ารหัส 1" จาก <code>OrderCreated</code></p>
+
+<div class="code-title">handlers/notification.php (เขียนและอ่านไฟล์แจ้งเตือน)</div>
+<pre><code>/** เขียนแจ้งเตือนลงไฟล์ ถ้าเขียนไม่ได้ให้โยน error เพื่อให้เหตุการณ์ถูกบันทึกว่า failed */
+function write_notification($msg)
+{
+    $dir = dirname(NOTIFY_LOG);
+    if (!is_dir($dir)) { @mkdir($dir, 0777, true); }
+
+    $line = date('Y-m-d H:i:s') . ' | ' . $msg . PHP_EOL;
+    if (@file_put_contents(NOTIFY_LOG, $line, FILE_APPEND | LOCK_EX) === false) {
+        throw new RuntimeException('เขียนไฟล์แจ้งเตือนไม่ได้ : ' . NOTIFY_LOG);
+    }
+}
+
+/** อ่านแจ้งเตือนล่าสุด (ใช้แสดงบนหน้า events.php) */
+function read_notifications($limit = 20)
+{
+    if (!is_file(NOTIFY_LOG)) { return []; }
+    $lines = file(NOTIFY_LOG, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+    return array_reverse(array_slice($lines, -$limit));
+}</code></pre>
+
+<ul>
+<li><code>write_notification()</code> สร้างโฟลเดอร์ของไฟล์ให้ถ้ายังไม่มี แล้วเขียนต่อท้ายไฟล์ 1 บรรทัดในรูป "วันเวลา | ข้อความ" <b>ถ้าเขียนไม่ได้จะโยน <code>RuntimeException</code></b> พร้อมข้อความ "เขียนไฟล์แจ้งเตือนไม่ได้" และตำแหน่งไฟล์ เพื่อให้เหตุการณ์ถูกบันทึกว่า <code>failed</code> นี่คือสิ่งที่เกิดในการทดลองที่ 7 เมื่อแก้ <code>NOTIFY_LOG</code> ให้ชี้ไปที่ <code>Z:/x/n.log</code></li>
+<li><code>read_notifications()</code> อ่านแจ้งเตือนล่าสุด (ค่าเริ่มต้น 20 บรรทัด) แล้วกลับลำดับให้รายการใหม่สุดอยู่บน ใช้แสดงในกรอบ "📬 แจ้งเตือนล่าสุด" ของหน้า <code>events.php</code> ถ้ายังไม่มีไฟล์จะคืนรายการว่าง</li>
+</ul>
+
+<details class="quiz"><summary>ลองคิด: ถ้าลบบิลที่ถูก "ยกเลิก" ไปก่อนแล้ว สต็อกจะถูกคืนกี่รอบ</summary><p>รอบเดียว คือรอบที่เกิดตอนยกเลิก ตอนเปลี่ยนสถานะเป็น "ยกเลิก" หน้าเว็บประกาศ <code>OrderStatusChanged</code> และ handler <code>stock_restore_if_cancelled</code> คืนสต็อกของทุกรายการไปแล้ว เมื่อมาลบบิลใบเดิม หน้าเว็บประกาศ <code>OrderDeleted</code> โดยแนบ <code>status</code> ของบิล (คือ "ยกเลิก") ไปใน payload handler <code>stock_restore_order</code> ตรวจค่านี้เป็นบรรทัดแรก เมื่อพบว่าเป็น "ยกเลิก" จึงจบทันทีโดยไม่คืนสต็อกซ้ำ ส่วน <code>notify</code> ยังเขียนแจ้งเตือนว่าบิลถูกลบตามปกติ</p></details>
+
+<h2 id="h-208b4d5">อ่านโค้ดหน้าเว็บ: จุดที่ Producer ประกาศเหตุการณ์</h2>
+
+<p>ถึงตรงนี้เราอ่านฝั่ง Event Bus และฝั่ง Consumer ครบแล้ว หัวข้อนี้กลับมาดูฝั่ง Producer คือหน้าเว็บ 4 ไฟล์ที่เรียก <code>emit()</code> ทุกไฟล์ทำตามแบบแผนเดียวกัน 3 ขั้น</p>
+
+<ol class="steps">
+<li><b>ทำงานของตัวเองให้เสร็จ</b> เช่น บันทึกลูกค้า บันทึกบิล หรือบันทึกรายการสินค้า</li>
+<li><b>ตรวจว่าบันทึกสำเร็จ</b> ด้วย <code>!sb_error()</code> (และตรวจว่ามีแถวที่เพิ่งสร้างกลับมา) ถ้าบันทึกไม่สำเร็จจะไม่ประกาศอะไรเลย เพราะเหตุการณ์ต้องเล่าเฉพาะ "สิ่งที่เกิดขึ้นแล้วจริง"</li>
+<li><b>ประกาศเหตุการณ์</b> ด้วย <code>emit('ชื่อเหตุการณ์', [ข้อมูลประกอบ])</code> แล้วจบ หน้าเว็บไม่ตัดสต็อก ไม่คำนวณยอด ไม่ส่งแจ้งเตือนเอง</li>
+</ol>
+
+<p>ตารางต่อไปนี้รวบรวม payload (ข้อมูลประกอบ) ที่แต่ละหน้าแนบไปกับเหตุการณ์ ซึ่งเป็นข้อมูลชุดเดียวที่ handler ได้รับ จึงต้องแนบให้ครบพอที่ handler จะทำงานได้โดยไม่ต้องย้อนถามหน้าเว็บ</p>
+
+<div class="table-wrap compact"><table>
+<thead><tr><th>ไฟล์</th><th>เมื่อไร</th><th>เหตุการณ์</th><th>payload ที่แนบ</th></tr></thead>
+<tbody>
+<tr><td><code>customer_form.php</code></td><td>เพิ่มลูกค้าใหม่ (ไม่ประกาศตอนแก้ไขลูกค้า)</td><td><code>CustomerRegistered</code></td><td><code>customer_id</code>, <code>cus_name</code>, <code>cus_email</code></td></tr>
+<tr><td><code>order_form.php</code></td><td>สร้างบิลใหม่</td><td><code>OrderCreated</code></td><td><code>order_id</code>, <code>cus_id</code></td></tr>
+<tr><td><code>order_form.php</code></td><td>แก้ไขบิลแล้วสถานะเปลี่ยนจริง</td><td><code>OrderStatusChanged</code></td><td><code>order_id</code>, <code>old_status</code>, <code>new_status</code>, <code>items</code> (รายการสินค้าในบิล)</td></tr>
+<tr><td><code>order_items.php</code></td><td>เพิ่มสินค้าเข้าบิล</td><td><code>OrderItemAdded</code></td><td><code>order_id</code>, <code>item_id</code>, <code>product_id</code>, <code>qty</code></td></tr>
+<tr><td><code>order_items.php</code></td><td>ลบสินค้าออกจากบิล</td><td><code>OrderItemRemoved</code></td><td><code>order_id</code>, <code>item_id</code>, <code>product_id</code>, <code>qty</code></td></tr>
+<tr><td><code>orders.php</code></td><td>ลบบิลทั้งใบ</td><td><code>OrderDeleted</code></td><td><code>order_id</code>, <code>cus_id</code>, <code>status</code>, <code>items</code></td></tr>
+</tbody>
+</table></div>
+
+<p>รายการสินค้าในบิล (<code>items</code>) ได้มาจากฟังก์ชันช่วย <code>order_item_list($orderId)</code> ใน <code>inc/app.php</code> ซึ่งอ่านเฉพาะคอลัมน์ <code>product_id</code> และ <code>qty</code> ของบิลนั้นจากตาราง <code>order_items</code></p>
+
+<h3 id="h-f247fb3">customer_form.php: ประกาศ CustomerRegistered เมื่อมีลูกค้าใหม่</h3>
+
+<p>หัวไฟล์บอกบทบาทไว้ชัดเจนว่าหน้านี้เป็น Producer เมื่อเพิ่มลูกค้าใหม่จะประกาศ <code>CustomerRegistered</code> <b>หน้านี้ไม่ได้ส่งอีเมลต้อนรับเอง</b> ใครอยากทำอะไรกับลูกค้าใหม่ ให้ไปสมัครรับเหตุการณ์นี้</p>
+
+<div class="code-title">customer_form.php (ส่วนที่บันทึกแล้วประกาศเหตุการณ์)</div>
+<pre><code>if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $row = [
+        'cus_name'  =&gt; trim($_POST['cus_name']),
+        'cus_email' =&gt; trim($_POST['cus_email']),
+    ];
+
+    if ($isEdit) {
+        sb_update('customers', $id, $row);
+    } else {
+        $result = sb_insert('customers', $row);
+
+        // 1) บันทึกข้อมูลของตัวเองสำเร็จ  2) ประกาศว่า "มีลูกค้าใหม่แล้ว"
+        if (!sb_error() &amp;&amp; isset($result[0])) {
+            emit('CustomerRegistered', [
+                'customer_id' =&gt; $result[0]['id'],
+                'cus_name'    =&gt; $result[0]['cus_name'],
+                'cus_email'   =&gt; $result[0]['cus_email'],
+            ]);
+        }
+    }
+
+    if (!sb_error()) {
+        redirect('customers.php');
+    }
+    $customer = $row;</code></pre>
+
+<ul>
+<li>ถ้าเป็นการ <b>แก้ไข</b> ลูกค้าเดิม หน้านี้เพียง <code>sb_update()</code> ไม่ประกาศเหตุการณ์ใด เพราะไม่มีใครสมัครรับเรื่องนี้</li>
+<li>ถ้าเป็นการ <b>เพิ่ม</b> ลูกค้า หน้าเว็บอ่านแถวที่เพิ่งบันทึก (<code>$result[0]</code>) แล้วแนบรหัส ชื่อ และอีเมลไปกับเหตุการณ์ ความเห็นในโค้ดสรุปลำดับไว้ว่า "1) บันทึกข้อมูลของตัวเองสำเร็จ 2) ประกาศว่า มีลูกค้าใหม่แล้ว"</li>
+<li>handler <code>notify</code> ใช้ชื่อและอีเมลใน payload สร้างข้อความ "ยินดีต้อนรับ" ซึ่งเป็นบรรทัดแรกของตัวอย่างใน <code>logs/notifications.log</code></li>
+</ul>
+
+<details class="more"><summary>ดูโค้ดเต็ม: customer_form.php</summary>
+<pre><code>&lt;?php
+// =====================================================================
+// customer_form.php - ฟอร์มเพิ่ม / แก้ไขลูกค้า
+// ---------------------------------------------------------------------
+// ★ Producer : เมื่อเพิ่มลูกค้าใหม่ จะประกาศเหตุการณ์ CustomerRegistered
+//   หน้านี้ไม่ได้ส่งอีเมลต้อนรับเอง ใครอยากทำอะไรกับลูกค้าใหม่ ให้ไปสมัครรับเหตุการณ์นี้
+// =====================================================================
+require_once __DIR__ . '/inc/app.php';
+auth_required();
+
+$id       = $_GET['id'] ?? null;
+$isEdit   = ($id !== null);
+$customer = ['cus_name' =&gt; '', 'cus_email' =&gt; ''];
+
+if ($isEdit) {
+    $found = sb_find('customers', $id);
+    if ($found) { $customer = $found; }
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $row = [
+        'cus_name'  =&gt; trim($_POST['cus_name']),
+        'cus_email' =&gt; trim($_POST['cus_email']),
+    ];
+
+    if ($isEdit) {
+        sb_update('customers', $id, $row);
+    } else {
+        $result = sb_insert('customers', $row);
+
+        // 1) บันทึกข้อมูลของตัวเองสำเร็จ  2) ประกาศว่า "มีลูกค้าใหม่แล้ว"
+        if (!sb_error() &amp;&amp; isset($result[0])) {
+            emit('CustomerRegistered', [
+                'customer_id' =&gt; $result[0]['id'],
+                'cus_name'    =&gt; $result[0]['cus_name'],
+                'cus_email'   =&gt; $result[0]['cus_email'],
+            ]);
+        }
+    }
+
+    if (!sb_error()) {
+        redirect('customers.php');
+    }
+    $customer = $row;
+}
+
+$pageTitle = $isEdit ? 'แก้ไขลูกค้า' : 'เพิ่มลูกค้า';
+require_once __DIR__ . '/inc/header.php';
+?&gt;
+
+&lt;div class="row justify-content-center"&gt;
+  &lt;div class="col-md-6"&gt;
+    &lt;div class="card p-4"&gt;
+      &lt;h5 class="mb-3"&gt;&lt;?= $isEdit ? '✏️ แก้ไขข้อมูลลูกค้า' : '➕ เพิ่มลูกค้าใหม่' ?&gt;&lt;/h5&gt;
+      &lt;form method="post"&gt;
+        &lt;div class="mb-3"&gt;
+          &lt;label class="form-label"&gt;ชื่อลูกค้า&lt;/label&gt;
+          &lt;input type="text" name="cus_name" class="form-control" required
+                 value="&lt;?= e($customer['cus_name']) ?&gt;"&gt;
+        &lt;/div&gt;
+        &lt;div class="mb-3"&gt;
+          &lt;label class="form-label"&gt;อีเมล&lt;/label&gt;
+          &lt;input type="email" name="cus_email" class="form-control"
+                 value="&lt;?= e($customer['cus_email']) ?&gt;"&gt;
+        &lt;/div&gt;
+        &lt;button class="btn btn-primary"&gt;บันทึก&lt;/button&gt;
+        &lt;a href="customers.php" class="btn btn-secondary"&gt;ยกเลิก&lt;/a&gt;
+      &lt;/form&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+
+&lt;?php require_once __DIR__ . '/inc/footer.php'; ?&gt;</code></pre>
+</details>
+
+<h3 id="h-af74655">order_form.php: ประกาศ OrderCreated และ OrderStatusChanged</h3>
+
+<p>หน้านี้ประกาศเหตุการณ์ได้ 2 ชนิด: <b>สร้างบิลใหม่</b> ประกาศ <code>OrderCreated</code> และ <b>เปลี่ยนสถานะบิล</b> ประกาศ <code>OrderStatusChanged</code> โดยแนบสถานะเก่า สถานะใหม่ และรายการสินค้าไปด้วย หัวไฟล์ยังระบุกติกาสำคัญข้อหนึ่ง: <b>บิลที่ "ยกเลิก" แล้วเปลี่ยนสถานะกลับไม่ได้</b> เพราะตอนยกเลิกระบบคืนสต็อกไปแล้ว</p>
+
+<div class="code-title">order_form.php (ส่วนที่บันทึกแล้วประกาศเหตุการณ์)</div>
+<pre><code>
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $row = [
+        'cus_id' =&gt; (int)$_POST['cus_id'],
+        'status' =&gt; in_array($_POST['status'] ?? '', $statusList, true) ? $_POST['status'] : 'รอชำระเงิน',
+    ];
+    if ($isCancelled) { $row['status'] = 'ยกเลิก'; }   // กันไม่ให้เปลี่ยนกลับ
+
+    if ($isEdit) {
+        $oldStatus = $order['status'];
+        sb_update('orders', $id, $row);
+
+        if (!sb_error() &amp;&amp; $row['status'] !== $oldStatus) {
+            emit('OrderStatusChanged', [
+                'order_id'   =&gt; $id,
+                'old_status' =&gt; $oldStatus,
+                'new_status' =&gt; $row['status'],
+                'items'      =&gt; order_item_list($id),
+            ]);
+        }
+        if (!sb_error()) {
+            redirect('orders.php');
+        }
+    } else {
+        $row['created_at']   = date('c');
+        $row['total_amount'] = 0;
+        $result = sb_insert('orders', $row);
+
+        if (!sb_error() &amp;&amp; isset($result[0])) {
+            emit('OrderCreated', [
+                'order_id' =&gt; $result[0]['id'],
+                'cus_id'   =&gt; $result[0]['cus_id'],
+            ]);
+            redirect('order_items.php?order_id=' . urlencode($result[0]['id']));
+        }
+    }
+    $order = $row + $order;
+}</code></pre>
+
+<ul>
+<li><b>สถานะที่รับได้</b> ต้องอยู่ในรายการ <code>$statusList</code> (คีย์ของ <code>$ORDER_STATUS</code> ใน <code>inc/app.php</code>: รอชำระเงิน, ชำระแล้ว, จัดส่งแล้ว, ยกเลิก) ถ้าส่งค่าอื่นมาจะถูกตั้งเป็น "รอชำระเงิน"</li>
+<li><b>กันการเปลี่ยนกลับ</b>: ถ้าบิลเดิมเป็น "ยกเลิก" (<code>$isCancelled</code>) โค้ดบังคับให้สถานะยังเป็น "ยกเลิก" เสมอ ถ้ายอมให้เปลี่ยนกลับ สต็อกที่คืนไปแล้วจะไม่ถูกตัดใหม่ และตัวเลขสต็อกจะผิด</li>
+<li><b>ประกาศเมื่อสถานะเปลี่ยนจริงเท่านั้น</b>: เก็บ <code>$oldStatus</code> ไว้ก่อนอัปเดต แล้วประกาศ <code>OrderStatusChanged</code> เฉพาะเมื่อ <code>$row['status'] !== $oldStatus</code> ถ้าแก้บิลโดยไม่เปลี่ยนสถานะ (เช่น เปลี่ยนเฉพาะลูกค้า) จะไม่มีเหตุการณ์</li>
+<li>payload ของ <code>OrderStatusChanged</code> มีทั้ง <code>old_status</code> และ <code>new_status</code> handler จึงตัดสินใจเองได้ เช่น <code>stock_restore_if_cancelled</code> ทำงานเฉพาะเมื่อสถานะใหม่คือ "ยกเลิก" และ <code>items</code> บอกว่าต้องคืนสต็อกสินค้าใดกี่ชิ้น</li>
+<li><b>สร้างบิลใหม่</b>: ตั้ง <code>created_at</code> เป็นเวลาปัจจุบันและ <code>total_amount</code> เป็น 0 (ยอดจริงจะมาจาก worker ภายหลัง) บันทึกแล้วประกาศ <code>OrderCreated</code> จากนั้นพาผู้ใช้ไปหน้า <code>order_items.php</code> ของบิลนั้นเพื่อเพิ่มสินค้าต่อทันที</li>
+</ul>
+
+<details class="more"><summary>ดูโค้ดเต็ม: order_form.php</summary>
+<pre><code>&lt;?php
+// =====================================================================
+// order_form.php - ฟอร์มสร้าง / แก้ไขคำสั่งซื้อ
+// ---------------------------------------------------------------------
+// ★ Producer
+//   สร้างบิลใหม่       -&gt; ประกาศ OrderCreated
+//   เปลี่ยนสถานะบิล    -&gt; ประกาศ OrderStatusChanged (แนบสถานะเก่า/ใหม่ + รายการสินค้า)
+//
+//   บิลที่ "ยกเลิก" แล้ว เปลี่ยนสถานะกลับไม่ได้ เพราะตอนยกเลิกระบบคืนสต็อกไปแล้ว
+// =====================================================================
+require_once __DIR__ . '/inc/app.php';
+auth_required();
+
+$id     = $_GET['id'] ?? null;
+$isEdit = ($id !== null);
+$order  = ['cus_id' =&gt; '', 'total_amount' =&gt; 0, 'status' =&gt; 'รอชำระเงิน'];
+
+$customers  = sb_select('customers', 'select=id,cus_name&amp;order=cus_name.asc');
+$statusList = array_keys($ORDER_STATUS);
+
+if ($isEdit) {
+    $found = sb_find('orders', $id);
+    if ($found) { $order = $found; }
+}
+$isCancelled = ($isEdit &amp;&amp; $order['status'] === 'ยกเลิก');
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $row = [
+        'cus_id' =&gt; (int)$_POST['cus_id'],
+        'status' =&gt; in_array($_POST['status'] ?? '', $statusList, true) ? $_POST['status'] : 'รอชำระเงิน',
+    ];
+    if ($isCancelled) { $row['status'] = 'ยกเลิก'; }   // กันไม่ให้เปลี่ยนกลับ
+
+    if ($isEdit) {
+        $oldStatus = $order['status'];
+        sb_update('orders', $id, $row);
+
+        if (!sb_error() &amp;&amp; $row['status'] !== $oldStatus) {
+            emit('OrderStatusChanged', [
+                'order_id'   =&gt; $id,
+                'old_status' =&gt; $oldStatus,
+                'new_status' =&gt; $row['status'],
+                'items'      =&gt; order_item_list($id),
+            ]);
+        }
+        if (!sb_error()) {
+            redirect('orders.php');
+        }
+    } else {
+        $row['created_at']   = date('c');
+        $row['total_amount'] = 0;
+        $result = sb_insert('orders', $row);
+
+        if (!sb_error() &amp;&amp; isset($result[0])) {
+            emit('OrderCreated', [
+                'order_id' =&gt; $result[0]['id'],
+                'cus_id'   =&gt; $result[0]['cus_id'],
+            ]);
+            redirect('order_items.php?order_id=' . urlencode($result[0]['id']));
+        }
+    }
+    $order = $row + $order;
+}
+
+$pageTitle = $isEdit ? 'แก้ไขคำสั่งซื้อ' : 'สร้างคำสั่งซื้อ';
+require_once __DIR__ . '/inc/header.php';
+?&gt;
+
+&lt;div class="row justify-content-center"&gt;
+  &lt;div class="col-md-6"&gt;
+    &lt;div class="card p-4"&gt;
+      &lt;h5 class="mb-3"&gt;&lt;?= $isEdit ? '✏️ แก้ไขคำสั่งซื้อ' : '➕ สร้างคำสั่งซื้อใหม่' ?&gt;&lt;/h5&gt;
+
+      &lt;?php if (count($customers) === 0): ?&gt;
+        &lt;div class="alert alert-warning"&gt;ยังไม่มีข้อมูลลูกค้า กรุณา &lt;a href="customer_form.php"&gt;เพิ่มลูกค้า&lt;/a&gt; ก่อน&lt;/div&gt;
+      &lt;?php endif; ?&gt;
+
+      &lt;form method="post"&gt;
+        &lt;div class="mb-3"&gt;
+          &lt;label class="form-label"&gt;ลูกค้า&lt;/label&gt;
+          &lt;select name="cus_id" class="form-select" required&gt;
+            &lt;option value=""&gt;-- เลือกลูกค้า --&lt;/option&gt;
+            &lt;?php foreach ($customers as $c): ?&gt;
+              &lt;option value="&lt;?= (int)$c['id'] ?&gt;" &lt;?= ((int)$order['cus_id'] === (int)$c['id']) ? 'selected' : '' ?&gt;&gt;
+                &lt;?= e($c['cus_name']) ?&gt;
+              &lt;/option&gt;
+            &lt;?php endforeach; ?&gt;
+          &lt;/select&gt;
+        &lt;/div&gt;
+
+        &lt;div class="mb-3"&gt;
+          &lt;label class="form-label"&gt;ยอดรวม (บาท)&lt;/label&gt;
+          &lt;input type="text" class="form-control" disabled value="&lt;?= number_format((int)$order['total_amount']) ?&gt;"&gt;
+          &lt;div class="form-text"&gt;worker คำนวณให้อัตโนมัติ เมื่อมีการเพิ่ม/ลบสินค้าในบิล&lt;/div&gt;
+        &lt;/div&gt;
+
+        &lt;div class="mb-3"&gt;
+          &lt;label class="form-label"&gt;สถานะ&lt;/label&gt;
+          &lt;select name="status" class="form-select" &lt;?= $isCancelled ? 'disabled' : '' ?&gt;&gt;
+            &lt;?php foreach ($statusList as $s): ?&gt;
+              &lt;option value="&lt;?= e($s) ?&gt;" &lt;?= ($order['status'] === $s) ? 'selected' : '' ?&gt;&gt;&lt;?= e($s) ?&gt;&lt;/option&gt;
+            &lt;?php endforeach; ?&gt;
+          &lt;/select&gt;
+          &lt;div class="form-text"&gt;
+            &lt;?= $isCancelled
+                ? 'บิลนี้ถูกยกเลิกแล้ว และคืนสต็อกไปแล้ว จึงเปลี่ยนสถานะไม่ได้'
+                : 'เปลี่ยนเป็น "ยกเลิก" แล้ว worker จะคืนสต็อกของทุกรายการในบิลให้' ?&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+
+        &lt;button class="btn btn-primary"&gt;บันทึก&lt;/button&gt;
+        &lt;a href="orders.php" class="btn btn-secondary"&gt;ยกเลิก&lt;/a&gt;
+        &lt;?php if ($isEdit): ?&gt;
+          &lt;a href="order_items.php?order_id=&lt;?= e($id) ?&gt;" class="btn btn-outline-secondary float-end"&gt;รายการสินค้าในบิล&lt;/a&gt;
+        &lt;?php endif; ?&gt;
+      &lt;/form&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+
+&lt;?php require_once __DIR__ . '/inc/footer.php'; ?&gt;</code></pre>
+</details>
+
+<h3 id="h-51f616d">order_items.php: ประกาศ OrderItemAdded และ OrderItemRemoved</h3>
+
+<p>นี่คือหน้าที่ผู้สอนระบุว่า "สำคัญที่สุดในการเปรียบเทียบกับเวอร์ชันเดิม" (ตารางเทียบ 2 คอลัมน์ที่หัวไฟล์อยู่ในหัวข้อ "เวอร์ชันนี้ต่างจากเวอร์ชันเดิมตรงไหน" ต้นหน้านี้) โค้ดส่วนที่ประกาศเหตุการณ์มี 2 ช่วง</p>
+
+<div class="code-title">order_items.php (ลบและเพิ่มรายการสินค้า แล้วประกาศเหตุการณ์)</div>
+<pre><code>
+// ---------------------------------------------------------------------
+// ลบรายการสินค้าออกจากบิล -&gt; ประกาศ OrderItemRemoved
+// ---------------------------------------------------------------------
+if ($canEdit &amp;&amp; isset($_GET['delete'])) {
+    $item = sb_find('order_items', $_GET['delete']);   // อ่านเก็บไว้ก่อนลบ (ต้องใช้ product_id, qty)
+
+    if ($item &amp;&amp; $item['order_id'] === $orderId) {
+        sb_delete('order_items', $item['id']);
+        if (!sb_error()) {
+            emit('OrderItemRemoved', [
+                'order_id'   =&gt; $orderId,
+                'item_id'    =&gt; $item['id'],
+                'product_id' =&gt; $item['product_id'],
+                'qty'        =&gt; (int)$item['qty'],
+            ]);
+        }
+    }
+    redirect($back);
+}
+
+// ---------------------------------------------------------------------
+// เพิ่มสินค้าเข้าบิล -&gt; ประกาศ OrderItemAdded
+// ---------------------------------------------------------------------
+if ($canEdit &amp;&amp; $_SERVER['REQUEST_METHOD'] === 'POST') {
+    $productId = $_POST['product_id'] ?? '';
+    $qty       = (int)($_POST['qty'] ?? 0);
+    $product   = sb_find('products', $productId);
+
+    // ตรวจสอบความถูกต้องก่อน (สต็อกที่เห็นอาจยังไม่รวมเหตุการณ์ที่ค้างในคิว)
+    if (!$product) {
+        $error = 'ไม่พบสินค้านี้';
+    } elseif ($qty &lt; 1) {
+        $error = 'จำนวนต้องมากกว่า 0';
+    } elseif ($qty &gt; (int)$product['stock']) {
+        $error = 'สินค้า "' . $product['name'] . '" มีในสต็อกเพียง ' . (int)$product['stock'] . ' ชิ้น';
+    } else {
+        $result = sb_insert('order_items', [
+            'order_id'   =&gt; $orderId,
+            'product_id' =&gt; $productId,
+            'qty'        =&gt; $qty,
+        ]);
+
+        if (!sb_error() &amp;&amp; isset($result[0])) {
+            emit('OrderItemAdded', [
+                'order_id'   =&gt; $orderId,
+                'item_id'    =&gt; $result[0]['id'],
+                'product_id' =&gt; $productId,
+                'qty'        =&gt; $qty,
+            ]);
+            redirect($back);
+        }
+    }
+}</code></pre>
+
+<ul>
+<li><b><code>$canEdit</code></b>: แก้รายการสินค้าได้เฉพาะเมื่อพบบิลและบิลยังไม่ "ยกเลิก" บิลที่ยกเลิกแล้วจะเห็นข้อความ "บิลนี้ถูกยกเลิกแล้ว จึงแก้ไขรายการสินค้าไม่ได้" แทนฟอร์มเพิ่มสินค้า</li>
+<li><b>ลบรายการ</b>: ต้อง <b>อ่านแถวเก็บไว้ก่อนลบ</b> เพราะ handler <code>stock_increase</code> ต้องรู้ <code>product_id</code> และ <code>qty</code> เพื่อคืนสต็อก ถ้าลบก่อนแล้วค่อยอ่าน ข้อมูลจะหายไปแล้ว โค้ดยังตรวจว่า <code>$item['order_id'] === $orderId</code> เพื่อกันการลบรายการของบิลอื่นผ่าน URL</li>
+<li><b>เพิ่มรายการ</b>: ตรวจความถูกต้อง 3 ข้อก่อนบันทึก คือ พบสินค้าหรือไม่, จำนวนต้องมากกว่า 0 และจำนวนต้องไม่เกินสต็อก ถ้าไม่ผ่านจะขึ้นข้อความ เช่น 'สินค้า "..." มีในสต็อกเพียง N ชิ้น' ความเห็นในโค้ดเตือนไว้ว่า <b>สต็อกที่เห็นอาจยังไม่รวมเหตุการณ์ที่ค้างในคิว</b> (ดูข้อจำกัดข้อ 6 ท้ายหน้า)</li>
+<li>เมื่อบันทึกสำเร็จจึงประกาศ <code>OrderItemAdded</code> แล้ว <code>redirect($back)</code> กลับมาหน้าเดิม หน้าเว็บ <b>ไม่ได้</b> ตัดสต็อกหรือคำนวณยอดรวมเอง</li>
+</ul>
+
+<p>ส่วนแสดงผลของหน้านี้คำนวณยอด 2 แบบไว้เทียบกันเพื่อให้เห็น Eventual Consistency ด้วยตา</p>
+
+<div class="code-title">order_items.php (ยอดคำนวณสดเทียบกับยอดที่ worker บันทึก)</div>
+<pre><code>  &lt;div class="alert alert-warning"&gt;ไม่พบคำสั่งซื้อนี้ &lt;a href="orders.php"&gt;กลับไปหน้าคำสั่งซื้อ&lt;/a&gt;&lt;/div&gt;
+&lt;?php else: ?&gt;
+
+&lt;?php
+  // ยอดที่คำนวณสด ๆ บนหน้านี้ เทียบกับยอดที่ worker บันทึกไว้ในตาราง orders
+  $liveTotal = 0;
+  foreach ($items as $it) {
+      $liveTotal += (int)($prodById[$it['product_id']]['price'] ?? 0) * (int)$it['qty'];
+  }
+  $savedTotal = (int)$order['total_amount'];</code></pre>
+
+<ul>
+<li><code>$liveTotal</code> คือผลรวม ราคา × จำนวน ของทุกรายการ คำนวณสดบนหน้านี้ทุกครั้งที่เปิดหน้า</li>
+<li><code>$savedTotal</code> คือค่า <code>total_amount</code> ในตาราง <code>orders</code> ที่ handler <code>order_recalc_total</code> บันทึกไว้ หัวบิลแสดงค่านี้ใต้ป้าย "ยอดรวมในตาราง orders (worker คำนวณ)"</li>
+<li>ถ้าบิลยังแก้ได้และ 2 ค่านี้ไม่เท่ากัน หน้าเว็บขึ้นป้าย <code>⏳ รอ worker อัปเดต</code> เมื่อ worker ทำงานเสร็จแล้วกด <b>🔄 รีเฟรช</b> ป้ายนี้จะหายไป</li>
+<li>ในรายการสินค้าให้เลือก สินค้าที่สต็อกน้อยกว่า 1 จะถูกปิดไว้ (เลือกไม่ได้) และแต่ละตัวเลือกแสดงราคาและจำนวนคงเหลือ ถ้าสินค้าในบิลถูกลบไปจากระบบแล้ว ตารางจะแสดง "(สินค้าถูกลบไปแล้ว)"</li>
+</ul>
+
+<details class="more"><summary>ดูโค้ดเต็ม: order_items.php</summary>
+<pre><code>&lt;?php
+// =====================================================================
+// order_items.php - รายการสินค้าภายในคำสั่งซื้อ 1 ใบ
+// ---------------------------------------------------------------------
+// ★ หน้าที่สำคัญที่สุดในการเปรียบเทียบกับเวอร์ชันเดิม ★
+//
+//   เวอร์ชันเดิม (ทำทุกอย่างเองทันที)          เวอร์ชันนี้ (Event-Driven)
+//   ─────────────────────────────          ─────────────────────────────
+//   1. บันทึก order_items                  1. บันทึก order_items
+//   2. คำนวณยอดรวม -&gt; อัปเดต orders          2. ประกาศ OrderItemAdded  แล้วจบ
+//   3. (ถ้าจะตัดสต็อก ต้องเขียนเพิ่มที่นี่)        ↓ (worker รับไปทำต่อ)
+//   4. (ถ้าจะแจ้งเตือน ต้องเขียนเพิ่มที่นี่)       stock_decrease, order_recalc_total
+//
+//   ข้อดี : หน้าเว็บสั้นลง ตอบเร็วขึ้น และเพิ่มงานใหม่ได้โดยไม่ต้องแตะไฟล์นี้
+//   ราคาที่ต้องจ่าย : ยอดรวม/สต็อกจะอัปเดต "ตามมาทีหลัง" (Eventual Consistency)
+// =====================================================================
+require_once __DIR__ . '/inc/app.php';
+auth_required();
+
+$orderId = $_GET['order_id'] ?? null;
+if (!$orderId) { redirect('orders.php'); }
+
+$order = sb_find('orders', $orderId);
+$back  = 'order_items.php?order_id=' . urlencode($orderId);
+$error = '';
+
+$canEdit = $order &amp;&amp; $order['status'] !== 'ยกเลิก';
+
+// ---------------------------------------------------------------------
+// ลบรายการสินค้าออกจากบิล -&gt; ประกาศ OrderItemRemoved
+// ---------------------------------------------------------------------
+if ($canEdit &amp;&amp; isset($_GET['delete'])) {
+    $item = sb_find('order_items', $_GET['delete']);   // อ่านเก็บไว้ก่อนลบ (ต้องใช้ product_id, qty)
+
+    if ($item &amp;&amp; $item['order_id'] === $orderId) {
+        sb_delete('order_items', $item['id']);
+        if (!sb_error()) {
+            emit('OrderItemRemoved', [
+                'order_id'   =&gt; $orderId,
+                'item_id'    =&gt; $item['id'],
+                'product_id' =&gt; $item['product_id'],
+                'qty'        =&gt; (int)$item['qty'],
+            ]);
+        }
+    }
+    redirect($back);
+}
+
+// ---------------------------------------------------------------------
+// เพิ่มสินค้าเข้าบิล -&gt; ประกาศ OrderItemAdded
+// ---------------------------------------------------------------------
+if ($canEdit &amp;&amp; $_SERVER['REQUEST_METHOD'] === 'POST') {
+    $productId = $_POST['product_id'] ?? '';
+    $qty       = (int)($_POST['qty'] ?? 0);
+    $product   = sb_find('products', $productId);
+
+    // ตรวจสอบความถูกต้องก่อน (สต็อกที่เห็นอาจยังไม่รวมเหตุการณ์ที่ค้างในคิว)
+    if (!$product) {
+        $error = 'ไม่พบสินค้านี้';
+    } elseif ($qty &lt; 1) {
+        $error = 'จำนวนต้องมากกว่า 0';
+    } elseif ($qty &gt; (int)$product['stock']) {
+        $error = 'สินค้า "' . $product['name'] . '" มีในสต็อกเพียง ' . (int)$product['stock'] . ' ชิ้น';
+    } else {
+        $result = sb_insert('order_items', [
+            'order_id'   =&gt; $orderId,
+            'product_id' =&gt; $productId,
+            'qty'        =&gt; $qty,
+        ]);
+
+        if (!sb_error() &amp;&amp; isset($result[0])) {
+            emit('OrderItemAdded', [
+                'order_id'   =&gt; $orderId,
+                'item_id'    =&gt; $result[0]['id'],
+                'product_id' =&gt; $productId,
+                'qty'        =&gt; $qty,
+            ]);
+            redirect($back);
+        }
+    }
+}
+
+// ---------------------------------------------------------------------
+// ดึงข้อมูลมาแสดง
+// ---------------------------------------------------------------------
+$items    = $order ? sb_select('order_items', 'select=*&amp;order_id=eq.' . urlencode($orderId)) : [];
+$products = sb_select('products', 'select=id,name,price,stock&amp;order=name.asc');
+$customer = $order ? sb_find('customers', $order['cus_id']) : null;
+
+$prodById = [];
+foreach ($products as $p) { $prodById[$p['id']] = $p; }
+
+$pageTitle = 'รายการสินค้าในคำสั่งซื้อ';
+require_once __DIR__ . '/inc/header.php';
+?&gt;
+
+&lt;?php if (!$order): ?&gt;
+  &lt;div class="alert alert-warning"&gt;ไม่พบคำสั่งซื้อนี้ &lt;a href="orders.php"&gt;กลับไปหน้าคำสั่งซื้อ&lt;/a&gt;&lt;/div&gt;
+&lt;?php else: ?&gt;
+
+&lt;?php
+  // ยอดที่คำนวณสด ๆ บนหน้านี้ เทียบกับยอดที่ worker บันทึกไว้ในตาราง orders
+  $liveTotal = 0;
+  foreach ($items as $it) {
+      $liveTotal += (int)($prodById[$it['product_id']]['price'] ?? 0) * (int)$it['qty'];
+  }
+  $savedTotal = (int)$order['total_amount'];
+?&gt;
+
+&lt;div class="d-flex justify-content-between align-items-center mb-3"&gt;
+  &lt;h4 class="mb-0"&gt;🧾 รายการสินค้าในคำสั่งซื้อ&lt;/h4&gt;
+  &lt;div&gt;
+    &lt;a href="&lt;?= e($back) ?&gt;" class="btn btn-outline-primary"&gt;🔄 รีเฟรช&lt;/a&gt;
+    &lt;a href="orders.php" class="btn btn-outline-secondary"&gt;กลับไปหน้าคำสั่งซื้อ&lt;/a&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+
+&lt;?php if ($error): ?&gt;
+  &lt;div class="alert alert-warning"&gt;&lt;?= e($error) ?&gt;&lt;/div&gt;
+&lt;?php endif; ?&gt;
+
+&lt;div class="card p-3 mb-3"&gt;
+  &lt;div class="row"&gt;
+    &lt;div class="col-md-3"&gt;
+      &lt;small class="text-muted"&gt;เลขที่&lt;/small&gt;
+      &lt;div&gt;&lt;code&gt;&lt;?= e(substr((string)$order['id'], 0, 8)) ?&gt;&lt;/code&gt;&lt;/div&gt;
+    &lt;/div&gt;
+    &lt;div class="col-md-3"&gt;
+      &lt;small class="text-muted"&gt;ลูกค้า&lt;/small&gt;
+      &lt;div&gt;&lt;?= e($customer['cus_name'] ?? '(ไม่พบลูกค้า)') ?&gt;&lt;/div&gt;
+    &lt;/div&gt;
+    &lt;div class="col-md-3"&gt;
+      &lt;small class="text-muted"&gt;สถานะ&lt;/small&gt;
+      &lt;div&gt;&lt;span class="badge bg-&lt;?= $ORDER_STATUS[$order['status']] ?? 'secondary' ?&gt;"&gt;&lt;?= e($order['status']) ?&gt;&lt;/span&gt;&lt;/div&gt;
+    &lt;/div&gt;
+    &lt;div class="col-md-3"&gt;
+      &lt;small class="text-muted"&gt;ยอดรวมในตาราง orders (worker คำนวณ)&lt;/small&gt;
+      &lt;div class="fw-bold"&gt;
+        &lt;?= number_format($savedTotal) ?&gt; ฿
+        &lt;?php if ($canEdit &amp;&amp; $savedTotal !== $liveTotal): ?&gt;
+          &lt;span class="badge bg-warning text-dark"&gt;⏳ รอ worker อัปเดต&lt;/span&gt;
+        &lt;?php endif; ?&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+
+&lt;?php if ($canEdit): ?&gt;
+&lt;div class="card p-3 mb-3"&gt;
+  &lt;h6&gt;เพิ่มสินค้าเข้าบิล&lt;/h6&gt;
+  &lt;form method="post" class="row g-2 align-items-end"&gt;
+    &lt;div class="col-md-7"&gt;
+      &lt;label class="form-label"&gt;สินค้า&lt;/label&gt;
+      &lt;select name="product_id" class="form-select" required&gt;
+        &lt;option value=""&gt;-- เลือกสินค้า --&lt;/option&gt;
+        &lt;?php foreach ($products as $p): ?&gt;
+          &lt;option value="&lt;?= e($p['id']) ?&gt;" &lt;?= (int)$p['stock'] &lt; 1 ? 'disabled' : '' ?&gt;&gt;
+            &lt;?= e($p['name']) ?&gt; (&lt;?= number_format((int)$p['price']) ?&gt; ฿ / คงเหลือ &lt;?= (int)$p['stock'] ?&gt;)
+          &lt;/option&gt;
+        &lt;?php endforeach; ?&gt;
+      &lt;/select&gt;
+    &lt;/div&gt;
+    &lt;div class="col-md-3"&gt;
+      &lt;label class="form-label"&gt;จำนวน&lt;/label&gt;
+      &lt;input type="number" name="qty" class="form-control" min="1" value="1" required&gt;
+    &lt;/div&gt;
+    &lt;div class="col-md-2"&gt;
+      &lt;button class="btn btn-primary w-100"&gt;เพิ่ม&lt;/button&gt;
+    &lt;/div&gt;
+  &lt;/form&gt;
+&lt;/div&gt;
+&lt;?php else: ?&gt;
+  &lt;div class="alert alert-secondary"&gt;บิลนี้ถูกยกเลิกแล้ว จึงแก้ไขรายการสินค้าไม่ได้&lt;/div&gt;
+&lt;?php endif; ?&gt;
+
+&lt;div class="card p-3"&gt;
+  &lt;table class="table align-middle mb-0"&gt;
+    &lt;thead class="table-light"&gt;
+      &lt;tr&gt;
+        &lt;th&gt;สินค้า&lt;/th&gt;
+        &lt;th class="text-end"&gt;ราคา/ชิ้น&lt;/th&gt;
+        &lt;th class="text-end"&gt;จำนวน&lt;/th&gt;
+        &lt;th class="text-end"&gt;รวม&lt;/th&gt;
+        &lt;th style="width:80px;"&gt;&lt;/th&gt;
+      &lt;/tr&gt;
+    &lt;/thead&gt;
+    &lt;tbody&gt;
+    &lt;?php foreach ($items as $it):
+          $p        = $prodById[$it['product_id']] ?? null;
+          $price    = $p ? (int)$p['price'] : 0;
+          $subtotal = $price * (int)$it['qty'];
+    ?&gt;
+      &lt;tr&gt;
+        &lt;td&gt;&lt;?= e($p['name'] ?? '(สินค้าถูกลบไปแล้ว)') ?&gt;&lt;/td&gt;
+        &lt;td class="text-end"&gt;&lt;?= number_format($price) ?&gt; ฿&lt;/td&gt;
+        &lt;td class="text-end"&gt;&lt;?= (int)$it['qty'] ?&gt;&lt;/td&gt;
+        &lt;td class="text-end"&gt;&lt;?= number_format($subtotal) ?&gt; ฿&lt;/td&gt;
+        &lt;td class="text-end"&gt;
+          &lt;?php if ($canEdit): ?&gt;
+          &lt;a class="btn btn-sm btn-outline-danger"
+             href="&lt;?= e($back) ?&gt;&amp;delete=&lt;?= e($it['id']) ?&gt;"
+             onclick="return confirm('ลบรายการนี้ออกจากบิล ?')"&gt;ลบ&lt;/a&gt;
+          &lt;?php endif; ?&gt;
+        &lt;/td&gt;
+      &lt;/tr&gt;
+    &lt;?php endforeach; ?&gt;
+    &lt;?php if (count($items) === 0): ?&gt;
+      &lt;tr&gt;&lt;td colspan="5" class="text-center text-muted py-4"&gt;ยังไม่มีสินค้าในบิลนี้&lt;/td&gt;&lt;/tr&gt;
+    &lt;?php endif; ?&gt;
+    &lt;/tbody&gt;
+    &lt;tfoot class="table-light"&gt;
+      &lt;tr&gt;
+        &lt;th colspan="3" class="text-end"&gt;ยอดรวม (คำนวณสดบนหน้านี้)&lt;/th&gt;
+        &lt;th class="text-end"&gt;&lt;?= number_format($liveTotal) ?&gt; ฿&lt;/th&gt;
+        &lt;th&gt;&lt;/th&gt;
+      &lt;/tr&gt;
+    &lt;/tfoot&gt;
+  &lt;/table&gt;
+&lt;/div&gt;
+
+&lt;p class="text-muted mt-3"&gt;
+  &lt;small&gt;
+    สังเกต: หลังเพิ่มสินค้า ยอดรวมด้านล่างเปลี่ยนทันที แต่ "ยอดในตาราง orders" และ "สต็อก" จะเปลี่ยนก็ต่อเมื่อ worker
+    ประมวลผลเหตุการณ์แล้ว — ลองปิด worker แล้วเพิ่มสินค้าดู จากนั้นเปิด worker แล้วกดรีเฟรช
+  &lt;/small&gt;
+&lt;/p&gt;
+
+&lt;?php endif; ?&gt;
+
+&lt;?php require_once __DIR__ . '/inc/footer.php'; ?&gt;</code></pre>
+</details>
+
+<h3 id="h-60285b8">orders.php: ประกาศ OrderDeleted พร้อมแนบรายการสินค้า</h3>
+
+<p>หัวไฟล์ระบุว่าการลบบิลจะประกาศ <code>OrderDeleted</code> พร้อมแนบรายการสินค้าในบิลไปด้วย และ <b>หน้านี้ไม่ได้คืนสต็อกเอง</b> handler <code>stock_restore_order</code> จะรับไปทำ</p>
+
+<div class="code-title">orders.php (ลบบิลแล้วประกาศเหตุการณ์)</div>
+<pre><code>if (isset($_GET['delete'])) {
+    $order = sb_find('orders', $_GET['delete']);
+
+    if ($order) {
+        $items = order_item_list($order['id']);     // อ่านเก็บไว้ก่อนลบ
+
+        sb_delete_by('order_items', 'order_id', $order['id']);
+        sb_delete('orders', $order['id']);
+
+        if (!sb_error()) {
+            emit('OrderDeleted', [
+                'order_id' =&gt; $order['id'],
+                'cus_id'   =&gt; $order['cus_id'],
+                'status'   =&gt; $order['status'],
+                'items'    =&gt; $items,
+            ]);
+        }
+    }
+    redirect('orders.php');
+}</code></pre>
+
+<ul>
+<li>ลำดับสำคัญมาก: <b>อ่านรายการสินค้าเก็บไว้ก่อนลบ</b> (<code>$items = order_item_list(...)</code>) แล้วจึงลบแถวใน <code>order_items</code> ทั้งหมดของบิล (<code>sb_delete_by</code>) และลบบิล เมื่อ worker มาประมวลผลภายหลัง ข้อมูลในฐานข้อมูลหายไปแล้ว handler จึงรู้ได้เพียงจาก <code>items</code> ใน payload ว่าต้องคืนสต็อกอะไร</li>
+<li>payload แนบ <code>status</code> ของบิลไปด้วย เพื่อให้ <code>stock_restore_order</code> รู้ว่าบิลนั้นเคยถูก "ยกเลิก" และคืนสต็อกไปแล้วหรือยัง จะได้ไม่คืนซ้ำ</li>
+<li>นี่คือหลักการออกแบบ payload ที่ดีของ EDA: เหตุการณ์ควร <b>พกข้อมูลที่จำเป็นติดตัวไปเอง</b> เพราะผู้รับทำงานทีหลัง ขณะนั้นสภาพข้อมูลในระบบอาจเปลี่ยนไปแล้ว</li>
+</ul>
+
+<details class="more"><summary>ดูโค้ดเต็ม: orders.php</summary>
+<pre><code>&lt;?php
+// =====================================================================
+// orders.php - รายการคำสั่งซื้อ (อ่าน + ลบ)
+// ---------------------------------------------------------------------
+// ★ Producer : ลบบิล -&gt; ประกาศ OrderDeleted พร้อมแนบรายการสินค้าในบิลไปด้วย
+//   หน้านี้ไม่ได้คืนสต็อกเอง  handler stock_restore_order จะรับไปทำ
+// =====================================================================
+require_once __DIR__ . '/inc/app.php';
+auth_required();
+
+if (isset($_GET['delete'])) {
+    $order = sb_find('orders', $_GET['delete']);
+
+    if ($order) {
+        $items = order_item_list($order['id']);     // อ่านเก็บไว้ก่อนลบ
+
+        sb_delete_by('order_items', 'order_id', $order['id']);
+        sb_delete('orders', $order['id']);
+
+        if (!sb_error()) {
+            emit('OrderDeleted', [
+                'order_id' =&gt; $order['id'],
+                'cus_id'   =&gt; $order['cus_id'],
+                'status'   =&gt; $order['status'],
+                'items'    =&gt; $items,
+            ]);
+        }
+    }
+    redirect('orders.php');
+}
+
+$orders    = sb_select('orders',    'select=*&amp;order=created_at.desc');
+$customers = sb_select('customers', 'select=id,cus_name');
+
+$names = [];
+foreach ($customers as $c) { $names[$c['id']] = $c['cus_name']; }
+
+$pageTitle = 'คำสั่งซื้อ';
+require_once __DIR__ . '/inc/header.php';
+?&gt;
+
+&lt;div class="d-flex justify-content-between align-items-center mb-3"&gt;
+  &lt;h4 class="mb-0"&gt;🧾 คำสั่งซื้อ (&lt;?= count($orders) ?&gt; รายการ)&lt;/h4&gt;
+  &lt;a href="order_form.php" class="btn btn-primary"&gt;+ สร้างคำสั่งซื้อ&lt;/a&gt;
+&lt;/div&gt;
+
+&lt;div class="card p-3"&gt;
+  &lt;table class="table table-hover align-middle mb-0"&gt;
+    &lt;thead class="table-light"&gt;
+      &lt;tr&gt;
+        &lt;th&gt;เลขที่&lt;/th&gt;
+        &lt;th&gt;ลูกค้า&lt;/th&gt;
+        &lt;th class="text-end"&gt;ยอดรวม&lt;/th&gt;
+        &lt;th&gt;สถานะ&lt;/th&gt;
+        &lt;th&gt;วันที่สั่ง&lt;/th&gt;
+        &lt;th style="width:250px;"&gt;&lt;/th&gt;
+      &lt;/tr&gt;
+    &lt;/thead&gt;
+    &lt;tbody&gt;
+    &lt;?php foreach ($orders as $o): ?&gt;
+      &lt;tr&gt;
+        &lt;td&gt;&lt;code&gt;&lt;?= e(substr((string)$o['id'], 0, 8)) ?&gt;&lt;/code&gt;&lt;/td&gt;
+        &lt;td&gt;&lt;?= e($names[$o['cus_id']] ?? '(ไม่พบลูกค้า)') ?&gt;&lt;/td&gt;
+        &lt;td class="text-end"&gt;&lt;?= number_format((int)$o['total_amount']) ?&gt; ฿&lt;/td&gt;
+        &lt;td&gt;&lt;span class="badge bg-&lt;?= $ORDER_STATUS[$o['status']] ?? 'secondary' ?&gt;"&gt;&lt;?= e($o['status']) ?&gt;&lt;/span&gt;&lt;/td&gt;
+        &lt;td&gt;&lt;small class="text-muted"&gt;&lt;?= e(substr((string)$o['created_at'], 0, 10)) ?&gt;&lt;/small&gt;&lt;/td&gt;
+        &lt;td class="text-end"&gt;
+          &lt;a class="btn btn-sm btn-outline-secondary" href="order_items.php?order_id=&lt;?= e($o['id']) ?&gt;"&gt;รายการสินค้า&lt;/a&gt;
+          &lt;a class="btn btn-sm btn-outline-primary" href="order_form.php?id=&lt;?= e($o['id']) ?&gt;"&gt;แก้ไข&lt;/a&gt;
+          &lt;a class="btn btn-sm btn-outline-danger"
+             href="orders.php?delete=&lt;?= e($o['id']) ?&gt;"
+             onclick="return confirm('ยืนยันการลบคำสั่งซื้อนี้ ? (สต็อกจะถูกคืนโดย worker)')"&gt;ลบ&lt;/a&gt;
+        &lt;/td&gt;
+      &lt;/tr&gt;
+    &lt;?php endforeach; ?&gt;
+    &lt;?php if (count($orders) === 0): ?&gt;
+      &lt;tr&gt;&lt;td colspan="6" class="text-center text-muted py-4"&gt;ยังไม่มีคำสั่งซื้อ&lt;/td&gt;&lt;/tr&gt;
+    &lt;?php endif; ?&gt;
+    &lt;/tbody&gt;
+  &lt;/table&gt;
+&lt;/div&gt;
+
+&lt;?php require_once __DIR__ . '/inc/footer.php'; ?&gt;</code></pre>
+</details>
+
+<h3 id="h-8cb6b8d">หน้าที่ไม่ประกาศเหตุการณ์: products.php และ product_form.php</h3>
+
+<p>ไม่ใช่ทุกหน้าที่ต้องเป็น Producer หัวไฟล์ <code>products.php</code> เขียนไว้ว่า</p>
+
+<div class="code-title">products.php (หัวไฟล์)</div>
+<pre><code>&lt;?php
+// =====================================================================
+// products.php - รายการสินค้า (อ่าน + ลบ)
+// ---------------------------------------------------------------------
+// หน้านี้ไม่ได้ประกาศเหตุการณ์ใด ๆ  ไม่จำเป็นต้องทำทุกอย่างเป็น event
+// ใช้ event เฉพาะเมื่อ "มีงานอื่นต้องทำต่อ" หลังจากเรื่องนี้เกิดขึ้น
+// =====================================================================</code></pre>
+
+<div class="box key"><span class="box-title">📌 ใช้เหตุการณ์เมื่อไร</span>ใช้ event เฉพาะเมื่อ <b>"มีงานอื่นต้องทำต่อ"</b> หลังจากเรื่องนี้เกิดขึ้น การเพิ่ม แก้ไข หรือลบสินค้าในเวอร์ชันนี้ไม่มีงานต่อเนื่อง <code>products.php</code> และ <code>product_form.php</code> จึงบันทึกข้อมูลตรง ๆ เหมือนเวอร์ชันเดิม การทำทุกอย่างให้เป็นเหตุการณ์มีแต่เพิ่มความซับซ้อนโดยไม่ได้ประโยชน์ (โจทย์ฝึกข้อ 1 ท้ายหน้าจะให้ลองเพิ่มเหตุการณ์ <code>ProductPriceChanged</code> เมื่อมีงานต่อเนื่องจริง)</div>
+
+<details class="more"><summary>ดูโค้ดเต็ม: products.php</summary>
+<div class="code-title">products.php</div>
+<pre><code>&lt;?php
+// =====================================================================
+// products.php - รายการสินค้า (อ่าน + ลบ)
+// ---------------------------------------------------------------------
+// หน้านี้ไม่ได้ประกาศเหตุการณ์ใด ๆ  ไม่จำเป็นต้องทำทุกอย่างเป็น event
+// ใช้ event เฉพาะเมื่อ "มีงานอื่นต้องทำต่อ" หลังจากเรื่องนี้เกิดขึ้น
+// =====================================================================
+require_once __DIR__ . '/inc/app.php';
+auth_required();
+
+if (isset($_GET['delete'])) {
+    sb_delete('products', $_GET['delete']);
+    redirect('products.php');
+}
+
+$keyword = trim($_GET['q'] ?? '');
+$query   = 'select=*&amp;order=name.asc';
+if ($keyword !== '') {
+    $query .= '&amp;name=ilike.*' . urlencode($keyword) . '*';
+}
+
+$products = sb_select('products', $query);
+
+$pageTitle = 'สินค้า';
+require_once __DIR__ . '/inc/header.php';
+?&gt;
+
+&lt;div class="d-flex justify-content-between align-items-center mb-3"&gt;
+  &lt;h4 class="mb-0"&gt;📦 สินค้า (&lt;?= count($products) ?&gt; รายการ)&lt;/h4&gt;
+  &lt;a href="product_form.php" class="btn btn-primary"&gt;+ เพิ่มสินค้า&lt;/a&gt;
+&lt;/div&gt;
+
+&lt;form class="row g-2 mb-3" method="get"&gt;
+  &lt;div class="col-auto"&gt;
+    &lt;input type="text" name="q" value="&lt;?= e($keyword) ?&gt;" class="form-control" placeholder="ค้นหาชื่อสินค้า"&gt;
+  &lt;/div&gt;
+  &lt;div class="col-auto"&gt;&lt;button class="btn btn-outline-secondary"&gt;ค้นหา&lt;/button&gt;&lt;/div&gt;
+  &lt;?php if ($keyword !== ''): ?&gt;
+    &lt;div class="col-auto"&gt;&lt;a href="products.php" class="btn btn-link"&gt;ล้างคำค้น&lt;/a&gt;&lt;/div&gt;
+  &lt;?php endif; ?&gt;
+&lt;/form&gt;
+
+&lt;div class="card p-3"&gt;
+  &lt;table class="table table-hover align-middle mb-0"&gt;
+    &lt;thead class="table-light"&gt;
+      &lt;tr&gt;
+        &lt;th style="width:80px;"&gt;รูป&lt;/th&gt;
+        &lt;th&gt;ชื่อสินค้า&lt;/th&gt;
+        &lt;th&gt;ชื่อย่อ&lt;/th&gt;
+        &lt;th class="text-end"&gt;ราคา&lt;/th&gt;
+        &lt;th class="text-end"&gt;คงเหลือ&lt;/th&gt;
+        &lt;th style="width:150px;"&gt;&lt;/th&gt;
+      &lt;/tr&gt;
+    &lt;/thead&gt;
+    &lt;tbody&gt;
+    &lt;?php foreach ($products as $p): ?&gt;
+      &lt;tr&gt;
+        &lt;td&gt;&lt;img class="thumb" src="&lt;?= e($p['image_url'] ?: 'https://placehold.co/60?text=Cat') ?&gt;" alt=""&gt;&lt;/td&gt;
+        &lt;td&gt;&lt;?= e($p['name']) ?&gt;&lt;/td&gt;
+        &lt;td&gt;&lt;?= e($p['shortname']) ?&gt;&lt;/td&gt;
+        &lt;td class="text-end"&gt;&lt;?= number_format((int)$p['price']) ?&gt; ฿&lt;/td&gt;
+        &lt;td class="text-end"&gt;
+          &lt;?php if ((int)$p['stock'] &lt; LOW_STOCK_LIMIT): ?&gt;
+            &lt;span class="badge bg-warning text-dark"&gt;&lt;?= (int)$p['stock'] ?&gt;&lt;/span&gt;
+          &lt;?php else: ?&gt;
+            &lt;?= (int)$p['stock'] ?&gt;
+          &lt;?php endif; ?&gt;
+        &lt;/td&gt;
+        &lt;td class="text-end"&gt;
+          &lt;a class="btn btn-sm btn-outline-primary" href="product_form.php?id=&lt;?= e($p['id']) ?&gt;"&gt;แก้ไข&lt;/a&gt;
+          &lt;a class="btn btn-sm btn-outline-danger"
+             href="products.php?delete=&lt;?= e($p['id']) ?&gt;"
+             onclick="return confirm('ยืนยันการลบสินค้า &lt;?= e($p['name']) ?&gt; ?')"&gt;ลบ&lt;/a&gt;
+        &lt;/td&gt;
+      &lt;/tr&gt;
+    &lt;?php endforeach; ?&gt;
+    &lt;?php if (count($products) === 0): ?&gt;
+      &lt;tr&gt;&lt;td colspan="6" class="text-center text-muted py-4"&gt;ไม่พบข้อมูลสินค้า&lt;/td&gt;&lt;/tr&gt;
+    &lt;?php endif; ?&gt;
+    &lt;/tbody&gt;
+  &lt;/table&gt;
+&lt;/div&gt;
+
+&lt;?php require_once __DIR__ . '/inc/footer.php'; ?&gt;</code></pre>
+</details>
+<details class="more"><summary>ดูโค้ดเต็ม: product_form.php</summary>
+<div class="code-title">product_form.php</div>
+<pre><code>&lt;?php
+// =====================================================================
+// product_form.php - ฟอร์มเพิ่ม / แก้ไขสินค้า
+// =====================================================================
+require_once __DIR__ . '/inc/app.php';
+auth_required();
+
+$id      = $_GET['id'] ?? null;
+$isEdit  = ($id !== null);
+$product = ['name' =&gt; '', 'shortname' =&gt; '', 'price' =&gt; 0, 'stock' =&gt; 0, 'image_url' =&gt; ''];
+
+if ($isEdit) {
+    $found = sb_find('products', $id);
+    if ($found) { $product = $found; }
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $row = [
+        'name'      =&gt; trim($_POST['name']),
+        'shortname' =&gt; trim($_POST['shortname']),
+        'price'     =&gt; (int)$_POST['price'],
+        'stock'     =&gt; (int)$_POST['stock'],
+        'image_url' =&gt; trim($_POST['image_url']),
+    ];
+
+    if ($isEdit) {
+        sb_update('products', $id, $row);
+    } else {
+        sb_insert('products', $row);
+    }
+
+    if (!sb_error()) {
+        redirect('products.php');
+    }
+    $product = $row;
+}
+
+$pageTitle = $isEdit ? 'แก้ไขสินค้า' : 'เพิ่มสินค้า';
+require_once __DIR__ . '/inc/header.php';
+?&gt;
+
+&lt;div class="row justify-content-center"&gt;
+  &lt;div class="col-md-7"&gt;
+    &lt;div class="card p-4"&gt;
+      &lt;h5 class="mb-3"&gt;&lt;?= $isEdit ? '✏️ แก้ไขสินค้า' : '➕ เพิ่มสินค้าใหม่' ?&gt;&lt;/h5&gt;
+
+      &lt;form method="post"&gt;
+        &lt;div class="mb-3"&gt;
+          &lt;label class="form-label"&gt;ชื่อสินค้า&lt;/label&gt;
+          &lt;input type="text" name="name" class="form-control" required
+                 value="&lt;?= e($product['name']) ?&gt;" placeholder="เช่น อาหารแมวรสปลาทู"&gt;
+        &lt;/div&gt;
+
+        &lt;div class="mb-3"&gt;
+          &lt;label class="form-label"&gt;ชื่อย่อ&lt;/label&gt;
+          &lt;input type="text" name="shortname" class="form-control"
+                 value="&lt;?= e($product['shortname']) ?&gt;" placeholder="เช่น FOOD-01"&gt;
+        &lt;/div&gt;
+
+        &lt;div class="row"&gt;
+          &lt;div class="col-md-6 mb-3"&gt;
+            &lt;label class="form-label"&gt;ราคา (บาท)&lt;/label&gt;
+            &lt;input type="number" name="price" class="form-control" min="0" required
+                   value="&lt;?= (int)$product['price'] ?&gt;"&gt;
+          &lt;/div&gt;
+          &lt;div class="col-md-6 mb-3"&gt;
+            &lt;label class="form-label"&gt;จำนวนคงเหลือ&lt;/label&gt;
+            &lt;input type="number" name="stock" class="form-control" min="0" required
+                   value="&lt;?= (int)$product['stock'] ?&gt;"&gt;
+            &lt;div class="form-text"&gt;ปกติสต็อกจะถูกปรับอัตโนมัติโดย worker เมื่อมีการขาย&lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+
+        &lt;div class="mb-3"&gt;
+          &lt;label class="form-label"&gt;ลิงก์รูปภาพ (image_url)&lt;/label&gt;
+          &lt;input type="text" name="image_url" class="form-control"
+                 value="&lt;?= e($product['image_url']) ?&gt;"
+                 placeholder="วางลิงก์รูปจาก Supabase Storage หรือเว็บอื่น"&gt;
+        &lt;/div&gt;
+
+        &lt;button class="btn btn-primary"&gt;บันทึก&lt;/button&gt;
+        &lt;a href="products.php" class="btn btn-secondary"&gt;ยกเลิก&lt;/a&gt;
+      &lt;/form&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+
+&lt;?php require_once __DIR__ . '/inc/footer.php'; ?&gt;</code></pre>
+</details>
+
+<h3 id="h-4302c92">ส่วนหัวและหน้าหลัก: นับเหตุการณ์ที่ค้างในคิว</h3>
+
+<p>ทุกหน้าเว็บเรียก <code>inc/header.php</code> ซึ่งนับจำนวนเหตุการณ์สถานะ <code>pending</code> แล้วแสดงเป็นป้ายบนเมนู <b>📡 เหตุการณ์</b> เพื่อให้เห็นตลอดเวลาว่า worker ทำงานทันหรือไม่</p>
+
+<div class="code-title">inc/header.php (นับคิวและแสดงป้ายบนเมนู)</div>
+<pre><code>// จำนวนเหตุการณ์ที่ยังค้างในคิว (โชว์บนเมนู ให้เห็นว่า worker ทำงานทันไหม)
+$queueCount = auth_user() ? event_count('pending') : 0;
+...
+        &lt;li class="nav-item"&gt;
+          &lt;a class="nav-link &lt;?= active('events.php') ?&gt;" href="events.php"&gt;
+            📡 เหตุการณ์
+            &lt;?php if ($queueCount &gt; 0): ?&gt;
+              &lt;span class="badge bg-warning text-dark"&gt;&lt;?= $queueCount ?&gt; ค้าง&lt;/span&gt;
+            &lt;?php endif; ?&gt;
+          &lt;/a&gt;</code></pre>
+
+<details class="more"><summary>ดูโค้ดเต็ม: inc/header.php</summary>
+<div class="code-title">inc/header.php</div>
+<pre><code>&lt;?php
+// =====================================================================
+// inc/header.php - ส่วนหัวของทุกหน้า (เมนู + เปิด &lt;html&gt;)
+// =====================================================================
+require_once __DIR__ . '/app.php';
+
+$pageTitle = $pageTitle ?? SHOP_NAME;
+
+// จำนวนเหตุการณ์ที่ยังค้างในคิว (โชว์บนเมนู ให้เห็นว่า worker ทำงานทันไหม)
+$queueCount = auth_user() ? event_count('pending') : 0;
+?&gt;
+&lt;!DOCTYPE html&gt;
+&lt;html lang="th"&gt;
+&lt;head&gt;
+&lt;meta charset="UTF-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;&lt;?= e($pageTitle) ?&gt; | &lt;?= e(SHOP_NAME) ?&gt;&lt;/title&gt;
+&lt;link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"&gt;
+&lt;style&gt;
+  body   { background:#f7f4ef; font-family:"Segoe UI", Tahoma, sans-serif; }
+  .navbar-brand { font-weight:700; }
+  .card  { border:none; box-shadow:0 2px 10px rgba(0,0,0,.06); }
+  .thumb { width:60px; height:60px; object-fit:cover; border-radius:8px; background:#eee; }
+  .payload { font-size:.78rem; max-width:320px; white-space:pre-wrap; word-break:break-all; margin:0; }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+
+&lt;nav class="navbar navbar-expand-lg navbar-dark" style="background:#6c4f3d;"&gt;
+  &lt;div class="container"&gt;
+    &lt;a class="navbar-brand" href="index.php"&gt;🐱 &lt;?= e(SHOP_NAME) ?&gt; &lt;small class="fw-normal opacity-75"&gt;event-driven&lt;/small&gt;&lt;/a&gt;
+    &lt;button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu"&gt;
+      &lt;span class="navbar-toggler-icon"&gt;&lt;/span&gt;
+    &lt;/button&gt;
+    &lt;div class="collapse navbar-collapse" id="menu"&gt;
+      &lt;?php if (auth_user()): ?&gt;
+      &lt;ul class="navbar-nav me-auto"&gt;
+        &lt;li class="nav-item"&gt;&lt;a class="nav-link &lt;?= active('index.php') ?&gt;"     href="index.php"&gt;หน้าหลัก&lt;/a&gt;&lt;/li&gt;
+        &lt;li class="nav-item"&gt;&lt;a class="nav-link &lt;?= active('products.php') ?&gt;"  href="products.php"&gt;สินค้า&lt;/a&gt;&lt;/li&gt;
+        &lt;li class="nav-item"&gt;&lt;a class="nav-link &lt;?= active('customers.php') ?&gt;" href="customers.php"&gt;ลูกค้า&lt;/a&gt;&lt;/li&gt;
+        &lt;li class="nav-item"&gt;&lt;a class="nav-link &lt;?= active('orders.php') ?&gt;"    href="orders.php"&gt;คำสั่งซื้อ&lt;/a&gt;&lt;/li&gt;
+        &lt;li class="nav-item"&gt;
+          &lt;a class="nav-link &lt;?= active('events.php') ?&gt;" href="events.php"&gt;
+            📡 เหตุการณ์
+            &lt;?php if ($queueCount &gt; 0): ?&gt;
+              &lt;span class="badge bg-warning text-dark"&gt;&lt;?= $queueCount ?&gt; ค้าง&lt;/span&gt;
+            &lt;?php endif; ?&gt;
+          &lt;/a&gt;
+        &lt;/li&gt;
+      &lt;/ul&gt;
+      &lt;span class="navbar-text text-white me-3"&gt;👤 &lt;?= e(auth_user()) ?&gt;&lt;/span&gt;
+      &lt;a class="btn btn-sm btn-light" href="logout.php"&gt;ออกจากระบบ&lt;/a&gt;
+      &lt;?php endif; ?&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/nav&gt;
+
+&lt;div class="container my-4"&gt;
+&lt;?php if (sb_error()): ?&gt;
+  &lt;div class="alert alert-danger"&gt;
+    &lt;strong&gt;เกิดข้อผิดพลาดจาก Supabase&lt;/strong&gt;&lt;br&gt;
+    &lt;small&gt;&lt;?= e(sb_error()) ?&gt;&lt;/small&gt;
+  &lt;/div&gt;
+&lt;?php endif; ?&gt;
+
+&lt;?php foreach (take_flash() as $msg): ?&gt;
+  &lt;div class="alert alert-info py-2"&gt;&lt;?= e($msg) ?&gt;&lt;/div&gt;
+&lt;?php endforeach; ?&gt;</code></pre>
+</details>
+
+<p>หน้าหลัก <code>index.php</code> (Dashboard) ใช้ข้อมูลชุดเดียวกันสร้างกล่องเตือนบนหน้า</p>
+
+<div class="code-title">index.php (ข้อมูลสำหรับกล่องเตือน)</div>
+<pre><code>$products  = sb_select('products',  'select=id,name,price,stock,image_url&amp;order=name.asc');
+$customers = sb_select('customers', 'select=id');
+$orders    = sb_select('orders',    'select=id,total_amount,status');
+$recent    = sb_select('events',    'select=id,event_type,status,created_at&amp;order=id.desc&amp;limit=6');
+
+// ยอดขายรวม ไม่นับบิลที่ถูกยกเลิก
+$totalSales = 0;
+foreach ($orders as $o) {
+    if ($o['status'] !== 'ยกเลิก') { $totalSales += (int)$o['total_amount']; }
+}
+
+$lowStock = array_filter($products, function ($p) { return (int)$p['stock'] &lt; LOW_STOCK_LIMIT; });
+$pending  = event_count('pending');
+$failed   = event_count('failed');</code></pre>
+
+<ul>
+<li><b>ยอดขายรวม</b> รวม <code>total_amount</code> ของทุกบิล <b>ยกเว้นบิลที่ "ยกเลิก"</b> และเพราะ <code>total_amount</code> มาจาก worker ตัวเลขนี้จึงตามมาทีหลังเช่นกัน</li>
+<li><b>สินค้าใกล้หมด</b> คือสินค้าที่ <code>stock</code> น้อยกว่า <code>LOW_STOCK_LIMIT</code> (ค่าเดียวกับที่ handler ใช้ตัดสินใจประกาศ <code>ProductStockLow</code>)</li>
+<li><code>event_count('pending')</code> และ <code>event_count('failed')</code> มาจาก <code>inc/event_bus.php</code> ใช้แสดงกล่อง "⏳ มีเหตุการณ์ค้างในคิว N รายการ" (ถามว่าเปิด <code>php worker.php</code> ไว้หรือยัง หรือให้ไปกดประมวลผลที่หน้าเหตุการณ์) และกล่อง "✘ มีเหตุการณ์ประมวลผลไม่สำเร็จ N รายการ" (ลิงก์ไปดูสาเหตุที่ <code>events.php?status=failed</code>)</li>
+<li><code>$recent</code> ดึง 6 เหตุการณ์ล่าสุดมาแสดงในกรอบเหตุการณ์ล่าสุด พร้อมลิงก์ "ดูทั้งหมด" ไปหน้า <code>events.php</code></li>
+</ul>
+
+<details class="more"><summary>ดูโค้ดเต็ม: index.php</summary>
+<div class="code-title">index.php</div>
+<pre><code>&lt;?php
+// =====================================================================
+// index.php - หน้าหลัก (Dashboard)
+// =====================================================================
+require_once __DIR__ . '/inc/app.php';
+auth_required();
+
+$products  = sb_select('products',  'select=id,name,price,stock,image_url&amp;order=name.asc');
+$customers = sb_select('customers', 'select=id');
+$orders    = sb_select('orders',    'select=id,total_amount,status');
+$recent    = sb_select('events',    'select=id,event_type,status,created_at&amp;order=id.desc&amp;limit=6');
+
+// ยอดขายรวม ไม่นับบิลที่ถูกยกเลิก
+$totalSales = 0;
+foreach ($orders as $o) {
+    if ($o['status'] !== 'ยกเลิก') { $totalSales += (int)$o['total_amount']; }
+}
+
+$lowStock = array_filter($products, function ($p) { return (int)$p['stock'] &lt; LOW_STOCK_LIMIT; });
+$pending  = event_count('pending');
+$failed   = event_count('failed');
+
+$pageTitle = 'หน้าหลัก';
+require_once __DIR__ . '/inc/header.php';
+?&gt;
+
+&lt;h4 class="mb-3"&gt;ภาพรวมร้าน&lt;/h4&gt;
+
+&lt;div class="row g-3 mb-4"&gt;
+  &lt;div class="col-6 col-lg-3"&gt;
+    &lt;div class="card p-3 text-center"&gt;
+      &lt;div class="fs-1"&gt;📦&lt;/div&gt;
+      &lt;div class="fs-3 fw-bold"&gt;&lt;?= count($products) ?&gt;&lt;/div&gt;
+      &lt;div class="text-muted"&gt;สินค้าทั้งหมด&lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+  &lt;div class="col-6 col-lg-3"&gt;
+    &lt;div class="card p-3 text-center"&gt;
+      &lt;div class="fs-1"&gt;🧑&lt;/div&gt;
+      &lt;div class="fs-3 fw-bold"&gt;&lt;?= count($customers) ?&gt;&lt;/div&gt;
+      &lt;div class="text-muted"&gt;ลูกค้า&lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+  &lt;div class="col-6 col-lg-3"&gt;
+    &lt;div class="card p-3 text-center"&gt;
+      &lt;div class="fs-1"&gt;🧾&lt;/div&gt;
+      &lt;div class="fs-3 fw-bold"&gt;&lt;?= count($orders) ?&gt;&lt;/div&gt;
+      &lt;div class="text-muted"&gt;คำสั่งซื้อ&lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+  &lt;div class="col-6 col-lg-3"&gt;
+    &lt;div class="card p-3 text-center"&gt;
+      &lt;div class="fs-1"&gt;💰&lt;/div&gt;
+      &lt;div class="fs-3 fw-bold"&gt;&lt;?= number_format($totalSales) ?&gt;&lt;/div&gt;
+      &lt;div class="text-muted"&gt;ยอดขายรวม (บาท)&lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+
+&lt;?php if ($pending &gt; 0): ?&gt;
+&lt;div class="alert alert-warning"&gt;
+  ⏳ มีเหตุการณ์ค้างในคิว &lt;strong&gt;&lt;?= $pending ?&gt;&lt;/strong&gt; รายการ — ตัวเลขสต็อกและยอดบิลอาจยังไม่อัปเดต
+  เปิด &lt;code&gt;php worker.php&lt;/code&gt; ไว้หรือยัง? หรือ &lt;a href="events.php"&gt;ไปกดประมวลผลที่หน้าเหตุการณ์&lt;/a&gt;
+&lt;/div&gt;
+&lt;?php endif; ?&gt;
+
+&lt;?php if ($failed &gt; 0): ?&gt;
+&lt;div class="alert alert-danger"&gt;
+  ✘ มีเหตุการณ์ประมวลผลไม่สำเร็จ &lt;strong&gt;&lt;?= $failed ?&gt;&lt;/strong&gt; รายการ — &lt;a href="events.php?status=failed"&gt;ดูสาเหตุ&lt;/a&gt;
+&lt;/div&gt;
+&lt;?php endif; ?&gt;
+
+&lt;?php if (count($lowStock) &gt; 0): ?&gt;
+&lt;div class="alert alert-warning"&gt;
+  &lt;strong&gt;⚠️ สินค้าใกล้หมด (เหลือน้อยกว่า &lt;?= LOW_STOCK_LIMIT ?&gt; ชิ้น):&lt;/strong&gt;
+  &lt;?php
+    $names = array_map(function ($p) { return e($p['name']) . ' (' . (int)$p['stock'] . ')'; }, $lowStock);
+    echo implode(', ', $names);
+  ?&gt;
+&lt;/div&gt;
+&lt;?php endif; ?&gt;
+
+&lt;div class="row g-3"&gt;
+  &lt;div class="col-lg-8"&gt;
+    &lt;div class="card p-3 h-100"&gt;
+      &lt;div class="d-flex justify-content-between align-items-center mb-3"&gt;
+        &lt;h5 class="mb-0"&gt;สินค้าในร้าน&lt;/h5&gt;
+        &lt;a href="products.php" class="btn btn-sm btn-outline-secondary"&gt;จัดการสินค้า&lt;/a&gt;
+      &lt;/div&gt;
+      &lt;div class="row g-3"&gt;
+        &lt;?php foreach ($products as $p): ?&gt;
+          &lt;div class="col-6 col-md-4"&gt;
+            &lt;div class="card h-100"&gt;
+              &lt;img src="&lt;?= e($p['image_url'] ?: 'https://placehold.co/300x200?text=Cat') ?&gt;"
+                   class="card-img-top" style="height:120px; object-fit:cover;" alt=""&gt;
+              &lt;div class="card-body"&gt;
+                &lt;div class="fw-bold"&gt;&lt;?= e($p['name']) ?&gt;&lt;/div&gt;
+                &lt;div class="text-success"&gt;&lt;?= number_format((int)$p['price']) ?&gt; บาท&lt;/div&gt;
+                &lt;small class="text-muted"&gt;คงเหลือ &lt;?= (int)$p['stock'] ?&gt; ชิ้น&lt;/small&gt;
+              &lt;/div&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+        &lt;?php endforeach; ?&gt;
+        &lt;?php if (count($products) === 0): ?&gt;
+          &lt;p class="text-muted"&gt;ยังไม่มีสินค้า — ลองเพิ่มสินค้าในเมนู "สินค้า"&lt;/p&gt;
+        &lt;?php endif; ?&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;div class="col-lg-4"&gt;
+    &lt;div class="card p-3 h-100"&gt;
+      &lt;div class="d-flex justify-content-between align-items-center mb-3"&gt;
+        &lt;h5 class="mb-0"&gt;📡 เหตุการณ์ล่าสุด&lt;/h5&gt;
+        &lt;a href="events.php" class="btn btn-sm btn-outline-secondary"&gt;ดูทั้งหมด&lt;/a&gt;
+      &lt;/div&gt;
+      &lt;ul class="list-group list-group-flush"&gt;
+        &lt;?php foreach ($recent as $ev): ?&gt;
+          &lt;li class="list-group-item d-flex justify-content-between align-items-center px-0"&gt;
+            &lt;span&gt;&lt;small class="text-muted"&gt;#&lt;?= (int)$ev['id'] ?&gt;&lt;/small&gt; &lt;?= e($ev['event_type']) ?&gt;&lt;/span&gt;
+            &lt;span class="badge bg-&lt;?= $EVENT_STATUS[$ev['status']] ?? 'secondary' ?&gt;"&gt;&lt;?= e($ev['status']) ?&gt;&lt;/span&gt;
+          &lt;/li&gt;
+        &lt;?php endforeach; ?&gt;
+        &lt;?php if (count($recent) === 0): ?&gt;
+          &lt;li class="list-group-item text-muted px-0"&gt;ยังไม่มีเหตุการณ์ — ลองสร้างคำสั่งซื้อดู&lt;/li&gt;
+        &lt;?php endif; ?&gt;
+      &lt;/ul&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+
+&lt;?php require_once __DIR__ . '/inc/footer.php'; ?&gt;</code></pre>
+</details>
+
+<p>ไฟล์ที่เหลือของโปรเจกต์ (ระบบล็อกอิน ส่วนท้ายของหน้า และหน้ารายชื่อลูกค้า) ไม่ได้ประกาศเหตุการณ์ใด ๆ (<code>inc/auth.php</code> เป็นระบบล็อกอินอย่างง่ายแบบเดียวกับเวอร์ชันเดิม) เปิดดูโค้ดเต็มได้ที่นี่</p>
+<details class="more"><summary>ดูโค้ดเต็ม: inc/auth.php, inc/footer.php, login.php, logout.php และ customers.php</summary>
+<div class="code-title">inc/auth.php</div>
+<pre><code>&lt;?php
+// =====================================================================
+// inc/auth.php - ระบบล็อกอินอย่างง่าย (เหมือนเวอร์ชันเดิม)
+// ---------------------------------------------------------------------
+// ตัวอย่างนี้เก็บรหัสผ่านเป็นข้อความธรรมดาเพื่อให้เข้าใจง่าย
+// ระบบจริงต้องใช้ password_hash() / password_verify()
+// =====================================================================
+
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+function auth_login($username, $password)
+{
+    $query = 'username=eq.' . urlencode($username)
+           . '&amp;password=eq.' . urlencode($password)
+           . '&amp;select=id,username&amp;limit=1';
+
+    $rows = sb_select('users', $query);
+
+    if (count($rows) &gt; 0) {
+        $_SESSION['user'] = $rows[0]['username'];
+        return true;
+    }
+    return false;
+}
+
+function auth_logout()
+{
+    $_SESSION = [];
+    session_destroy();
+}
+
+function auth_user()
+{
+    return $_SESSION['user'] ?? null;
+}
+
+function auth_required()
+{
+    if (auth_user() === null) {
+        header('Location: login.php');
+        exit;
+    }
+}</code></pre>
+<div class="code-title">inc/footer.php</div>
+<pre><code>&lt;/div&gt;&lt;!-- /container --&gt;
+
+&lt;footer class="text-center text-muted py-4"&gt;
+  &lt;small&gt;&lt;?= e(SHOP_NAME) ?&gt; &amp;middot; ตัวอย่าง Event-Driven Architecture ด้วย PHP + Supabase&lt;/small&gt;
+&lt;/footer&gt;
+
+&lt;script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+<div class="code-title">login.php</div>
+<pre><code>&lt;?php
+// =====================================================================
+// login.php - หน้าเข้าสู่ระบบ
+// =====================================================================
+require_once __DIR__ . '/inc/app.php';
+
+$message = '';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $username = trim($_POST['username'] ?? '');
+    $password = trim($_POST['password'] ?? '');
+
+    if (auth_login($username, $password)) {
+        redirect('index.php');
+    }
+    $message = 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง';
+}
+
+$pageTitle = 'เข้าสู่ระบบ';
+require_once __DIR__ . '/inc/header.php';
+?&gt;
+
+&lt;div class="row justify-content-center"&gt;
+  &lt;div class="col-md-5"&gt;
+    &lt;div class="card p-4"&gt;
+      &lt;h4 class="text-center mb-1"&gt;🐱 &lt;?= e(SHOP_NAME) ?&gt;&lt;/h4&gt;
+      &lt;p class="text-center text-muted"&gt;เวอร์ชัน Event-Driven Architecture&lt;/p&gt;
+
+      &lt;?php if ($message): ?&gt;
+        &lt;div class="alert alert-warning py-2"&gt;&lt;?= e($message) ?&gt;&lt;/div&gt;
+      &lt;?php endif; ?&gt;
+
+      &lt;form method="post"&gt;
+        &lt;div class="mb-3"&gt;
+          &lt;label class="form-label"&gt;ชื่อผู้ใช้&lt;/label&gt;
+          &lt;input type="text" name="username" class="form-control" required autofocus&gt;
+        &lt;/div&gt;
+        &lt;div class="mb-3"&gt;
+          &lt;label class="form-label"&gt;รหัสผ่าน&lt;/label&gt;
+          &lt;input type="password" name="password" class="form-control" required&gt;
+        &lt;/div&gt;
+        &lt;button class="btn btn-primary w-100"&gt;เข้าสู่ระบบ&lt;/button&gt;
+      &lt;/form&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+
+&lt;?php require_once __DIR__ . '/inc/footer.php'; ?&gt;</code></pre>
+<div class="code-title">logout.php</div>
+<pre><code>&lt;?php
+// =====================================================================
+// logout.php - ออกจากระบบ แล้วกลับไปหน้า login
+// =====================================================================
+require_once __DIR__ . '/inc/app.php';
+
+auth_logout();
+redirect('login.php');</code></pre>
+<div class="code-title">customers.php</div>
+<pre><code>&lt;?php
+// =====================================================================
+// customers.php - รายชื่อลูกค้า (อ่าน + ลบ)
+// =====================================================================
+require_once __DIR__ . '/inc/app.php';
+auth_required();
+
+if (isset($_GET['delete'])) {
+    sb_delete('customers', $_GET['delete']);
+    redirect('customers.php');
+}
+
+$customers = sb_select('customers', 'select=*&amp;order=id.desc');
+
+$pageTitle = 'ลูกค้า';
+require_once __DIR__ . '/inc/header.php';
+?&gt;
+
+&lt;div class="d-flex justify-content-between align-items-center mb-3"&gt;
+  &lt;h4 class="mb-0"&gt;🧑 ลูกค้า (&lt;?= count($customers) ?&gt; คน)&lt;/h4&gt;
+  &lt;a href="customer_form.php" class="btn btn-primary"&gt;+ เพิ่มลูกค้า&lt;/a&gt;
+&lt;/div&gt;
+
+&lt;div class="card p-3"&gt;
+  &lt;table class="table table-hover align-middle mb-0"&gt;
+    &lt;thead class="table-light"&gt;
+      &lt;tr&gt;
+        &lt;th style="width:70px;"&gt;รหัส&lt;/th&gt;
+        &lt;th&gt;ชื่อลูกค้า&lt;/th&gt;
+        &lt;th&gt;อีเมล&lt;/th&gt;
+        &lt;th&gt;วันที่สมัคร&lt;/th&gt;
+        &lt;th style="width:150px;"&gt;&lt;/th&gt;
+      &lt;/tr&gt;
+    &lt;/thead&gt;
+    &lt;tbody&gt;
+    &lt;?php foreach ($customers as $c): ?&gt;
+      &lt;tr&gt;
+        &lt;td&gt;&lt;?= (int)$c['id'] ?&gt;&lt;/td&gt;
+        &lt;td&gt;&lt;?= e($c['cus_name']) ?&gt;&lt;/td&gt;
+        &lt;td&gt;&lt;?= e($c['cus_email']) ?&gt;&lt;/td&gt;
+        &lt;td&gt;&lt;small class="text-muted"&gt;&lt;?= e(substr((string)$c['created_at'], 0, 10)) ?&gt;&lt;/small&gt;&lt;/td&gt;
+        &lt;td class="text-end"&gt;
+          &lt;a class="btn btn-sm btn-outline-primary" href="customer_form.php?id=&lt;?= (int)$c['id'] ?&gt;"&gt;แก้ไข&lt;/a&gt;
+          &lt;a class="btn btn-sm btn-outline-danger"
+             href="customers.php?delete=&lt;?= (int)$c['id'] ?&gt;"
+             onclick="return confirm('ยืนยันการลบลูกค้า &lt;?= e($c['cus_name']) ?&gt; ?')"&gt;ลบ&lt;/a&gt;
+        &lt;/td&gt;
+      &lt;/tr&gt;
+    &lt;?php endforeach; ?&gt;
+    &lt;?php if (count($customers) === 0): ?&gt;
+      &lt;tr&gt;&lt;td colspan="5" class="text-center text-muted py-4"&gt;ยังไม่มีข้อมูลลูกค้า&lt;/td&gt;&lt;/tr&gt;
+    &lt;?php endif; ?&gt;
+    &lt;/tbody&gt;
+  &lt;/table&gt;
+&lt;/div&gt;
+
+&lt;?php require_once __DIR__ . '/inc/footer.php'; ?&gt;</code></pre>
+</details>
+
+<h2 id="h-6ada890">อ่านโค้ดหน้า events.php: Event Monitor และ worker สำรองบนเว็บ</h2>
+
+<p><code>events.php</code> คือหน้าติดตามเหตุการณ์ (Event Monitor) หัวไฟล์สรุปความสามารถไว้ 5 ข้อ</p>
+
+<ul class="checklist">
+<li>ดูเหตุการณ์ทั้งหมดในตาราง <code>events</code>: ใครประกาศอะไร ข้อมูลอะไร ประมวลผลแล้วหรือยัง</li>
+<li>กด <b>"ประมวลผลตอนนี้"</b> = ทำงานแทน worker 1 รอบ (สำหรับคนที่รัน <code>php worker.php</code> ไม่ได้ เช่น ใช้ XAMPP)</li>
+<li>กด <b>"ลองใหม่"</b> = นำเหตุการณ์ที่ล้มเหลวกลับเข้าคิว</li>
+<li>ดูว่าเหตุการณ์แต่ละชนิดมี handler ใดสมัครรับไว้บ้าง</li>
+<li>ดูแจ้งเตือนที่ handler <code>notify</code> เขียนไว้ (จำลองการส่งอีเมล)</li>
+</ul>
+
+<div class="code-title">events.php (ส่วนรับปุ่มและเตรียมข้อมูล)</div>
+<pre><code>require_once __DIR__ . '/inc/app.php';
+require_once __DIR__ . '/handlers/notification.php';
+auth_required();
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (isset($_POST['run'])) {
+        $log = process_until_empty();
+        $_SESSION['flash'][] = $log ? '⚙️ ประมวลผลแล้ว ' . count($log) . ' เหตุการณ์' : '⚙️ ไม่มีเหตุการณ์ค้างในคิว';
+        $_SESSION['worker_log'] = $log;
+    }
+    if (isset($_POST['retry'])) {
+        retry_event($_POST['retry']);
+        $_SESSION['flash'][] = '↩️ นำเหตุการณ์ #' . (int)$_POST['retry'] . ' กลับเข้าคิวแล้ว';
+    }
+    redirect('events.php' . (isset($_GET['status']) ? '?status=' . urlencode($_GET['status']) : ''));
+}
+
+$workerLog = $_SESSION['worker_log'] ?? [];
+unset($_SESSION['worker_log']);
+
+$filter = $_GET['status'] ?? '';
+$query  = 'select=*&amp;order=id.desc&amp;limit=50';
+if (isset($EVENT_STATUS[$filter])) {
+    $query .= '&amp;status=eq.' . $filter;
+}
+$events = sb_select('events', $query);
+
+$subscriptions = require __DIR__ . '/handlers/subscriptions.php';
+$notifications = read_notifications();</code></pre>
+
+<ul>
+<li><b>ปุ่ม ⚙️ ประมวลผลตอนนี้</b> (<code>run</code>) เรียก <code>process_until_empty()</code> ฟังก์ชันเดียวกับที่ <code>php worker.php --once</code> ใช้ แปลว่าหน้าเว็บกลายเป็น Consumer ชั่วคราว ทำงานจนคิวว่างแล้วแสดงข้อความ "⚙️ ประมวลผลแล้ว N เหตุการณ์" หรือ "⚙️ ไม่มีเหตุการณ์ค้างในคิว" และเก็บบันทึกผลไว้ใน session เพื่อแสดงในกรอบ "ผลการประมวลผล" หลังรีไดเรกต์</li>
+<li><b>ปุ่ม ↩️ ลองใหม่</b> (<code>retry</code>) เรียก <code>retry_event()</code> แล้วแจ้ง "↩️ นำเหตุการณ์ #N กลับเข้าคิวแล้ว" เหตุการณ์จะถูกทำจริงในรอบถัดไปของ worker หรือเมื่อกดประมวลผลตอนนี้</li>
+<li>หลังรับปุ่มทั้ง 2 แบบ หน้าเว็บรีไดเรกต์กลับมาที่ตัวเอง (คงตัวกรองสถานะเดิมไว้) เพื่อไม่ให้การกดรีเฟรชส่งฟอร์มซ้ำ</li>
+<li><b>ตัวกรองสถานะ</b> รับเฉพาะค่าที่มีใน <code>$EVENT_STATUS</code> (pending, processing, done, failed) แล้วต่อท้าย query ด้วย <code>&amp;status=eq.</code> ส่วนค่าเริ่มต้นดึง 50 รายการล่าสุดเรียงจาก <code>id</code> มากไปน้อย</li>
+<li>หน้านี้โหลด <code>handlers/subscriptions.php</code> มาแสดงกรอบ "🔗 ใครสมัครรับเหตุการณ์อะไร" และเรียก <code>read_notifications()</code> มาแสดงกรอบ "📬 แจ้งเตือนล่าสุด" จึงเห็นได้ในหน้าเดียวทั้งคิว ผู้สมัครรับ และผลลัพธ์</li>
+</ul>
+
+<p>ในตารางเหตุการณ์ แต่ละแถวแสดง payload เป็น JSON จัดรูปแบบอ่านง่าย (ภาษาไทยไม่ถูกแปลงเป็นรหัส) ป้ายสถานะตามสี ถ้า <code>attempts</code> มากกว่า 1 จะขึ้น "ครั้งที่ N" แถวที่ <code>failed</code> แสดงข้อความ <code>error</code> สีแดงพร้อมปุ่มลองใหม่ คอลัมน์ "handler ที่ทำแล้ว" แสดงรายชื่อในช่อง <code>handled</code> (หรือ "-" ถ้ายังไม่มี) และคอลัมน์เวลาแสดงทั้งเวลาสร้างและเวลาที่ทำเสร็จ</p>
+
+<div class="box analogy"><span class="box-title">💡 เปรียบเทียบให้เห็นภาพ</span>ตาราง <code>events</code> เหมือน <b>สมุดรับเรื่องของสำนักงาน</b> ทุกเรื่องที่เข้ามาถูกจดพร้อมเลขลำดับ ใครรับไปทำแล้ว ทำสำเร็จหรือติดปัญหาอะไร หน้า <code>events.php</code> คือการเปิดสมุดเล่มนั้นดู และปุ่ม "ประมวลผลตอนนี้" คือการที่หัวหน้าลงมือเคลียร์เรื่องค้างเองเมื่อเจ้าหน้าที่ (worker) ไม่อยู่</div>
+
+<details class="more"><summary>ดูโค้ดเต็ม: events.php</summary>
+<pre><code>&lt;?php
+// =====================================================================
+// events.php - หน้าติดตามเหตุการณ์ (Event Monitor)
+// ---------------------------------------------------------------------
+// - ดูเหตุการณ์ทั้งหมดในตาราง events : ใครประกาศอะไร ข้อมูลอะไร ประมวลผลแล้วหรือยัง
+// - กด "ประมวลผลตอนนี้"  = ทำงานแทน worker 1 รอบ (สำหรับคนที่รัน php worker.php ไม่ได้ เช่นใช้ XAMPP)
+// - กด "ลองใหม่"          = นำเหตุการณ์ที่ล้มเหลวกลับเข้าคิว
+// - ดูว่าเหตุการณ์แต่ละชนิด มี handler ใดสมัครรับไว้บ้าง
+// - ดูแจ้งเตือนที่ handler notify เขียนไว้ (จำลองการส่งอีเมล)
+// =====================================================================
+require_once __DIR__ . '/inc/app.php';
+require_once __DIR__ . '/handlers/notification.php';
+auth_required();
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (isset($_POST['run'])) {
+        $log = process_until_empty();
+        $_SESSION['flash'][] = $log ? '⚙️ ประมวลผลแล้ว ' . count($log) . ' เหตุการณ์' : '⚙️ ไม่มีเหตุการณ์ค้างในคิว';
+        $_SESSION['worker_log'] = $log;
+    }
+    if (isset($_POST['retry'])) {
+        retry_event($_POST['retry']);
+        $_SESSION['flash'][] = '↩️ นำเหตุการณ์ #' . (int)$_POST['retry'] . ' กลับเข้าคิวแล้ว';
+    }
+    redirect('events.php' . (isset($_GET['status']) ? '?status=' . urlencode($_GET['status']) : ''));
+}
+
+$workerLog = $_SESSION['worker_log'] ?? [];
+unset($_SESSION['worker_log']);
+
+$filter = $_GET['status'] ?? '';
+$query  = 'select=*&amp;order=id.desc&amp;limit=50';
+if (isset($EVENT_STATUS[$filter])) {
+    $query .= '&amp;status=eq.' . $filter;
+}
+$events = sb_select('events', $query);
+
+$subscriptions = require __DIR__ . '/handlers/subscriptions.php';
+$notifications = read_notifications();
+
+$pageTitle = 'เหตุการณ์';
+require_once __DIR__ . '/inc/header.php';
+?&gt;
+
+&lt;div class="d-flex justify-content-between align-items-center mb-3"&gt;
+  &lt;h4 class="mb-0"&gt;📡 เหตุการณ์ (Event Log)&lt;/h4&gt;
+  &lt;div&gt;
+    &lt;a href="events.php&lt;?= $filter ? '?status=' . e($filter) : '' ?&gt;" class="btn btn-outline-primary"&gt;🔄 รีเฟรช&lt;/a&gt;
+    &lt;form method="post" class="d-inline"&gt;
+      &lt;button name="run" value="1" class="btn btn-primary"&gt;⚙️ ประมวลผลตอนนี้&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+
+&lt;?php if ($workerLog): ?&gt;
+&lt;div class="card p-3 mb-3"&gt;
+  &lt;h6&gt;ผลการประมวลผล&lt;/h6&gt;
+  &lt;pre class="mb-0 small"&gt;&lt;?php foreach ($workerLog as $line) { echo e($line) . "\n"; } ?&gt;&lt;/pre&gt;
+&lt;/div&gt;
+&lt;?php endif; ?&gt;
+
+&lt;div class="mb-3"&gt;
+  &lt;a href="events.php" class="btn btn-sm &lt;?= $filter === '' ? 'btn-dark' : 'btn-outline-dark' ?&gt;"&gt;ทั้งหมด&lt;/a&gt;
+  &lt;?php foreach ($EVENT_STATUS as $st =&gt; $color): ?&gt;
+    &lt;a href="events.php?status=&lt;?= $st ?&gt;" class="btn btn-sm &lt;?= $filter === $st ? 'btn-dark' : 'btn-outline-dark' ?&gt;"&gt;&lt;?= $st ?&gt;&lt;/a&gt;
+  &lt;?php endforeach; ?&gt;
+&lt;/div&gt;
+
+&lt;div class="row g-3"&gt;
+  &lt;div class="col-xl-8"&gt;
+    &lt;div class="card p-3"&gt;
+      &lt;div class="table-responsive"&gt;
+      &lt;table class="table table-sm align-middle mb-0"&gt;
+        &lt;thead class="table-light"&gt;
+          &lt;tr&gt;
+            &lt;th&gt;#&lt;/th&gt;
+            &lt;th&gt;เหตุการณ์&lt;/th&gt;
+            &lt;th&gt;ข้อมูล (payload)&lt;/th&gt;
+            &lt;th&gt;สถานะ&lt;/th&gt;
+            &lt;th&gt;handler ที่ทำแล้ว&lt;/th&gt;
+            &lt;th&gt;เวลา&lt;/th&gt;
+          &lt;/tr&gt;
+        &lt;/thead&gt;
+        &lt;tbody&gt;
+        &lt;?php foreach ($events as $ev): ?&gt;
+          &lt;tr&gt;
+            &lt;td&gt;&lt;?= (int)$ev['id'] ?&gt;&lt;/td&gt;
+            &lt;td class="fw-bold"&gt;&lt;?= e($ev['event_type']) ?&gt;&lt;/td&gt;
+            &lt;td&gt;&lt;pre class="payload"&gt;&lt;?= e(json_encode($ev['payload'], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)) ?&gt;&lt;/pre&gt;&lt;/td&gt;
+            &lt;td&gt;
+              &lt;span class="badge bg-&lt;?= $EVENT_STATUS[$ev['status']] ?? 'secondary' ?&gt;"&gt;&lt;?= e($ev['status']) ?&gt;&lt;/span&gt;
+              &lt;?php if ((int)$ev['attempts'] &gt; 1): ?&gt;
+                &lt;div&gt;&lt;small class="text-muted"&gt;ครั้งที่ &lt;?= (int)$ev['attempts'] ?&gt;&lt;/small&gt;&lt;/div&gt;
+              &lt;?php endif; ?&gt;
+              &lt;?php if ($ev['status'] === 'failed'): ?&gt;
+                &lt;div class="text-danger small mt-1"&gt;&lt;?= e($ev['error']) ?&gt;&lt;/div&gt;
+                &lt;form method="post" class="mt-1"&gt;
+                  &lt;button name="retry" value="&lt;?= (int)$ev['id'] ?&gt;" class="btn btn-sm btn-outline-danger"&gt;↩️ ลองใหม่&lt;/button&gt;
+                &lt;/form&gt;
+              &lt;?php endif; ?&gt;
+            &lt;/td&gt;
+            &lt;td&gt;&lt;small&gt;&lt;?= e(implode(', ', is_array($ev['handled']) ? $ev['handled'] : [])) ?: '-' ?&gt;&lt;/small&gt;&lt;/td&gt;
+            &lt;td&gt;
+              &lt;small class="text-muted"&gt;
+                สร้าง &lt;?= e(date('H:i:s', strtotime($ev['created_at']))) ?&gt;&lt;br&gt;
+                &lt;?php if ($ev['processed_at']): ?&gt;
+                  ทำ &lt;?= e(date('H:i:s', strtotime($ev['processed_at']))) ?&gt;
+                &lt;?php endif; ?&gt;
+              &lt;/small&gt;
+            &lt;/td&gt;
+          &lt;/tr&gt;
+        &lt;?php endforeach; ?&gt;
+        &lt;?php if (count($events) === 0): ?&gt;
+          &lt;tr&gt;&lt;td colspan="6" class="text-center text-muted py-4"&gt;ยังไม่มีเหตุการณ์&lt;/td&gt;&lt;/tr&gt;
+        &lt;?php endif; ?&gt;
+        &lt;/tbody&gt;
+      &lt;/table&gt;
+      &lt;/div&gt;
+      &lt;small class="text-muted mt-2"&gt;แสดง 50 รายการล่าสุด&lt;/small&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;div class="col-xl-4"&gt;
+    &lt;div class="card p-3 mb-3"&gt;
+      &lt;h6&gt;🔗 ใครสมัครรับเหตุการณ์อะไร&lt;/h6&gt;
+      &lt;small class="text-muted mb-2"&gt;จากไฟล์ handlers/subscriptions.php&lt;/small&gt;
+      &lt;table class="table table-sm mb-0"&gt;
+        &lt;?php foreach ($subscriptions as $type =&gt; $handlers): ?&gt;
+          &lt;tr&gt;
+            &lt;td&gt;&lt;code&gt;&lt;?= e($type) ?&gt;&lt;/code&gt;&lt;/td&gt;
+            &lt;td&gt;&lt;small&gt;&lt;?= e(implode(', ', $handlers)) ?&gt;&lt;/small&gt;&lt;/td&gt;
+          &lt;/tr&gt;
+        &lt;?php endforeach; ?&gt;
+      &lt;/table&gt;
+    &lt;/div&gt;
+
+    &lt;div class="card p-3"&gt;
+      &lt;h6&gt;📬 แจ้งเตือนล่าสุด&lt;/h6&gt;
+      &lt;small class="text-muted mb-2"&gt;จำลองการส่งอีเมล — เขียนลงไฟล์ logs/notifications.log&lt;/small&gt;
+      &lt;ul class="list-group list-group-flush small"&gt;
+        &lt;?php foreach ($notifications as $line): ?&gt;
+          &lt;li class="list-group-item px-0"&gt;&lt;?= e($line) ?&gt;&lt;/li&gt;
+        &lt;?php endforeach; ?&gt;
+        &lt;?php if (count($notifications) === 0): ?&gt;
+          &lt;li class="list-group-item px-0 text-muted"&gt;ยังไม่มีแจ้งเตือน&lt;/li&gt;
+        &lt;?php endif; ?&gt;
+      &lt;/ul&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+
+&lt;?php require_once __DIR__ . '/inc/footer.php'; ?&gt;</code></pre>
+</details>
+
+<details class="quiz"><summary>ลองคิด: ทำไม orders.php ต้องอ่านรายการสินค้าก่อนลบบิล ทั้งที่ handler จะเป็นผู้คืนสต็อก</summary><p>เพราะ handler <code>stock_restore_order</code> ทำงานทีหลังใน worker ซึ่งตอนนั้นแถวใน <code>order_items</code> และ <code>orders</code> ถูกลบไปแล้ว handler จึงไม่มีทางรู้ว่าบิลนั้นมีสินค้าใดกี่ชิ้น นอกจากอ่านจาก <code>items</code> ที่หน้าเว็บแนบมาใน payload เหตุผลเดียวกันนี้ทำให้ <code>order_items.php</code> อ่านแถวก่อนลบเพื่อแนบ <code>product_id</code> และ <code>qty</code> ไปกับ <code>OrderItemRemoved</code></p></details>
+
+<h2 id="h-ba8f0a0">ลองเพิ่มความสามารถใหม่โดยไม่แก้หน้าเว็บ: แต้มสะสมเมื่อบิลจัดส่งแล้ว</h2>
+
+<p>พลังที่แท้จริงของ Event-Driven เห็นได้ชัดที่สุดตอน "อยากให้ระบบทำอะไรเพิ่ม" คู่มือปฏิบัติการให้ลองทำโจทย์ต่อไปนี้</p>
+
+<div class="box task"><span class="box-title">✍️ กิจกรรม: เพิ่มความสามารถใหม่ใน 3 ขั้น</span><b>โจทย์:</b> "เมื่อบิลเปลี่ยนเป็น <b>จัดส่งแล้ว</b> ให้บันทึกแต้มสะสมให้ลูกค้า"</div>
+
+<p><b>ขั้นที่ 1</b> สร้างไฟล์ handler ใหม่ <code>handlers/points.php</code> ที่มีฟังก์ชันรับ payload ของเหตุการณ์</p>
+
+<div class="code-title">handlers/points.php (ไฟล์ใหม่)</div>
+<pre><code>// 1) สร้างไฟล์ handlers/points.php
+function give_points($payload)
+{
+    if ($payload['new_status'] !== 'จัดส่งแล้ว') { return; }
+    write_notification('⭐ ให้แต้มสะสมสำหรับบิล ' . short_id($payload['order_id']));
+}</code></pre>
+
+<p>handler นี้รับเหตุการณ์ <code>OrderStatusChanged</code> ซึ่งเกิดทุกครั้งที่สถานะบิลเปลี่ยน จึงต้องกรองเองในบรรทัดแรก: ถ้าสถานะใหม่ (<code>new_status</code>) ไม่ใช่ "จัดส่งแล้ว" ก็จบทันที ในตัวอย่างนี้ "การให้แต้ม" ถูกจำลองด้วยการเขียนแจ้งเตือนผ่าน <code>write_notification()</code> และใช้ <code>short_id()</code> ย่อเลขที่บิล ซึ่งทั้ง 2 ฟังก์ชันมีอยู่แล้วใน <code>handlers/notification.php</code></p>
+
+<p><b>ขั้นที่ 2</b> ผูก handler เข้ากับเหตุการณ์ใน <code>handlers/subscriptions.php</code></p>
+
+<div class="code-title">handlers/subscriptions.php (ส่วนที่แก้)</div>
+<pre><code>// 2) ใน handlers/subscriptions.php
+require_once __DIR__ . '/points.php';
+...
+'OrderStatusChanged' =&gt; [
+    'stock_restore_if_cancelled',
+    'notify',
+    'give_points',                 // ← เพิ่มบรรทัดเดียว
+],</code></pre>
+
+<p><b>ขั้นที่ 3</b> รีสตาร์ท worker (เพราะ worker โหลด handler และตารางสมัครรับไว้ตั้งแต่ตอนเริ่ม) เท่านี้ก็เสร็จ <b>ไม่ต้องแตะ <code>order_form.php</code> เลย</b></p>
+
+<div class="grid-2">
+<div class="box bad"><span class="box-title">❌ เวอร์ชันเดิม</span>ต้องไปแก้โค้ดในหน้าเว็บทุกครั้งที่อยากให้ระบบทำอะไรเพิ่ม หน้าเว็บจึงยาวขึ้นเรื่อย ๆ และเสี่ยงทำให้ส่วนที่เคยใช้ได้พัง</div>
+<div class="box key"><span class="box-title">📌 เวอร์ชัน Event-Driven</span>เพิ่ม handler 1 ไฟล์ และเพิ่ม 1 บรรทัดใน <code>subscriptions.php</code> ผู้ประกาศ (<code>order_form.php</code>) ไม่รู้ด้วยซ้ำว่ามีผู้รับเพิ่มขึ้นมา นี่คือ Loose Coupling ระหว่าง Producer กับ Consumer</div>
+</div>
+
+<details class="quiz"><summary>ลองทดสอบ: หลังเพิ่ม give_points แล้ว เปลี่ยนสถานะบิลจาก "ชำระแล้ว" เป็น "จัดส่งแล้ว" จะเห็นอะไร และถ้าเปลี่ยนเป็น "ยกเลิก" จะเห็นอะไร</summary><p>เมื่อเปลี่ยนเป็น "จัดส่งแล้ว" หน้าเว็บประกาศ <code>OrderStatusChanged</code> 1 ครั้ง worker ส่งให้ handler 3 ตัวตามลำดับ: <code>stock_restore_if_cancelled</code> ไม่ทำอะไรเพราะไม่ใช่การยกเลิก, <code>notify</code> เขียนแจ้งเตือนว่าบิลเปลี่ยนสถานะ และ <code>give_points</code> เขียนบรรทัด "⭐ ให้แต้มสะสมสำหรับบิล ..." ลงไฟล์แจ้งเตือน ในหน้า events.php ช่อง handler ที่ทำแล้วจะมีครบ 3 ชื่อ ส่วนเมื่อเปลี่ยนเป็น "ยกเลิก" สต็อกถูกคืนและมีแจ้งเตือนเปลี่ยนสถานะ แต่ <code>give_points</code> จบทันทีที่บรรทัดแรก จึงไม่มีบรรทัดแต้มสะสม</p></details>
+
+<h2 id="h-88902ba">เปรียบเทียบ 3 สถาปัตยกรรมของ CatCare Shop</h2>
+
+<p>เมื่อได้ทั้งลงมือและอ่านโค้ดแล้ว ตารางนี้วางร้าน CatCare Shop ทั้ง 3 เวอร์ชันไว้ข้างกัน ได้แก่ Monolith (โฟลเดอร์หลักของโปรเจกต์ ซึ่งเป็นแบบ Layered ใน <a href="ch4-layered-lab.html">4.1 ปฏิบัติ</a>), Microservices (<a href="ch4-microservices-lab.html">4.2 ปฏิบัติ</a>) และ Event-Driven ในหน้านี้</p>
+
+<div class="table-wrap compact"><table>
+<thead><tr><th>หัวข้อ</th><th>Monolith (โฟลเดอร์หลัก)</th><th>Microservices</th><th>Event-Driven (เวอร์ชันนี้)</th></tr></thead>
+<tbody>
+<tr><td>รูปแบบการสื่อสาร</td><td>เรียกฟังก์ชันตรง</td><td>HTTP request/response (รอคำตอบ)</td><td>ประกาศเหตุการณ์ (ไม่รอ)</td></tr>
+<tr><td>ผู้เรียกรู้จักผู้ถูกเรียกไหม</td><td>รู้</td><td>รู้ URL ของ service ปลายทาง</td><td><b>ไม่รู้</b> ว่าใครจะมารับ</td></tr>
+<tr><td>เพิ่มสินค้าเข้าบิล</td><td>หน้าเว็บคำนวณยอดเองทันที</td><td>order-service ขอราคาจาก product-service แล้วคำนวณ</td><td>หน้าเว็บประกาศ <code>OrderItemAdded</code> แล้ว worker ตัดสต็อกและคำนวณยอด</td></tr>
+<tr><td>ความสอดคล้องของข้อมูล</td><td>ทันที</td><td>ทันที (ถ้าทุก service ทำงาน)</td><td><b>ตามมาทีหลัง</b> (eventual)</td></tr>
+<tr><td>ส่วนประมวลผลล่ม</td><td>ทั้งเว็บล่ม</td><td>ฟีเจอร์ที่พึ่ง service นั้นใช้ไม่ได้</td><td>หน้าเว็บยังใช้ได้ งานค้างในคิว รอทำต่อ</td></tr>
+<tr><td>เพิ่มงานใหม่</td><td>แก้หน้าเว็บ</td><td>แก้ service ที่เกี่ยวข้อง</td><td>เพิ่ม handler + 1 บรรทัดใน subscriptions</td></tr>
+<tr><td>ย้อนดูว่าเกิดอะไรขึ้น</td><td>ไม่มีบันทึก</td><td>ดู log แต่ละ service</td><td>ตาราง <code>events</code> คือประวัติทั้งหมด</td></tr>
+<tr><td>ความยาก</td><td>ง่ายสุด</td><td>ปานกลาง</td><td>ปานกลาง แต่ debug ยากขึ้นเพราะงานเกิดทีหลัง</td></tr>
+</tbody>
+</table></div>
+
+<div class="box key"><span class="box-title">📌 อ่านตารางนี้อย่างไร</span>
+<ul>
+<li>แต่ละแถวเชื่อมกับสิ่งที่เห็นในการทดลอง: แถว "ความสอดคล้องของข้อมูล" คือการทดลองที่ 3, แถว "ส่วนประมวลผลล่ม" คือการทดลองที่ 1 และ 2, แถว "เพิ่มงานใหม่" คือการทดลองที่ 6 และกิจกรรมแต้มสะสม, แถว "ย้อนดูว่าเกิดอะไรขึ้น" คือหน้า <code>events.php</code></li>
+<li>ไม่มีแบบใดดีที่สุดทุกด้าน Event-Driven ได้ความทนทานและความยืดหยุ่นในการเพิ่มงาน แต่ต้องยอมรับข้อมูลที่ตามมาทีหลังและการ debug ที่ยากขึ้น ซึ่งเป็น Trade-off แบบเดียวกับที่เรียนในบทที่ 2</li>
+<li>การเปรียบเทียบเชิงทฤษฎีของทั้ง 3 รูปแบบอยู่ในหน้าถัดไป <a href="ch4-compare.html">4.4 เปรียบเทียบ 3 รูปแบบ</a></li>
+</ul></div>
+
+<h2 id="h-6f0f441">ข้อจำกัดของตัวอย่างนี้ และสิ่งที่ระบบจริงต้องทำเพิ่ม</h2>
+
+<p>โปรเจกต์นี้ออกแบบให้ "ง่ายและเห็นภาพ" สำหรับการเรียน จึงตัดบางเรื่องที่ระบบจริงต้องมีออกไป การรู้ข้อจำกัดเหล่านี้สำคัญพอ ๆ กับการรู้ว่าโค้ดทำงานอย่างไร</p>
+
+<div class="table-wrap compact"><table>
+<thead><tr><th>ที่</th><th>ข้อจำกัดในตัวอย่างนี้</th><th>ผลที่อาจเกิด</th><th>ระบบจริงทำอย่างไร</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><b>ใช้ตารางในฐานข้อมูลเป็นคิว (polling)</b> worker ต้องวนถามตารางทุกช่วงเวลา</td><td>ง่ายและเห็นภาพ แต่ไม่เหมาะกับระบบใหญ่</td><td>ใช้ Message Broker เช่น RabbitMQ, Kafka, AWS SQS/SNS, Google Pub/Sub หรือ Supabase Realtime / Database Webhooks</td></tr>
+<tr><td>2</td><td><b>บันทึกข้อมูลกับประกาศเหตุการณ์ไม่ได้อยู่ใน transaction เดียวกัน</b></td><td>ถ้าบันทึก <code>order_items</code> สำเร็จ แต่ <code>publish()</code> ล้มเหลว เหตุการณ์จะหายไป (สต็อกไม่ถูกตัด ยอดไม่ถูกคำนวณ)</td><td>ใช้ <b>Transactional Outbox Pattern</b></td></tr>
+<tr><td>3</td><td><b>Idempotency ระดับ handler เท่านั้น</b> ช่อง <code>handled</code> จำได้แค่ว่า handler ใดทำสำเร็จทั้งตัว</td><td>ถ้า <code>stock_restore_order</code> คืนสต็อกได้ 2 จาก 3 รายการแล้วพลาด การลองใหม่จะคืน 2 รายการแรกซ้ำ</td><td>ออกแบบให้ทุกขั้นทำซ้ำได้โดยไม่เกิดผลซ้ำ</td></tr>
+<tr><td>4</td><td><b>ถ้า worker ดับกลางคัน</b></td><td>เหตุการณ์จะค้างเป็น <code>processing</code> ตลอด</td><td>มี timeout แล้วคืนเข้าคิวอัตโนมัติ</td></tr>
+<tr><td>5</td><td><b>ตัดสต็อกแบบอ่าน แก้ แล้วเขียน</b> ไม่ atomic</td><td>ปลอดภัยเมื่อมี worker ตัวเดียว (ทำทีละเหตุการณ์ตามลำดับ) แต่ถ้ามีหลาย worker อาจเขียนทับกัน</td><td>ใช้ฟังก์ชันในฐานข้อมูล (RPC) เช่น <code>update products set stock = stock - 3</code></td></tr>
+<tr><td>6</td><td><b>ตรวจสต็อกตอนเพิ่มสินค้าใช้ตัวเลขที่อาจยังไม่อัปเดต</b></td><td>ถ้ามีเหตุการณ์ค้างในคิว สต็อกติดลบได้</td><td>ต้องตระหนักว่านี่คือผลโดยตรงของ Eventual Consistency: ตัวเลขสต็อกที่ใช้ตรวจยังไม่รวมเหตุการณ์ที่ค้างในคิว</td></tr>
+<tr><td>7</td><td><b>รหัสผ่านเป็นข้อความธรรมดา</b></td><td>ถ้าฐานข้อมูลรั่ว รหัสผ่านอ่านได้ทันที</td><td>ต้องใช้ <code>password_hash()</code></td></tr>
+</tbody>
+</table></div>
+
+<div class="box warn"><span class="box-title">⚠️ ข้อ 4 และข้อ 5 เกี่ยวกับการทดลองที่ 9 โดยตรง</span>การทดลองที่ 9 แสดงว่าการจองงานด้วย <code>status=eq.pending</code> กันไม่ให้ <b>เหตุการณ์เดียวกัน</b> ถูกทำซ้ำได้ แต่ไม่ได้กันการที่ worker 2 ตัวตัดสต็อก <b>สินค้าชิ้นเดียวกัน</b> จากคนละเหตุการณ์พร้อมกัน (อ่านค่าเดียวกันแล้วต่างคนต่างเขียนทับ) จึงเป็นเหตุผลที่ข้อ 5 แนะนำให้ย้ายการลบสต็อกไปทำในฐานข้อมูลแบบ atomic และถ้าปิดหน้าต่าง worker ระหว่างที่กำลังทำงาน เหตุการณ์ที่ถูกจองไว้จะค้างเป็น <code>processing</code> ตามข้อ 4</div>
+
+<div class="box warn"><span class="box-title">⚠️ ความปลอดภัยที่ต้องจำ</span>
+<ul>
+<li>ห้ามอัปโหลด <code>config.php</code> หรือ Secret Key ขึ้น GitHub ใช้ <code>.gitignore</code> ตามที่อธิบายในขั้นที่ 2 ของการเตรียมระบบ และเก็บค่าใน config เป็นค่าตัวอย่าง (<code>https://xxxxxxxx.supabase.co</code>, <code>ใส่_secret_key_ที่นี่</code>) จนกว่าจะใช้ในเครื่องตนเอง</li>
+<li>บัญชีทดลอง <b>admin / 1234</b> และรหัสผ่านแบบข้อความธรรมดามีไว้สำหรับห้องเรียนเท่านั้น ระบบจริงต้องใช้ <code>password_hash()</code></li>
+</ul></div>
+
+<h2 id="h-296d1ef">โจทย์ฝึกต่อยอด 7 ข้อ</h2>
+
+<p>โจทย์ต่อไปนี้ต่อยอดจากโค้ดที่อ่านมาทั้งหมด เรียงจากง่ายไปยาก ข้อ 1 ถึง 3 ฝึกการเพิ่ม handler และเหตุการณ์ใหม่ ข้อ 4 และ 5 แก้ข้อจำกัดของตัวอย่าง ส่วนข้อ 6 และ 7 พาไปสู่แนวคิดของระบบจริง ใต้แต่ละข้อมีแนวคิดในการตอบที่ต่อจากเนื้อหาหน้านี้ (เป็นแนวทาง ไม่ใช่เฉลยทางการ)</p>
+
+<div class="box task"><span class="box-title">✍️ โจทย์ข้อ 1: เหตุการณ์ ProductPriceChanged</span>เพิ่มเหตุการณ์ <code>ProductPriceChanged</code> (ประกาศจาก <code>product_form.php</code>) แล้วให้ handler คำนวณยอดบิลที่ยัง "รอชำระเงิน" ใหม่ทั้งหมด</div>
+<details class="quiz"><summary>แนวคิดในการตอบ ข้อ 1</summary><p>ใน <code>product_form.php</code> เก็บราคาเดิมไว้ก่อนอัปเดต แล้วเรียก <code>emit('ProductPriceChanged', [...])</code> เฉพาะเมื่อแก้ไขสำเร็จและราคาเปลี่ยนจริง (แบบเดียวกับที่ <code>order_form.php</code> ประกาศ <code>OrderStatusChanged</code> เฉพาะเมื่อสถานะเปลี่ยน) แนบ <code>product_id</code> ราคาเก่าและราคาใหม่ จากนั้นเขียน handler ใหม่ที่ค้นบิลสถานะ "รอชำระเงิน" ซึ่งมีสินค้านี้ แล้วคำนวณยอดใหม่ทั้งใบแบบเดียวกับ <code>order_recalc_total</code> (ซึ่งคำนวณใหม่ทั้งใบอยู่แล้ว จึงทำซ้ำได้ปลอดภัย) สุดท้ายเพิ่มบรรทัด <code>'ProductPriceChanged' =&gt; [ ... ]</code> ใน <code>subscriptions.php</code></p></details>
+
+<div class="box task"><span class="box-title">✍️ โจทย์ข้อ 2: รายงานยอดขายรายวัน</span>ทำ handler <code>write_sales_report</code> ที่สรุปยอดขายรายวันลงตารางใหม่ <code>daily_sales</code> เมื่อบิลเปลี่ยนเป็น "ชำระแล้ว"</div>
+<details class="quiz"><summary>แนวคิดในการตอบ ข้อ 2</summary><p>สร้างตาราง <code>daily_sales</code> ใน SQL Editor ของ Supabase แล้วเขียน handler ที่สมัครรับ <code>OrderStatusChanged</code> (เหตุการณ์ที่มีอยู่แล้ว ไม่ต้องแก้หน้าเว็บ) บรรทัดแรกกรองแบบเดียวกับ <code>give_points</code>: ถ้า <code>new_status</code> ไม่ใช่ "ชำระแล้ว" ให้จบ จากนั้นอ่านยอดของบิลแล้วบวกเข้าแถวของวันนั้น ข้อควรคิดคือการบวกยอดไม่ใช่งานที่ทำซ้ำได้ปลอดภัย ถ้าเหตุการณ์ถูกลองใหม่หลังบวกไปแล้ว ยอดอาจถูกบวกซ้ำ (ดูข้อจำกัดข้อ 3)</p></details>
+
+<div class="box task"><span class="box-title">✍️ โจทย์ข้อ 3: แจ้งเตือนผ่านช่องทางจริง</span>ให้ <code>notify</code> ส่งอีเมลจริง หรือส่งเข้า LINE / Discord Webhook แทนการเขียนไฟล์</div>
+<details class="quiz"><summary>แนวคิดในการตอบ ข้อ 3</summary><p>แก้เฉพาะ <code>handlers/notification.php</code> ให้ <code>write_notification()</code> (หรือฟังก์ชันใหม่) ส่งข้อความออกไปยังช่องทางจริง หน้าเว็บและ handler อื่นไม่ต้องแก้เลย สิ่งที่ต้องรักษาไว้คือ ถ้าส่งไม่สำเร็จต้อง <b>โยน error</b> เหมือนโค้ดเดิม เพื่อให้เหตุการณ์ถูกบันทึกเป็น <code>failed</code> และกดลองใหม่ได้ (Failure Isolation + Retry แบบการทดลองที่ 7) และค่าลับของช่องทางนั้น เช่น URL ของ Webhook ควรเก็บใน <code>config.php</code> ที่ไม่ขึ้น GitHub</p></details>
+
+<div class="box task"><span class="box-title">✍️ โจทย์ข้อ 4: คืนงานที่ค้าง processing เข้าคิว</span>ทำให้เหตุการณ์ที่ค้าง <code>processing</code> นานเกิน 1 นาที ถูกคืนเข้าคิวอัตโนมัติ</div>
+<details class="quiz"><summary>แนวคิดในการตอบ ข้อ 4</summary><p>นี่คือการแก้ข้อจำกัดข้อ 4 ในแต่ละรอบของ worker (ก่อนดึงคิว) ให้ค้นเหตุการณ์ที่ <code>status</code> เป็น <code>processing</code> และเริ่มทำนานเกิน 1 นาที แล้วอัปเดตกลับเป็น <code>pending</code> เพื่อให้ถูกหยิบใหม่ ต้องมีเวลาที่ใช้เทียบ เช่น บันทึกเวลาตอนจองงาน เพราะการลองใหม่จะข้าม handler ที่อยู่ใน <code>handled</code> แล้ว งานที่ทำสำเร็จไปก่อนเครื่องดับจึงไม่ถูกทำซ้ำ (ยกเว้นกรณีที่ handler ทำไปได้ครึ่งเดียวตามข้อจำกัดข้อ 3)</p></details>
+
+<div class="box task"><span class="box-title">✍️ โจทย์ข้อ 5: retry อัตโนมัติและ Dead Letter</span>ลองเพิ่มค่า retry อัตโนมัติ: ถ้า <code>attempts</code> &lt; 3 ให้คืนเป็น <code>pending</code> เอง ถ้าเกินค่อยเป็น <code>failed</code> (Dead Letter)</div>
+<details class="quiz"><summary>แนวคิดในการตอบ ข้อ 5</summary><p>แก้ส่วนที่ <code>process_event()</code> บันทึกผลเมื่อ handler โยน error: แทนที่จะตั้งเป็น <code>failed</code> ทันที ให้ดูค่า <code>attempts</code> ถ้ายังน้อยกว่า 3 ให้ตั้งกลับเป็น <code>pending</code> (พร้อมเก็บ <code>error</code> ล่าสุดและ <code>handled</code> ไว้) worker รอบถัดไปจะหยิบไปทำใหม่เอง ถ้าครบ 3 ครั้งแล้วจึงตั้งเป็น <code>failed</code> ซึ่งทำหน้าที่เป็น Dead Letter คือที่พักของเหตุการณ์ที่ล้มเหลวซ้ำ ๆ รอคนมาตรวจและกด "ลองใหม่" ด้วยมือ</p></details>
+
+<div class="box task"><span class="box-title">✍️ โจทย์ข้อ 6: เปลี่ยน polling เป็น Database Webhook</span>เปลี่ยนจาก polling เป็น <b>Supabase Database Webhook</b> ที่ยิงเข้า <code>webhook.php</code> ทันทีเมื่อมีแถวใหม่ในตาราง <code>events</code></div>
+<details class="quiz"><summary>แนวคิดในการตอบ ข้อ 6</summary><p>นี่คือการแก้ข้อจำกัดข้อ 1 แทนที่ worker จะวนถามทุก <code>WORKER_SLEEP</code> วินาที ให้ฐานข้อมูลเป็นฝ่ายแจ้งเมื่อมีแถวใหม่ <code>webhook.php</code> รับคำขอแล้วเรียก <code>process_event()</code> กับเหตุการณ์นั้น (หรือ <code>process_until_empty()</code>) โค้ด handler และ <code>subscriptions.php</code> ใช้ต่อได้ทั้งหมด เพราะเปลี่ยนเพียง "วิธีปลุก Consumer" ผลที่ได้คือช่วงเวลารอของ Eventual Consistency สั้นลง และไม่ต้องเปิด worker ค้างไว้ แต่ webhook.php ต้องเปิดให้ Supabase เรียกถึงได้จากภายนอก</p></details>
+
+<div class="box task"><span class="box-title">✍️ โจทย์ข้อ 7: หน้าย้อนเหตุการณ์ (Event Sourcing)</span>สร้างหน้า "ย้อนเหตุการณ์" ที่คำนวณสต็อกของสินค้า 1 ชิ้นใหม่จากเหตุการณ์ทั้งหมดในอดีต (แนวคิด <b>Event Sourcing</b>)</div>
+<details class="quiz"><summary>แนวคิดในการตอบ ข้อ 7</summary><p>ตาราง <code>events</code> เป็น "สมุดบันทึกเหตุการณ์" อยู่แล้ว ให้ดึงเหตุการณ์ทั้งหมดเรียงตาม <code>id</code> แล้วไล่ทีละรายการเฉพาะที่เกี่ยวกับสินค้านั้น: <code>OrderItemAdded</code> ลดสต็อกตาม <code>qty</code>, <code>OrderItemRemoved</code> เพิ่มคืน, <code>OrderStatusChanged</code> ที่สถานะใหม่เป็น "ยกเลิก" และ <code>OrderDeleted</code> ของบิลที่ไม่เคยถูกยกเลิก คืนตาม <code>items</code> (กฎเดียวกับ handler ใน <code>stock.php</code>) แล้วแสดงสต็อกหลังแต่ละเหตุการณ์ ข้อควรคิดคือต้องรู้สต็อกตั้งต้น เพราะการตั้งหรือแก้สต็อกในหน้าสินค้าไม่ได้ถูกบันทึกเป็นเหตุการณ์ ซึ่งเป็นเหตุผลที่ระบบแบบ Event Sourcing จริงต้องบันทึก <b>ทุก</b> การเปลี่ยนแปลงเป็นเหตุการณ์</p></details>
+
+<h2 id="h-cfae34a">สรุปและทบทวนปฏิบัติการ</h2>
+
+<div class="box key"><span class="box-title">📌 ประเด็นสำคัญ</span>
+<ul>
+<li>CatCare Shop เวอร์ชันนี้เปลี่ยนวิธีคิดเป็น "ประกาศว่าเกิดอะไรขึ้น แล้วให้คนที่สนใจมารับไปทำต่อ" โดยยังเป็น PHP ล้วน + Bootstrap และใช้ตาราง <code>events</code> บน Supabase เป็นทั้งคิวและสมุดบันทึกเหตุการณ์</li>
+<li>3 บทบาท: <b>Producer</b> คือหน้าเว็บที่บันทึกงานของตัวเองแล้ว <code>emit()</code>/<code>publish()</code>, <b>Event Bus / Queue</b> คือตาราง <code>events</code> + <code>inc/event_bus.php</code>, <b>Consumer</b> คือ <code>worker.php</code> + handler ใน <code>handlers/</code> ที่ผูกกับเหตุการณ์ใน <code>subscriptions.php</code> จุดเดียว</li>
+<li>เหตุการณ์มี 7 ชนิด ตั้งชื่อเป็นอดีตกาล ("เล่าข่าว" ไม่ใช่ "สั่งงาน") และ handler ก็ประกาศต่อได้ เช่น <code>stock_decrease</code> ประกาศ <code>ProductStockLow</code></li>
+<li>สถานะของเหตุการณ์คือ <code>pending</code> → <code>processing</code> → <code>done</code> / <code>failed</code> ช่อง <code>handled</code> ทำให้การลองใหม่ไม่ทำ handler ที่สำเร็จแล้วซ้ำ และการจองงานด้วย <code>status=eq.pending</code> ทำให้ worker หลายตัวไม่แย่งงานเดียวกัน</li>
+<li>การทดลอง 9 รายการแสดง Temporal Decoupling, Durable Queue, Eventual Consistency, Event Chaining, Fan-out, Loose Coupling, Failure Isolation + Retry, Idempotency และ Competing Consumers</li>
+<li>การเพิ่มความสามารถใหม่ทำได้ด้วย handler ใหม่ + 1 บรรทัดใน <code>subscriptions.php</code> โดยไม่แตะหน้าเว็บ แต่ต้องแลกกับข้อมูลที่ตามมาทีหลังและการ debug ที่ยากขึ้น</li>
+<li>ตัวอย่างนี้มีข้อจำกัดที่ระบบจริงต้องแก้: polling, ไม่มี Transactional Outbox, Idempotency ระดับ handler, งานค้าง <code>processing</code>, การตัดสต็อกที่ไม่ atomic, สต็อกที่อาจติดลบ และรหัสผ่านแบบข้อความธรรมดา</li>
+</ul></div>
+
+<details class="quiz"><summary>1. ถ้าปิด worker แล้วเพิ่มสินค้าเข้าบิล ทำไมหน้าเว็บยังใช้ได้ และอะไรบ้างที่ยังไม่เปลี่ยน</summary><p>เพราะหน้าเว็บ (Producer) ทำเพียงบันทึก <code>order_items</code> แล้วประกาศ <code>OrderItemAdded</code> ลงตาราง <code>events</code> โดยไม่รอใคร (Temporal Decoupling) สิ่งที่ยังไม่เปลี่ยนคืองานของ Consumer: สต็อกยังไม่ลด ยอดบิลในตาราง <code>orders</code> ยังไม่อัปเดต (ขึ้นป้าย "⏳ รอ worker อัปเดต") และเมนูขึ้นจำนวนเหตุการณ์ที่ค้าง เมื่อเปิด worker กลับมา งานค้างจะถูกทำต่อจนครบเพราะเก็บอยู่ในฐานข้อมูล (Durable Queue)</p></details>
+
+<details class="quiz"><summary>2. ทำไมเหตุการณ์จึงตั้งชื่อว่า OrderItemAdded ไม่ใช่ DecreaseStock</summary><p>เพราะผู้ประกาศแค่ "เล่าข่าว" ว่ามีสิ่งใดเกิดขึ้นแล้ว ไม่ได้ "สั่งงาน" ว่าใครต้องทำอะไร ชื่อแบบอดีตกาลทำให้ผู้รับหลายรายตัดสินใจเองได้ว่าจะทำอะไรกับข่าวนั้น ในโปรเจกต์นี้ <code>OrderItemAdded</code> มีผู้รับ 2 ราย (ตัดสต็อกและคำนวณยอด) ถ้าตั้งชื่อเป็นคำสั่ง <code>DecreaseStock</code> ผู้ประกาศก็ต้องรู้ว่ามีงานตัดสต็อก ซึ่งขัดกับหลักที่ผู้ประกาศไม่รู้ว่าใครจะมารับ</p></details>
+
+<details class="quiz"><summary>3. ในการทดลองที่ 8 อะไรทำให้สต็อกไม่ถูกตัดซ้ำเมื่อกดลองใหม่</summary><p>ช่อง <code>handled</code> ของเหตุการณ์ ซึ่งเก็บรายชื่อ handler ที่ทำสำเร็จแล้ว ตอนแรก <code>stock_decrease</code> ทำสำเร็จและถูกบันทึกไว้ แต่ <code>order_recalc_total</code> โยน error เหตุการณ์จึงเป็น <code>failed</code> เมื่อกดลองใหม่ worker ข้าม handler ที่อยู่ใน <code>handled</code> แล้วทำเฉพาะ <code>order_recalc_total</code> นี่คือ Idempotency ระดับ handler แต่ยังมีข้อจำกัดถ้า handler ตัวเดียวทำไปได้ครึ่งทางแล้วพลาด</p></details>
+
+<details class="quiz"><summary>4. ถ้าอยากให้ระบบส่งแจ้งเตือนเมื่อบิลถูกลบ ต้องแก้ไฟล์ใดบ้าง และไฟล์ใดไม่ต้องแตะ</summary><p>ไม่ต้องแก้ไฟล์ใดเลย เพราะในตาราง <code>subscriptions.php</code> เหตุการณ์ <code>OrderDeleted</code> มี <code>notify</code> สมัครรับอยู่แล้ว ถ้าเป็นงานใหม่ที่ยังไม่มี handler หลักทั่วไปคือ เขียน handler ใหม่ใน <code>handlers/</code> แล้วเพิ่ม 1 บรรทัดใน <code>subscriptions.php</code> จากนั้นรีสตาร์ท worker โดยไม่ต้องแตะ <code>orders.php</code> ซึ่งเป็นผู้ประกาศ</p></details>
+
+<details class="quiz"><summary>5. ถ้าบันทึก order_items สำเร็จแต่ publish() ล้มเหลว จะเกิดอะไรขึ้น และระบบจริงแก้อย่างไร</summary><p>รายการสินค้าถูกบันทึกแล้วแต่เหตุการณ์หายไป จึงไม่มี handler ใดตัดสต็อกหรือคำนวณยอดให้ ข้อมูลจะไม่สอดคล้องกันอย่างถาวร เพราะการบันทึกข้อมูลกับการประกาศเหตุการณ์ไม่ได้อยู่ใน transaction เดียวกัน ระบบจริงใช้ Transactional Outbox Pattern</p></details>
+
+<div class="box bridge"><span class="box-title">➡️ ต่อไป: 4.4 เปรียบเทียบ 3 รูปแบบ และสรุปบทที่ 4</span>เราได้ลงมือกับ CatCare Shop ครบทั้ง 3 แบบแล้ว: Layered, Microservices และ Event-Driven หน้าถัดไปจะนำประสบการณ์จากทั้ง 3 ปฏิบัติการมาเทียบกันอย่างเป็นระบบ ว่าแต่ละรูปแบบเหมาะกับสถานการณ์ใด และต้องแลกกับอะไร แล้วสรุปบทที่ 4 ทั้งบท <a href="ch4-compare.html">ไปหน้าถัดไป</a></div>
+<p class="sources">ที่มา: เรียบเรียงจากคู่มือปฏิบัติการ <code>README.md</code> และโค้ดทุกไฟล์ใน <a class="orig" href="../ch4/event-driven.zip" target="_blank" rel="noopener" title="เปิดไฟล์ต้นฉบับ"><code>ch4/event-driven.zip</code></a></p>
+
+</article></main>
+</body>
+</html>

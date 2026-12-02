@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6.4 กรณีศึกษา FoodFlow (Microservices) · สถาปัตยกรรมซอฟต์แวร์ 819710</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/toc.js"></script>
+<script src="assets/site.js"></script>
+</head>
+<body>
+<main><article class="content">
+
+<div class="chapter-kicker">บทที่ 6 · กรณีศึกษาที่ 2 จาก 3</div>
+<h1>6.4 กรณีศึกษา FoodFlow: แพลตฟอร์มสั่งอาหาร (เลือก Microservices)</h1>
+<p class="lead">หน้านี้พาเดินทีละ STEP ตั้งแต่ทำความเข้าใจธุรกิจของ FoodFlow แพลตฟอร์มสั่งอาหารและจัดส่งหลายร้าน ไปจนถึงการให้คะแนนทางเลือก การบันทึก ADR การออกแบบบริการ การจัดการความล้มเหลว และแผนทดสอบ เพื่อตอบคำถามว่า "เมื่อใด Microservices จึงเป็นคำตอบที่มีเหตุผล และต้องแลกกับอะไร"</p>
+
+<div class="box bridge"><span class="box-title">🔗 เชื่อมจากหน้าก่อน</span>
+<a href="ch6-roombook.html">กรณีศึกษา RoomBook Campus</a> แสดงให้เห็นว่าระบบที่มีทีมเล็ก โดเมนเดียว และต้องส่งมอบเร็ว เหมาะกับ Layered กรณีศึกษานี้ใช้กระบวนการตัดสินใจชุดเดียวกันจาก <a href="ch6.html#s6-2">หัวข้อ 6.2</a> กับโจทย์ที่ต่างออกไปอย่างชัดเจน คือมีหลายทีม หลายโดเมนธุรกิจ และโหลดของแต่ละส่วนไม่เท่ากัน ผลการตัดสินใจจึงออกมาต่างกัน ผู้เรียนควรสังเกตว่า "เกณฑ์และน้ำหนัก" เปลี่ยนไปตามบริบทอย่างไร</div>
+
+<div class="box objectives"><span class="box-title">🎯 เมื่อจบหน้านี้ ผู้เรียนจะสามารถ</span>
+<ul>
+<li>วิเคราะห์บริบทธุรกิจและความต้องการของระบบที่มีหลายโดเมน</li>
+<li>ระบุ Functional Requirements และ Non-Functional Requirements ที่วัดผลได้</li>
+<li>เปรียบเทียบ Layered, Microservices และ Event-Driven อย่างมีเหตุผล</li>
+<li>กำหนดขอบเขตบริการ การเป็นเจ้าของข้อมูล และวิธีสื่อสารระหว่างบริการ</li>
+<li>พิจารณา Distributed Transactions, Reliability, Security และ Deployment</li>
+<li>บันทึกเหตุผลการตัดสินใจใน Architecture Decision Record (ADR)</li>
+</ul></div>
+
+<div class="box key"><span class="box-title">📌 แนวคิดสำคัญของกรณีศึกษานี้</span>
+<p>การเลือก Microservices <b>ไม่ใช่เป้าหมายในตัวเอง</b> แต่เป็นคำตอบต่อปัญหาการแยกขยายงานและการดูแลระบบที่ซับซ้อนขึ้น</p>
+<p>สถานการณ์และตัวเลขทั้งหมดในหน้านี้เป็น<b>ข้อมูลสมมติสำหรับการเรียนการสอน</b> ไม่ใช่ตัวเลขจากผู้ให้บริการจริง</p></div>
+
+<p>กรณีศึกษานี้แบ่งเป็น 10 STEP ตารางต่อไปนี้เป็นแผนที่ของทั้งหน้า ใช้ดูว่าแต่ละ STEP ทำอะไรและได้ผลลัพธ์อะไรออกมา</p>
+<div class="table-wrap compact"><table>
+<thead><tr><th>STEP</th><th>สิ่งที่ทำ</th><th>ผลลัพธ์ที่ได้</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>ทำความเข้าใจปัญหาทางธุรกิจ</td><td>ภูมิหลัง ลักษณะเฉพาะของระบบ เป้าหมายและสมมติฐาน ขอบเขต MVP</td></tr>
+<tr><td>2</td><td>ระบุ Functional Requirements</td><td>FR-01 ถึง FR-12 และตัวอย่าง Acceptance Criteria</td></tr>
+<tr><td>3</td><td>ระบุ NFR, Quality Attribute Scenarios และข้อจำกัด</td><td>NFR 8 ด้าน Scenario 1 ตัวอย่าง และข้อจำกัด 4 ข้อ</td></tr>
+<tr><td>4</td><td>สร้างเกณฑ์ในการตัดสินใจ</td><td>ทางเลือก 3 แบบ เกณฑ์ 6 ข้อพร้อมน้ำหนัก และวิธีคิดคะแนน</td></tr>
+<tr><td>5</td><td>เปรียบเทียบสถาปัตยกรรม 3 รูปแบบ</td><td>ตารางเปรียบเทียบเชิงคุณลักษณะและตารางคะแนนถ่วงน้ำหนัก</td></tr>
+<tr><td>6</td><td>ตัดสินใจด้วย Architecture Decision Record</td><td>ADR-001 เหตุผลของการแบ่งบริการตามธุรกิจ และแนวทาง Migration</td></tr>
+<tr><td>7</td><td>ออกแบบ Microservices Architecture</td><td>ภาพรวมเชิงตรรกะ ขอบเขตบริการ เจ้าของข้อมูล และกติกาการสื่อสาร</td></tr>
+<tr><td>8</td><td>อธิบาย Use Case การสั่งอาหารและชำระเงิน</td><td>Happy Path 10 ขั้น กรณีล้มเหลว 4 กรณี Saga และ Transactional Outbox</td></tr>
+<tr><td>9</td><td>ข้อมูล การทดสอบ ความปลอดภัย และ Deployment</td><td>ชุดข้อมูลรายบริการ แผนทดสอบ 6 ประเภท แนวทาง Deploy และตัวอย่าง SLO</td></tr>
+<tr><td>10</td><td>วิเคราะห์การเติบโต Workshop และสรุป</td><td>สัญญาณเตือนว่าแบ่งบริการไม่เหมาะ คำถาม Workshop 5 ข้อพร้อมแนวเฉลย และข้อสรุป</td></tr>
+</tbody></table></div>
+<p>เลขหัวข้อย่อยในหน้านี้ (1.1, 1.2 ... 10.3) เป็นเลขของเอกสารกรณีศึกษา โดยเลขตัวหน้าคือเลข STEP จึงไม่ใช่เลขหัวข้อของบทที่ 6</p>
+
+<h2 id="step-1">STEP 1 ทำความเข้าใจปัญหาทางธุรกิจ</h2>
+<p>ก่อนพูดถึงชื่อสถาปัตยกรรมใด ๆ ต้องรู้ก่อนว่าธุรกิจทำอะไร ใครเกี่ยวข้อง ปัญหาปัจจุบันคืออะไร และตั้งเป้าไว้เท่าไร ข้อมูลใน STEP นี้จะกลายเป็นเหตุผลของทุกการตัดสินใจใน STEP ถัดไป</p>
+
+<h3 id="s1-1">1.1 ภูมิหลังของ FoodFlow</h3>
+<p>FoodFlow เป็น<b>แพลตฟอร์มกลาง</b>ที่เชื่อมลูกค้า ร้านอาหาร และไรเดอร์ในหลายจังหวัด แต่ละกลุ่มใช้ระบบต่างกันดังนี้</p>
+<div class="grid-3">
+<div class="box"><span class="box-title">🧑 ลูกค้า</span>เลือกเมนู ชำระเงิน และติดตามคำสั่งซื้อได้</div>
+<div class="box"><span class="box-title">🍳 ร้านอาหาร</span>รับหรือปฏิเสธคำสั่งซื้อ และกำหนดเวลาปรุงอาหาร</div>
+<div class="box"><span class="box-title">🛵 ไรเดอร์</span>รับงาน และแจ้งสถานะจัดส่ง</div>
+</div>
+<div class="box case"><span class="box-title">🧩 ปัญหาของระบบเดิม</span>
+<p>ระบบเดิมเป็น<b>เว็บแอปพลิเคชันก้อนเดียว เชื่อมต่อฐานข้อมูลชุดเดียว</b> เมื่อระบบเติบโตขึ้นจึงเริ่มเกิดปัญหา เช่น</p>
+<ul>
+<li><b>การเปลี่ยนแปลงกระทบทั้งระบบ:</b> การพัฒนาเพิ่มฟังก์ชัน หรือการปล่อยระบบรุ่นใหม่ ทำให้กระทบทั้งระบบ</li>
+<li><b>โหลดของส่วนหนึ่งลากส่วนอื่นช้าตาม:</b> ช่วงเที่ยงที่มีคำสั่งซื้อจำนวนมาก ทำให้หน้าค้นหาร้านและหน้าติดตามไรเดอร์ช้าไปด้วย</li>
+</ul></div>
+<p>ปัญหาตัวอย่างทั้ง 2 เรื่องนี้คือจุดเริ่มของเกณฑ์สำคัญ 2 ข้อที่จะพบใน STEP 4 ได้แก่ ความเป็นอิสระในการ Deploy และความสามารถขยายเฉพาะส่วน</p>
+
+<h3 id="s1-2">1.2 ลักษณะที่ทำให้ระบบนี้แตกต่างจากร้านค้าออนไลน์ขนาดเล็ก</h3>
+<p>FoodFlow ไม่ใช่ร้านค้าออนไลน์ธรรมดาที่มีผู้ซื้อกับผู้ขายเพียงสองฝ่าย ลักษณะ 5 ข้อต่อไปนี้ทำให้การออกแบบซับซ้อนกว่า</p>
+<div class="table-wrap"><table>
+<thead><tr><th>ลักษณะ</th><th>รายละเอียด</th></tr></thead>
+<tbody>
+<tr><td>ผู้เกี่ยวข้องหลายกลุ่ม</td><td>ลูกค้า ร้านอาหาร ไรเดอร์ ทีมการเงิน และทีมสนับสนุน</td></tr>
+<tr><td>ปริมาณโหลดไม่เท่ากัน</td><td>เช่น Search สูงต่อเนื่อง แต่ Checkout สูงในช่วงมื้ออาหาร</td></tr>
+<tr><td>ความต้องการด้านความถูกต้องของข้อมูลต่างกัน</td><td>ข้อมูลบางประเภทต้องถูกต้องทันที เช่น การชำระเงินและการสร้างคำสั่งซื้อ ขณะที่การแจ้งเตือนยอมหน่วงเล็กน้อยได้</td></tr>
+<tr><td>หลายทีมพัฒนาพร้อมกัน</td><td>หลายทีมต้องพัฒนาและ Deploy ส่วนงานของตนโดยไม่หยุดแพลตฟอร์มทั้งหมด</td></tr>
+<tr><td>พึ่งระบบภายนอก</td><td>เช่น Payment Gateway, Maps, SMS/Push Notification ซึ่งล้มเหลวได้</td></tr>
+</tbody></table></div>
+
+<h3 id="s1-3">1.3 เป้าหมายธุรกิจและสมมติฐาน</h3>
+<ul>
+<li>รองรับคำสั่งซื้อเฉลี่ย <b>15,000 รายการ/วัน</b> และพีกราว <b>2,500 รายการ/ชั่วโมง</b></li>
+<li>มีร้านอาหาร <b>1,200 ร้าน</b> และไรเดอร์ที่ใช้งาน <b>700 คน</b></li>
+<li>เปิดให้บริการต่อเนื่อง โดยไม่จำเป็นต้องหยุดทุกบริการพร้อมกันเพื่อปล่อยรุ่น</li>
+<li>จัดทีมพัฒนา <b>4 ทีม ทีมละ 4–6 คน</b>: Customer, Merchant, Order/Payment, Delivery</li>
+<li>อนุญาตให้ขยายระบบตามปริมาณโหลดเฉพาะส่วน เพื่อคุมต้นทุน</li>
+</ul>
+<div class="box analogy"><span class="box-title">💡 อ่านตัวเลขให้เห็นภาพ</span>
+พีก 2,500 รายการในชั่วโมงเดียวเท่ากับราว 1 ใน 6 ของคำสั่งซื้อเฉลี่ยทั้งวัน (2,500 ÷ 15,000) โหลดจึงไม่ได้กระจายเท่ากันตลอดวัน แต่กระจุกตัวในช่วงมื้ออาหาร ถ้าต้องเพิ่มกำลังทั้งระบบเพื่อรับพีกของ Checkout เพียงส่วนเดียวก็จะสิ้นเปลือง เป้าหมายข้อสุดท้าย "ขยายเฉพาะส่วนเพื่อคุมต้นทุน" จึงเกิดขึ้น</div>
+
+<h3 id="s1-4">1.4 ขอบเขต MVP รอบใหม่</h3>
+<div class="grid-2">
+<div class="box key"><span class="box-title">✅ รวมในรอบนี้</span>
+<ul><li>ค้นหาร้าน/เมนู</li><li>ตะกร้า</li><li>สร้างคำสั่งซื้อ</li><li>ชำระเงิน</li><li>ร้านรับงาน</li><li>มอบหมายไรเดอร์</li><li>ติดตามสถานะ</li><li>แจ้งเตือน</li></ul></div>
+<div class="box warn"><span class="box-title">⏸️ ยังไม่รวม</span>
+<ul><li>ระบบโฆษณาขั้นสูง</li><li>AI จัดอันดับเมนู</li><li>เส้นทางหลายจุดซับซ้อน</li><li>ระบบเครดิตร้านค้าหลายประเทศ</li></ul></div>
+</div>
+<p>การเขียน "สิ่งที่ยังไม่รวม" ไว้ชัดเจนช่วยให้ทีมไม่ออกแบบเกินความจำเป็น และทำให้การประเมินทางเลือกใน STEP 4 และ 5 อยู่บนขอบเขตเดียวกัน</p>
+
+<h2 id="step-2">STEP 2 ระบุ Functional Requirements</h2>
+<p><b>Functional Requirements (FR)</b> คือหน้าที่ที่ระบบต้องทำให้ได้ ในกรณีศึกษานี้แยกตามผู้ใช้และขอบเขตธุรกิจ รวม 12 ข้อ</p>
+<div class="table-wrap"><table>
+<thead><tr><th>รหัส</th><th>ชื่อ</th><th>สิ่งที่ระบบต้องทำ</th></tr></thead>
+<tbody>
+<tr><td><span class="tag">FR-01</span></td><td>Customer Account</td><td>ลูกค้าสมัครสมาชิกและเข้าสู่ระบบ</td></tr>
+<tr><td><span class="tag">FR-02</span></td><td>Restaurant Catalog</td><td>แสดงร้านและเมนูพร้อมราคาและสถานะเปิดรับออเดอร์</td></tr>
+<tr><td><span class="tag">FR-03</span></td><td>Search</td><td>ค้นหาร้านอาหารตามประเภท เขตบริการ และคำค้น</td></tr>
+<tr><td><span class="tag">FR-04</span></td><td>Cart</td><td>ลูกค้าเพิ่มหรือลดเมนูและยืนยันยอดที่คำนวณจากข้อมูลล่าสุด</td></tr>
+<tr><td><span class="tag">FR-05</span></td><td>Order</td><td>สร้างคำสั่งซื้อพร้อมรหัสไม่ซ้ำและบันทึกภาพรวมรายการสั่งซื้อ</td></tr>
+<tr><td><span class="tag">FR-06</span></td><td>Payment</td><td>เริ่มชำระเงินและรับผลจาก Payment Gateway โดยตรวจสอบความถูกต้องของ Callback</td></tr>
+<tr><td><span class="tag">FR-07</span></td><td>Merchant</td><td>ร้านรับหรือปฏิเสธออเดอร์ พร้อมปรับเวลาเตรียมอาหาร</td></tr>
+<tr><td><span class="tag">FR-08</span></td><td>Delivery</td><td>ระบบมอบหมายไรเดอร์และบันทึกสถานะรับ-ส่งอาหาร</td></tr>
+<tr><td><span class="tag">FR-09</span></td><td>Tracking</td><td>ลูกค้าเรียกดูสถานะคำสั่งซื้อและตำแหน่งโดยประมาณของไรเดอร์เมื่อได้รับอนุญาต</td></tr>
+<tr><td><span class="tag">FR-10</span></td><td>Notification</td><td>แจ้งการเปลี่ยนสถานะผ่าน Push หรือ Email</td></tr>
+<tr><td><span class="tag">FR-11</span></td><td>Support</td><td>เจ้าหน้าที่ตรวจสอบเหตุการณ์ ออเดอร์ และปัญหาเบื้องต้นตามสิทธิ์</td></tr>
+<tr><td><span class="tag">FR-12</span></td><td>Refund</td><td>ดำเนินการคืนเงินผ่านบริการชำระเงินโดยเก็บบันทึกตรวจสอบ</td></tr>
+</tbody></table></div>
+<p>คำว่า <b>Callback</b> ใน FR-06 หมายถึงข้อความแจ้งผลที่ Payment Gateway ส่งกลับมายังระบบของเรา ระบบจึงต้องตรวจให้แน่ใจว่าข้อความนั้นถูกต้องจริงก่อนเชื่อผล</p>
+
+<h3 id="h-0d1087a">ตัวอย่าง Acceptance Criteria สำหรับ FR-05</h3>
+<p>Acceptance Criteria คือเงื่อนไขที่ใช้ตัดสินว่าข้อกำหนดข้อนั้น "ทำเสร็จและถูกต้อง" แล้วหรือยัง ตัวอย่างนี้เขียนในรูป Given (สถานะตั้งต้น) When (สิ่งที่ผู้ใช้ทำ) Then (ผลที่ต้องเกิด) และ And (ผลที่ต้องเกิดเพิ่ม)</p>
+<div class="box sample"><span class="box-title">📄 Acceptance Criteria ของ FR-05 Order</span>
+<div class="table-wrap"><table>
+<tbody>
+<tr><th>Given</th><td>ลูกค้าล็อกอิน มีตะกร้าที่ผ่านการตรวจราคา และร้านเปิดรับคำสั่งซื้อ</td></tr>
+<tr><th>When</th><td>ลูกค้ากดยืนยัน</td></tr>
+<tr><th>Then</th><td>Order Service สร้างคำสั่งซื้อเพียงหนึ่งรายการต่อ idempotency key และคืน Order ID</td></tr>
+<tr><th>And</th><td>บันทึกสถานะเริ่มต้นเป็น <code>PENDING_PAYMENT</code></td></tr>
+<tr><th>And</th><td>หากคำขอเดิมถูกส่งซ้ำ ระบบคืนคำสั่งซื้อเดิม ไม่คิดเงินหรือสร้างออเดอร์ซ้ำ</td></tr>
+</tbody></table></div>
+<p><b>กรณีร้านปิดรับงาน:</b> ปฏิเสธคำสั่งซื้อพร้อมข้อความที่อธิบายได้</p></div>
+<div class="box key"><span class="box-title">📌 idempotency key คืออะไร</span>
+จากเกณฑ์ข้างต้น idempotency key คือรหัสที่ผูกกับคำขอหนึ่งครั้ง เมื่อคำขอเดิมถูกส่งซ้ำด้วย key เดิม (เช่น ผู้ใช้กดยืนยันซ้ำ หรือเครือข่ายส่งคำขอซ้ำ) ระบบจะไม่สร้างออเดอร์ใหม่และไม่คิดเงินซ้ำ แต่คืนคำสั่งซื้อเดิมกลับไป แนวคิดนี้จะกลับมาอีกหลายครั้งใน STEP 7 ถึง STEP 10</div>
+
+<details class="quiz"><summary>คำถามชวนคิด: ข้อกำหนด FR-05 (Order) และ FR-06 (Payment) ควรอยู่ในบริการเดียวกันหรือไม่ เพราะเหตุใด</summary>
+<p><b>แนวคิดในการตอบ (ไม่ใช่เฉลยทางการ):</b> กรณีศึกษานี้เลือกแยกเป็นสองบริการ ดังที่จะเห็นใน STEP 6 และ STEP 7 เหตุผลคือทั้งสองมีความรับผิดชอบทางธุรกิจต่างกัน Order Service รับผิดชอบวงจรชีวิตของออเดอร์ และเป็นเจ้าของ Order ID กับ Order State Machine ส่วน Payment Service รับผิดชอบการเริ่มชำระ ยืนยันผล คืนเงิน และ Payment Idempotency รวมทั้งเป็นส่วนที่ต้องติดต่อ Payment Gateway ภายนอกซึ่งล้มเหลวได้</p>
+<p>สิ่งที่ต้องยอมแลกคือ เมื่อแยกแล้วจะไม่มี Transaction ฐานข้อมูลเดียวครอบทั้งการสร้างออเดอร์และการชำระเงิน จึงต้องใช้ Saga, Idempotency และการรับส่ง Event อย่างปลอดภัย ซึ่งอธิบายใน STEP 8 ผู้เรียนควรตอบโดยชั่งน้ำหนักทั้งสองด้านนี้</p></details>
+
+<h2 id="step-3">STEP 3 ระบุ NFR, Quality Attribute Scenarios และข้อจำกัด</h2>
+<p>FR บอกว่าระบบ "ทำอะไร" ส่วน STEP นี้บอกว่าระบบต้อง "ทำได้ดีแค่ไหน" และ "ถูกจำกัดด้วยอะไร" ซึ่งเป็นตัวขับสำคัญของการเลือกสถาปัตยกรรม (ทบทวนวิธีเขียนได้ที่ <a href="ch3.html">บทที่ 3</a>)</p>
+
+<h3 id="s3-1">3.1 Non-Functional Requirements (เป้าหมายสมมติ)</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>ด้าน</th><th>เป้าหมายสมมติของ FoodFlow</th></tr></thead>
+<tbody>
+<tr><td>Performance</td><td>คำขอ Search 95% ตอบกลับไม่เกิน 700 มิลลิวินาทีภายใต้โหลดปกติ</td></tr>
+<tr><td>Availability</td><td>Order API เป้าหมาย 99.95% ต่อเดือน ส่วน Notification อาจล่าช้าโดยไม่หยุด Checkout</td></tr>
+<tr><td>Scalability</td><td>รองรับโหลดคำสั่งซื้อพีก 2,500 รายการ/ชั่วโมง และขยาย Order Service แยกจาก Search ได้</td></tr>
+<tr><td>Reliability</td><td>Payment Callback ซ้ำต้องไม่สร้างธุรกรรมหรือเปลี่ยนสถานะผิด และมี Retry อย่างปลอดภัย</td></tr>
+<tr><td>Data Integrity</td><td>ยอดเงินและสถานะคำสั่งซื้อต้องตรวจสอบย้อนกลับและกระทบยอดได้</td></tr>
+<tr><td>Security</td><td>HTTPS, การยืนยันตัวตน, สิทธิ์ตามบทบาท, ไม่เก็บข้อมูลบัตรในระบบตนเอง</td></tr>
+<tr><td>Maintainability</td><td>ทีมสามารถออกเวอร์ชันบริการที่ตนรับผิดชอบ โดยใช้สัญญา API ที่เข้ากันได้ย้อนหลัง</td></tr>
+<tr><td>Observability</td><td>ติดตาม Order ID ข้ามบริการผ่าน Trace, Log, Metrics และ Alert ได้</td></tr>
+</tbody></table></div>
+<p>สังเกตว่า NFR ที่ดีระบุ<b>ตัวเลขหรือเงื่อนไขที่ตรวจได้</b> และหลายข้อระบุชื่อส่วนของระบบไว้ด้วย เช่น Search, Order API, Order Service, Notification ซึ่งบอกเป็นนัยว่าแต่ละส่วนมีเป้าหมายคุณภาพไม่เท่ากัน</p>
+
+<h3 id="s3-2">3.2 Quality Attribute Scenario ตัวอย่าง</h3>
+<p>Scenario ต่อไปนี้รวมสองเรื่องไว้ด้วยกัน คือโหลดพีกช่วงเที่ยง และการที่บริการแจ้งเตือนหยุดทำงานชั่วคราว เพื่อทดสอบว่าเส้นทางหลักของการสั่งอาหารยังไปต่อได้หรือไม่</p>
+<div class="table-wrap"><table>
+<thead><tr><th>องค์ประกอบ</th><th>รายละเอียด</th></tr></thead>
+<tbody>
+<tr><td>Source</td><td>ลูกค้าจำนวนมาก</td></tr>
+<tr><td>Stimulus</td><td>ส่งคำขอสร้างออเดอร์ช่วงเที่ยง</td></tr>
+<tr><td>Environment</td><td>โหลดพีก และ Notification Service หยุดชั่วคราว</td></tr>
+<tr><td>Artifact</td><td>Order Service และ API Gateway</td></tr>
+<tr><td>Response</td><td>ระบบขยายจำนวน Order instances รับคำขอและสร้างออเดอร์ได้ โดยพักงานแจ้งเตือนไว้ในคิว</td></tr>
+<tr><td>Response Measure</td><td>Checkout สำเร็จตามเกณฑ์ภายใต้โหลดทดสอบ และคำสั่งซื้อไม่ซ้ำ</td></tr>
+</tbody></table></div>
+<p>Scenario นี้เชื่อมกับ NFR ด้าน Scalability (ขยาย Order instances) ด้าน Availability (Notification ล่าช้าได้โดยไม่หยุด Checkout) และด้าน Reliability (คำสั่งซื้อไม่ซ้ำ) พร้อมกัน</p>
+
+<h3 id="s3-3">3.3 ข้อจำกัด</h3>
+<ul>
+<li>ทีมมีประสบการณ์ Container และ CI/CD แต่กำลังพัฒนาความชำนาญระบบ Distributed</li>
+<li>ระยะพัฒนา <b>8 เดือน</b> มีงบ Cloud และ Monitoring แต่ต้องควบคุมค่าใช้จ่าย</li>
+<li>ระบบเดิมมีฐานข้อมูลรวม จำเป็นต้องย้ายข้อมูลอย่างระมัดระวัง</li>
+<li>เชื่อม Payment Gateway และ Map API ภายนอก ต้องออกแบบ Timeout, Circuit Breaker และ Retry (ทบทวนเทคนิคเหล่านี้ได้ที่ <a href="ch5.html">บทที่ 5</a>)</li>
+</ul>
+<div class="box warn"><span class="box-title">⚠️ ข้อควรระวัง</span>
+ค่า SLA/Latency เป็น<b>โจทย์ที่ต้องพิสูจน์</b>ด้วย Load Test และ Monitoring ไม่ใช่ผลที่ Microservices รับประกันโดยอัตโนมัติ</div>
+
+<h2 id="step-4">STEP 4 สร้างเกณฑ์ในการตัดสินใจ</h2>
+<p>เมื่อรู้ความต้องการและข้อจำกัดแล้ว ขั้นต่อไปคือกำหนดว่าจะเปรียบเทียบทางเลือกใดบ้าง ด้วยเกณฑ์อะไร และแต่ละเกณฑ์สำคัญเท่าไร <b>ก่อน</b>ลงมือให้คะแนน เพื่อไม่ให้ตั้งคะแนนตามความชอบส่วนตัว</p>
+
+<h3 id="s4-1">4.1 ทางเลือกที่ต้องเปรียบเทียบ</h3>
+<div class="grid-3">
+<div class="box"><span class="box-title">A. Layered Monolith</span>ระบบเดียว แบ่ง Presentation, Business Logic, Data Access และ Database เป็นชั้น มีโครงสร้างเข้าใจง่าย <b>แต่ Deploy ร่วมกัน</b></div>
+<div class="box"><span class="box-title">B. Microservices</span>แยกเป็นบริการตามขอบเขตธุรกิจ สามารถ Deploy และ Scale แต่ละบริการได้อิสระ <b>แต่ต้องจัดการการสื่อสารและข้อมูลข้ามบริการ</b></div>
+<div class="box"><span class="box-title">C. Event-Driven</span>รูปแบบการแลกเปลี่ยนเหตุการณ์ระหว่างผู้ผลิตและผู้รับ ช่วยลดการรอคอยและแยกงาน Async <b>แต่ไม่ใช่ตัวแทนของโครงสร้างบริการทั้งหมด</b> และใช้ร่วมกับ Microservices ได้</div>
+</div>
+<p>ข้อสังเกตของทางเลือก C มีความสำคัญ: Event-Driven บอกวิธีที่ส่วนต่าง ๆ คุยกัน แต่ไม่ได้บอกว่าควรแบ่งระบบเป็นบริการอะไรบ้าง จึงนำมาใช้เสริมทางเลือกอื่นได้ ซึ่งจะเห็นผลในข้อเสนอสุดท้ายของ STEP 5 และ STEP 6</p>
+
+<h3 id="s4-2">4.2 เกณฑ์ที่ใช้ในสถานการณ์สมมติ (รวม 100%)</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>เกณฑ์</th><th>น้ำหนัก</th><th>ชื่อย่อที่ใช้ในตารางคะแนน (STEP 5)</th></tr></thead>
+<tbody>
+<tr><td>ความสามารถขยายเฉพาะส่วนเมื่อโหลดไม่เท่ากัน</td><td>25%</td><td>Scale เฉพาะส่วน</td></tr>
+<tr><td>ความเป็นอิสระในการ Deploy ของทีม</td><td>25%</td><td>Independent Deploy</td></tr>
+<tr><td>การแยกความล้มเหลวและความต่อเนื่อง</td><td>20%</td><td>Fault Isolation</td></tr>
+<tr><td>ต้นทุน/ความซับซ้อนในการเริ่มพัฒนาและดำเนินงาน</td><td>15%</td><td>ต้นทุนและความง่าย</td></tr>
+<tr><td>ความสอดคล้องข้อมูลข้ามกระบวนการ</td><td>10%</td><td>Consistency</td></tr>
+<tr><td>ความยืดหยุ่นต่อการเพิ่มธุรกิจใหม่</td><td>5%</td><td>ความยืดหยุ่นธุรกิจ</td></tr>
+<tr><th>รวม</th><th>100%</th><th></th></tr>
+</tbody></table></div>
+<p>น้ำหนักสะท้อนสิ่งที่ธุรกิจนี้ให้ความสำคัญ สองเกณฑ์แรกรวมกันถึง 50% เพราะตรงกับปัญหาของระบบเดิมใน <b>1.1</b> (โหลดของ Checkout ทำให้ส่วนอื่นช้า และการปล่อยรุ่นกระทบทั้งระบบ) และเป้าหมายใน <b>1.3</b> (4 ทีม ขยายเฉพาะส่วน) หากเปลี่ยนบริบท น้ำหนักก็ต้องเปลี่ยนตาม ลองเทียบกับเกณฑ์ของ <a href="ch6-roombook.html">RoomBook Campus</a> ที่ให้น้ำหนักกับการส่งมอบเร็วและการดูแลง่ายเป็นหลัก</p>
+
+<h3 id="s4-3">4.3 วิธีคิดคะแนน</h3>
+<p>กำหนดให้ <b>1 = เหมาะน้อยที่สุด</b> และ <b>5 = เหมาะมากที่สุด</b>สำหรับสถานการณ์นี้ แล้วคำนวณ</p>
+<div class="box key"><span class="box-title">📌 สูตรคะแนนถ่วงน้ำหนัก</span>
+คะแนนรวม = Σ (คะแนนแต่ละเกณฑ์ × น้ำหนักเกณฑ์)</div>
+<div class="box case"><span class="box-title">🧩 ตัวอย่างการคำนวณ: Microservices</span>
+<p>5×0.25 + 5×0.25 + 4×0.20 + 2×0.15 + 2×0.10 + 5×0.05 = <b>4.05 จาก 5</b></p>
+<p>แยกทีละพจน์ได้ 1.25 + 1.25 + 0.80 + 0.30 + 0.20 + 0.25 = 4.05 (คะแนนดิบของทุกทางเลือกอยู่ในตาราง 5.2)</p></div>
+
+<h3 id="s4-4">4.4 ข้อจำกัดในการประเมิน</h3>
+<div class="box warn"><span class="box-title">⚠️ คะแนนไม่ใช่หลักฐานเชิงทดลอง</span>
+<p>คะแนนเป็นตัวอย่างเชิงการสอน ไม่ใช่หลักฐานเชิงทดลอง ต้องทดสอบสมมติฐานเรื่อง<b>ทีม อัตราเติบโต และปริมาณโหลดจริง</b></p>
+<p>หากแพลตฟอร์มมีทีมเล็กและโหลดต่ำ ผลอาจกลับไปเอื้อต่อ (favor) <b>Modular Monolith</b> แทน</p></div>
+
+<h2 id="step-5">STEP 5 เปรียบเทียบสถาปัตยกรรม 3 รูปแบบ</h2>
+<p>STEP นี้เปรียบเทียบสองรอบ รอบแรกเทียบ "ลักษณะ" ของแต่ละรูปแบบเพื่อให้เข้าใจเหตุผล รอบที่สองแปลงความเข้าใจนั้นเป็นคะแนนตามเกณฑ์ของ STEP 4</p>
+
+<h3 id="s5-1">5.1 เปรียบเทียบเชิงคุณลักษณะ</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>ประเด็น</th><th>Layered</th><th>Microservices</th><th>Event-Driven</th></tr></thead>
+<tbody>
+<tr><td>หน่วย Deploy</td><td>แอปก้อนเดียว</td><td>รายบริการ</td><td>ขึ้นอยู่กับการจัดวาง Producer/Consumer</td></tr>
+<tr><td>Scale</td><td>มักเพิ่มทั้งแอป</td><td>เพิ่มเฉพาะบริการ</td><td>ขยาย Consumers ตามคิว</td></tr>
+<tr><td>Data</td><td>ธุรกรรมฐานข้อมูลเดียวจัดการง่ายกว่า</td><td>เจ้าของข้อมูลรายบริการ</td><td>ข้อมูลที่ผู้รับเห็นอาจล่าช้า</td></tr>
+<tr><td>Team Autonomy</td><td>ต้องประสาน Release ร่วม</td><td>แยกเจ้าของบริการ</td><td>แยกทีมงานผู้ผลิตและผู้รับได้ แต่ต้องรักษาสัญญา Event</td></tr>
+<tr><td>จุดเสี่ยง</td><td>การเปลี่ยนแปลงกระทบทั้งระบบ</td><td>Network, Distributed Tracing, Data Consistency</td><td>Duplicate Events, Ordering, Replay</td></tr>
+<tr><td>ความเหมาะสมกับ FoodFlow</td><td>เหมาะช่วงแรก แต่เริ่มมีข้อจำกัด</td><td>เหมาะกับการแยกทีมและขยายเฉพาะส่วน</td><td>เหมาะเป็นกลไกเสริมภายในแพลตฟอร์ม</td></tr>
+</tbody></table></div>
+<p>อ่านตารางตามแนวนอนจะเห็น Trade-off ชัดเจน เช่น แถว Data: Layered ได้เปรียบเรื่องธุรกรรม เพราะทุกอย่างอยู่ในฐานข้อมูลเดียว ขณะที่ Microservices ได้ความเป็นเจ้าของข้อมูลรายบริการ แต่ต้องรับความเสี่ยงเรื่อง Data Consistency ในแถวจุดเสี่ยง</p>
+
+<h3 id="s5-2">5.2 ตารางคะแนนตัวอย่าง</h3>
+<p>คะแนนเรียงตามลำดับ Layered / Microservices / Event-Driven ใช้มาตรา 1 ถึง 5 และน้ำหนักจากหัวข้อ 4.2</p>
+<div class="table-wrap"><table>
+<thead><tr><th>เกณฑ์ (น้ำหนัก)</th><th>Layered</th><th>Microservices</th><th>Event-Driven</th></tr></thead>
+<tbody>
+<tr><td>Scale เฉพาะส่วน (25%)</td><td>2</td><td>5</td><td>4</td></tr>
+<tr><td>Independent Deploy (25%)</td><td>2</td><td>5</td><td>3</td></tr>
+<tr><td>Fault Isolation (20%)</td><td>2</td><td>4</td><td>4</td></tr>
+<tr><td>ต้นทุนและความง่าย (15%)</td><td>5</td><td>2</td><td>2</td></tr>
+<tr><td>Consistency (10%)</td><td>5</td><td>2</td><td>2</td></tr>
+<tr><td>ความยืดหยุ่นธุรกิจ (5%)</td><td>3</td><td>5</td><td>4</td></tr>
+<tr><th>รวมถ่วงน้ำหนัก</th><th>2.80</th><th>4.05</th><th>3.25</th></tr>
+</tbody></table></div>
+<details class="quiz"><summary>ลองคำนวณเอง: คะแนนรวมของ Layered และ Event-Driven ได้ 2.80 และ 3.25 จริงหรือไม่</summary>
+<p><b>Layered:</b> 2×0.25 + 2×0.25 + 2×0.20 + 5×0.15 + 5×0.10 + 3×0.05 = 0.50 + 0.50 + 0.40 + 0.75 + 0.50 + 0.15 = <b>2.80</b></p>
+<p><b>Event-Driven:</b> 4×0.25 + 3×0.25 + 4×0.20 + 2×0.15 + 2×0.10 + 4×0.05 = 1.00 + 0.75 + 0.80 + 0.30 + 0.20 + 0.20 = <b>3.25</b></p>
+<p>ทั้งสองค่าตรงกับแถวรวมถ่วงน้ำหนักในตาราง</p></details>
+<div class="box key"><span class="box-title">📌 การอ่านผล</span>
+<p>Microservices ได้คะแนนสูงสุดภายใต้โจทย์ที่มี<b>หลายทีมและโหลดแยกกันอย่างชัดเจน</b> แต่มีต้นทุนระบบ Distributed สูง จึงต้องพิสูจน์ทั้ง<b>ความพร้อมของทีม</b>และ<b>โครงสร้างพื้นฐาน</b></p>
+<p>สังเกตว่า Microservices ได้เพียง 2 คะแนนในสองเกณฑ์ที่ Layered ได้ 5 คือ ต้นทุนและความง่าย กับ Consistency คะแนนรวมที่สูงกว่าจึงไม่ได้แปลว่าดีกว่าทุกด้าน แต่แปลว่าดีกว่าในด้านที่โจทย์นี้ให้น้ำหนักมาก</p></div>
+<div class="box warn"><span class="box-title">⚠️ หมายเหตุ: Event-Driven ไม่ใช่คู่แข่งที่แยกขาดเสมอไป</span>
+Event-Driven ไม่ใช่สถาปัตยกรรมทางเลือกที่แยกขาดเสมอไป ในข้อเสนอที่เลือกจะใช้ <b>Events ร่วมกับ Microservices</b> สำหรับ Notification และ Analytics</div>
+
+<h2 id="step-6">STEP 6 ตัดสินใจด้วย Architecture Decision Record</h2>
+<p>ผลคะแนนเพียงอย่างเดียวยังไม่ใช่การตัดสินใจ ทีมต้องบันทึกว่าตัดสินใจอะไร ด้วยเหตุผลอะไร ยอมแลกกับอะไร และเมื่อใดควรกลับมาทบทวน ลงใน Architecture Decision Record (ADR) ตามที่เรียนใน <a href="ch6.html#s6-2">หัวข้อ 6.2</a></p>
+<div class="box sample"><span class="box-title">📄 ADR-001: Adopt Domain-Oriented Microservices for FoodFlow</span>
+<div class="table-wrap"><table>
+<tbody>
+<tr><th>สถานะ</th><td>Accepted สำหรับการปรับปรุงแพลตฟอร์มรอบใหม่ ภายใต้สมมติฐานของกรณีศึกษา</td></tr>
+<tr><th>การตัดสินใจ</th><td>แยกบริการ Customer, Catalog, Search, Order, Payment, Merchant, Delivery, Notification โดยใช้ API Gateway และ Event Broker สำหรับงาน Async</td></tr>
+<tr><th>เหตุผลสนับสนุน</th><td><ul>
+<li>โหลดของ Search, Order และ Tracking มีรูปแบบไม่เหมือนกัน จึงต้องขยายตามงาน</li>
+<li>ทีมเป็นเจ้าของโดเมนและ Deploy เป็นอิสระได้</li>
+<li>การแจ้งเตือนล้มเหลวไม่ควรทำให้สร้างออเดอร์ไม่ได้</li>
+<li>แยกวงความเสียหาย และลดการนำระบบทั้งหมดลงเมื่อปรับปรุงบริการหนึ่ง</li></ul></td></tr>
+<tr><th>ผลดีที่คาดหวัง</th><td>ส่งมอบแต่ละส่วนได้เร็วขึ้นเมื่อทีมและระบบ CI/CD พร้อม และ Scale คุ้มค่าขึ้นตามรูปแบบโหลด</td></tr>
+<tr><th>Trade-offs ที่ยอมรับ</th><td>Latency จาก Network, Monitoring ที่ซับซ้อน, จัดการ Version ของ API, Eventual Consistency, Test ข้ามบริการ และต้นทุน Cloud สูงขึ้น</td></tr>
+<tr><th>เงื่อนไขทบทวน</th><td>จำนวนทีมลดลงอย่างมาก, โหลดจริงต่ำกว่าสมมติฐาน, ค่า Operate สูงเกินงบ, หรือพบว่า Domain Boundaries ยังไม่เสถียร</td></tr>
+</tbody></table></div></div>
+<p>ADR ฉบับนี้มีจุดที่ควรสังเกต 3 ข้อ</p>
+<ul>
+<li><b>ชื่อบอกแนวทาง:</b> "Domain-Oriented" หมายถึงแบ่งบริการตามโดเมนธุรกิจ ซึ่งอธิบายต่อในหัวข้อ 6.1</li>
+<li><b>เหตุผลทุกข้อย้อนกลับไปหาข้อมูลใน STEP 1 ถึง 3 ได้:</b> โหลดไม่เท่ากัน (1.2) ทีม 4 ทีม (1.3) Notification ล่าช้าได้โดยไม่หยุด Checkout (3.1) และปัญหาการปล่อยรุ่นกระทบทั้งระบบ (1.1)</li>
+<li><b>มีเงื่อนไขทบทวน:</b> การตัดสินใจผูกกับสมมติฐาน ถ้าสมมติฐานเปลี่ยน เช่น ทีมลดลงหรือโหลดจริงต่ำ ก็ต้องกล้ากลับมาพิจารณาใหม่ สอดคล้องกับข้อจำกัดในการประเมินที่หัวข้อ 4.4</li>
+</ul>
+
+<h3 id="s6-1">6.1 ทำไมเลือก “บริการตามธุรกิจ” ไม่ใช่ “บริการตามเทคนิค”</h3>
+<p>บริการ Order รับผิดชอบ<b>วงจรชีวิตออเดอร์</b> ส่วน Payment รับผิดชอบ<b>การชำระเงิน</b> แต่ละบริการจึงมีความหมายทางธุรกิจครบในตัวเอง</p>
+<div class="grid-2">
+<div class="box key"><span class="box-title">✅ แบ่งตามธุรกิจ</span>Order Service, Payment Service, Merchant Service ... แต่ละบริการครอบคลุมงานของโดเมนหนึ่ง และมีทีมเจ้าของที่ Deploy ได้เอง</div>
+<div class="box bad"><span class="box-title">❌ แบ่งตามเทคนิค</span>ไม่ควรแยก Controller-Service-Repository เป็นสาม Microservices เพราะจะสร้าง<b>คำขอข้ามเครือข่ายโดยไม่มีขอบเขตโดเมนที่มีความหมาย</b></div>
+</div>
+<p>กล่าวอีกแบบคือ ชั้นทางเทคนิค (Controller, Service, Repository) ยังอยู่ได้<b>ภายใน</b>แต่ละบริการ การแยกชั้นเหล่านี้ออกเป็นคนละบริการทำให้ทุกคำขอต้องวิ่งข้ามเครือข่ายหลายทอด ซึ่งเพิ่ม Latency ตาม Trade-off ใน ADR โดยไม่ได้ความเป็นอิสระของทีมหรือของโดเมนกลับมา</p>
+
+<h3 id="s6-2">6.2 แนวทาง Migration</h3>
+<p>ระบบเดิมเป็นแอปก้อนเดียวที่ใช้ฐานข้อมูลรวม (ข้อจำกัดในหัวข้อ 3.3) จึงไม่ย้ายทั้งหมดในครั้งเดียว แต่แบ่งเป็น 4 ระยะ โดยเริ่มจากส่วนที่เสี่ยงน้อยก่อน</p>
+<ol class="steps">
+<li><b>ระยะหนึ่ง:</b> จัดระบบเดิมเป็นโมดูลและกำหนดเจ้าของข้อมูล</li>
+<li><b>ระยะสอง:</b> แยก Search และ Notification ซึ่งพึ่งพาธุรกรรมหลักน้อย</li>
+<li><b>ระยะสาม:</b> แยก Order, Payment, Merchant และ Delivery ด้วยรูปแบบ Strangler และทดสอบ Contract</li>
+<li><b>ระยะสี่:</b> ย้ายข้อมูลออกจากฐานข้อมูลรวมตามขอบเขตบริการ พร้อมแผน Rollback</li>
+</ol>
+<div class="box analogy"><span class="box-title">💡 อ่านลำดับ Migration ให้เข้าใจเหตุผล</span>
+<ul>
+<li>ระยะหนึ่งยังไม่แยกบริการเลย แต่ทำให้ขอบเขตและเจ้าของข้อมูลชัดเจนก่อน เพราะถ้าขอบเขตยังไม่ชัด การแยกบริการก็จะแยกผิดที่</li>
+<li>ระยะสองเลือก Search และ Notification ก่อน เพราะทั้งสองพึ่งพาธุรกรรมหลักน้อย ถ้าผิดพลาดก็ไม่กระทบการสร้างออเดอร์และการชำระเงิน</li>
+<li>ระยะสามคือส่วนธุรกรรมหลัก จึงใช้รูปแบบ Strangler คือค่อย ๆ ย้ายงานออกจากระบบเดิมทีละส่วน แทนการเขียนใหม่ทั้งหมดแล้วสลับในครั้งเดียว และทดสอบ Contract (สัญญา API ระหว่างบริการ) ควบคู่กัน</li>
+<li>การย้ายข้อมูลอยู่ระยะสุดท้ายและต้องมีแผน Rollback (แผนถอยกลับ) เพราะเป็นส่วนที่ต้องระมัดระวังที่สุด</li>
+</ul></div>
+
+<h2 id="step-7">STEP 7 ออกแบบ Microservices Architecture</h2>
+<p>เมื่อตัดสินใจแล้ว จึงลงรายละเอียดว่าระบบประกอบด้วยบริการอะไร ใครเป็นเจ้าของข้อมูลชุดใด และบริการคุยกันด้วยกติกาอะไร เริ่มจากภาพรวมความสัมพันธ์เชิงตรรกะ</p>
+<figure><img src="images/ch6ff-overview.png" alt="แผนผังภาพรวมเชิงตรรกะของ FoodFlow: ลูกค้า ร้านอาหาร และไรเดอร์ เชื่อมผ่าน HTTPS มายัง API Gateway ซึ่งแตกกิ่งไปยัง 8 บริการ แต่ละบริการชี้ไปยังที่เก็บข้อมูลของตนเอง โดย Payment Service ต่อไปยัง Payment Gateway ภายนอก และ Delivery Service ต่อไปยัง Maps API ภายนอก" width="1360" height="800" loading="lazy">
+<figcaption>ภาพรวมความสัมพันธ์เชิงตรรกะของ FoodFlow สังเกตว่าผู้ใช้ทุกกลุ่มเข้าทาง API Gateway จุดเดียว และทุกบริการมีที่เก็บข้อมูลของตนเอง ไม่มีฐานข้อมูลรวม</figcaption></figure>
+<p>อ่านแผนผังจากบนลงล่างได้ดังนี้</p>
+<div class="flow"><span>ลูกค้า / ร้านอาหาร / ไรเดอร์</span><b>→ HTTPS →</b><span>API Gateway (Authentication, Routing, Rate Limiting)</span><b>→</b><span>บริการ 8 ตัว</span><b>→</b><span>ที่เก็บข้อมูลของแต่ละบริการ</span></div>
+<div class="table-wrap"><table>
+<thead><tr><th>บริการ (อยู่หลัง API Gateway)</th><th>ที่เก็บข้อมูลของบริการ</th><th>ระบบภายนอกที่ต่อออกไป</th></tr></thead>
+<tbody>
+<tr><td>Customer Service</td><td>Customer Database</td><td></td></tr>
+<tr><td>Catalog Service</td><td>Catalog Database</td><td></td></tr>
+<tr><td>Search Service</td><td>Search Index</td><td></td></tr>
+<tr><td>Order Service</td><td>Order Database</td><td></td></tr>
+<tr><td>Payment Service</td><td>Payment Database</td><td>Payment Gateway ภายนอก</td></tr>
+<tr><td>Merchant Service</td><td>Merchant Database</td><td></td></tr>
+<tr><td>Delivery Service</td><td>Delivery Database</td><td>Maps API ภายนอก</td></tr>
+<tr><td>Notification Service</td><td>Notification Store</td><td></td></tr>
+</tbody></table></div>
+<ul>
+<li><b>API Gateway</b> ทำ 3 หน้าที่: Authentication (ยืนยันตัวตน), Routing (ส่งคำขอไปยังบริการที่ถูกต้อง) และ Rate Limiting (จำกัดอัตราคำขอ) ทบทวนบทบาทของ API Gateway ได้ที่ <a href="ch4-microservices.html">หัวข้อ 4.2 Microservices Architecture</a></li>
+<li>ที่เก็บข้อมูลไม่จำเป็นต้องเป็นฐานข้อมูลแบบเดียวกันทุกบริการ: Search Service ใช้ <b>Search Index</b> และ Notification Service ใช้ <b>Notification Store</b></li>
+<li>นอกจากการเรียกผ่าน API Gateway แล้ว <b>บริการที่เกี่ยวข้องแลกเปลี่ยน Event ผ่าน Message Broker ตามความเหมาะสม</b> ซึ่งเป็นส่วนที่นำ Event-Driven มาใช้ร่วมกับ Microservices</li>
+</ul>
+
+<h3 id="s7-1">7.1 Service Boundaries และ Data Ownership</h3>
+<p><b>Service Boundary</b> คือขอบเขตความรับผิดชอบของบริการ ส่วน <b>Data Ownership</b> คือการกำหนดว่าข้อมูลชุดใดมีบริการใดเป็นเจ้าของ บริการที่เป็นเจ้าของเท่านั้นที่แก้ไขข้อมูลชุดนั้นได้ บริการอื่นต้องขอผ่าน API หรือรับ Event</p>
+<div class="table-wrap"><table>
+<thead><tr><th>บริการ</th><th>ความรับผิดชอบและข้อมูลที่เป็นเจ้าของ</th><th>ข้อกำหนดหรือลักษณะเฉพาะ</th></tr></thead>
+<tbody>
+<tr><td>Customer Service</td><td>บัญชีผู้ใช้ โปรไฟล์ และสิทธิ์</td><td>ไม่ให้บริการอื่นแก้ไขข้อมูลผู้ใช้โดยตรง</td></tr>
+<tr><td>Catalog Service</td><td>ร้าน เมนู ราคา และความพร้อมขาย</td><td>เป็นเจ้าของข้อมูลเมนู</td></tr>
+<tr><td>Search Service</td><td>ดัชนีสำหรับค้นหา</td><td>สร้างจากข้อมูลที่ Catalog เผยแพร่ ยอมรับความล่าช้าบางส่วน</td></tr>
+<tr><td>Order Service</td><td>คำสั่งซื้อและสถานะทางธุรกิจ</td><td>เป็นเจ้าของ Order ID และ Order State Machine</td></tr>
+<tr><td>Payment Service</td><td>เริ่มชำระ ยืนยันผล คืนเงิน</td><td>จัดการ Payment Idempotency</td></tr>
+<tr><td>Merchant Service</td><td>การรับหรือปฏิเสธออเดอร์ และเวลาเตรียมอาหาร</td><td></td></tr>
+<tr><td>Delivery Service</td><td>จัดสรรไรเดอร์ ตำแหน่ง และสถานะส่งอาหาร</td><td></td></tr>
+<tr><td>Notification Service</td><td>ส่ง Push/Email</td><td>ทำงานแบบ Asynchronous พร้อม Retry</td></tr>
+</tbody></table></div>
+<div class="box case"><span class="box-title">🧩 ตัวอย่างการอ่านขอบเขต: Catalog กับ Search</span>
+Catalog Service เป็นเจ้าของข้อมูลเมนูตัวจริง ส่วน Search Service ไม่ได้อ่านฐานข้อมูลของ Catalog แต่สร้างดัชนีของตนเองจากข้อมูลที่ Catalog เผยแพร่ออกมา ผลคือ Search ขยายแยกตามโหลดของตนได้ (ซึ่งสูงต่อเนื่องตามหัวข้อ 1.2) โดยยอมรับว่าผลค้นหาอาจตามหลังข้อมูลจริงเล็กน้อย</div>
+<p>คำว่า <b>Order State Machine</b> หมายถึงชุดสถานะของออเดอร์และกฎการเปลี่ยนสถานะ เช่น <code>PENDING_PAYMENT</code> ไปเป็น <code>PAID</code> การที่ Order Service เป็นเจ้าของเพียงผู้เดียวทำให้กฎการเปลี่ยนสถานะอยู่ที่เดียว ไม่กระจายไปตามบริการอื่น</p>
+
+<h3 id="s7-2">7.2 กติกาการสื่อสาร</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>สถานการณ์</th><th>วิธีสื่อสาร</th><th>ตัวอย่าง</th></tr></thead>
+<tbody>
+<tr><td>ผู้เรียกจำเป็นต้องได้ผลทันที</td><td>HTTP/REST หรือ gRPC</td><td>อ่านรายละเอียดเมนู</td></tr>
+<tr><td>ไม่จำเป็นต้องรอ</td><td>Event Broker</td><td>OrderConfirmed → Notification Service</td></tr>
+</tbody></table></div>
+<p>ไม่ว่าจะสื่อสารแบบใด ต้องกำหนดสิ่งต่อไปนี้ให้ชัดเจน</p>
+<ul>
+<li><b>API Contract:</b> ข้อตกลงรูปแบบคำขอและคำตอบระหว่างบริการ</li>
+<li><b>Correlation ID:</b> รหัสที่ส่งต่อไปกับคำขอข้ามบริการ เพื่อให้ติดตามคำขอเดียวกันได้ตลอดเส้นทาง</li>
+<li><b>Timeout:</b> ระยะเวลารอสูงสุดก่อนเลิกรอ</li>
+<li><b>Retry With Backoff:</b> การลองใหม่โดยเว้นระยะห่างเพิ่มขึ้นในแต่ละครั้ง</li>
+<li><b>Idempotency Key:</b> รหัสที่ทำให้คำขอซ้ำไม่ก่อผลซ้ำ ดังตัวอย่างใน Acceptance Criteria ของ FR-05</li>
+</ul>
+<div class="box bad"><span class="box-title">❌ ข้อห้าม</span>
+<b>ห้ามบริการหนึ่งอ่านตารางฐานข้อมูลของอีกบริการโดยตรง แม้ในช่วง Migration</b> เพราะเมื่อใดที่มีบริการอื่นอ่านตารางโดยตรง เจ้าของข้อมูลจะเปลี่ยนโครงสร้างตารางเองไม่ได้อีก และความเป็นอิสระที่ต้องการจาก Microservices จะหายไป (ดูคำถามที่ 2 ของ Workshop ในหัวข้อ 10.2)</div>
+
+<h3 id="s7-3">7.3 สิ่งที่ต้องระวัง</h3>
+<div class="box warn"><span class="box-title">⚠️ Database per Service ไม่ได้แปลว่าต้องมีเซิร์ฟเวอร์ฐานข้อมูลแยกทุกบริการ</span>
+<p>Database per Service เป็น<b>หลักการด้านความเป็นเจ้าของข้อมูล</b> ฐานข้อมูลของหลายบริการอาจอยู่ใน Cluster เดียวกันได้ แต่ต้อง<b>แยกสิทธิ์ / Schema / การ Deploy</b> อย่างเหมาะสม</p>
+<p>จึงไม่จำเป็นต้องมีเครื่องเซิร์ฟเวอร์ฐานข้อมูลแยกทุกบริการ ซึ่งช่วยคุมค่าใช้จ่ายตามข้อจำกัดในหัวข้อ 3.3</p></div>
+
+<h2 id="step-8">STEP 8 อธิบาย Use Case: การสั่งอาหารและชำระเงิน</h2>
+<p>การออกแบบจะน่าเชื่อถือเมื่อลองไล่ Use Case จริงผ่านบริการทั้งหมด STEP นี้เลือก Use Case ที่สำคัญและเสี่ยงที่สุด คือการสั่งอาหารและชำระเงิน โดยดูทั้งเส้นทางปกติ (Happy Path) และกรณีที่บางส่วนล้มเหลว</p>
+
+<h3 id="s8-1">8.1 Happy Path แบบ Step by Step</h3>
+<ol class="steps">
+<li><b>ลูกค้า</b>เลือกเมนูที่ UI และส่งคำขอผ่าน API Gateway</li>
+<li><b>Order Service</b> ตรวจสอบคำขอและสร้าง Order สถานะ <code>PENDING_PAYMENT</code> (เก็บ Snapshot รายการและราคา)</li>
+<li><b>Order Service</b> ขอสร้าง Payment Intent ผ่าน Payment Service</li>
+<li><b>Payment Service</b> ติดต่อ Payment Gateway โดยกำหนด Idempotency Key</li>
+<li><b>Payment Gateway</b> ส่ง Callback ที่มีลายเซ็น จากนั้น Payment Service ตรวจสอบลายเซ็น (Signature) และสถานะ</li>
+<li><b>Payment Service</b> บันทึกผล แล้วเผยแพร่ Event <code>PaymentSucceeded</code></li>
+<li><b>Order Service</b> รับ Event และเปลี่ยน Order เป็น <code>PAID</code> อย่างปลอดภัย</li>
+<li><b>Merchant Service</b> ได้รับคำขอร้านรับงาน และร้านยืนยัน</li>
+<li><b>Delivery Service</b> จัดสรรไรเดอร์หลังร้านรับงาน</li>
+<li><b>Notification Service</b> แจ้งสถานะลูกค้าโดยไม่ขวางเส้นทางหลัก</li>
+</ol>
+<p>สรุปลำดับเหตุการณ์หลักของเส้นทางนี้ โดย <code>PENDING_PAYMENT</code> และ <code>PAID</code> เป็นสถานะของออเดอร์ ซึ่ง Order Service เป็นผู้เปลี่ยน</p>
+<div class="flow"><span>สร้าง Order: PENDING_PAYMENT</span><b>→ รับ Event PaymentSucceeded →</b><span>PAID</span><b>→</b><span>ร้านยืนยันรับงาน</span><b>→</b><span>จัดสรรไรเดอร์</span></div>
+<div class="box key"><span class="box-title">📌 จุดที่ควรสังเกตใน Happy Path</span>
+<ul>
+<li><b>ขั้นที่ 2 เก็บ Snapshot รายการและราคา:</b> ตรงกับ FR-05 ที่ให้ "บันทึกภาพรวมรายการสั่งซื้อ" Order Service จึงมีข้อมูลรายการและราคา ณ เวลาที่สั่งเป็นของตนเอง ไม่ต้องย้อนไปถาม Catalog Service ทุกครั้งที่ต้องใช้ยอดของออเดอร์</li>
+<li><b>ขั้นที่ 3 และ 4:</b> Order Service ไม่ติดต่อ Payment Gateway เอง แต่ขอผ่าน Payment Service ซึ่งเป็นเจ้าของงานชำระเงิน และใช้ Idempotency Key เพื่อไม่ให้การส่งซ้ำกลายเป็นการตัดเงินซ้ำ</li>
+<li><b>ขั้นที่ 5:</b> Callback ต้องมีลายเซ็นและต้องถูกตรวจ ตรงกับ FR-06 (ตรวจสอบความถูกต้องของ Callback)</li>
+<li><b>ขั้นที่ 6 และ 7:</b> Payment Service ไม่ได้เข้าไปแก้สถานะออเดอร์เอง แต่ประกาศ Event ให้ Order Service ซึ่งเป็นเจ้าของ Order State Machine เปลี่ยนสถานะเอง คำว่า "อย่างปลอดภัย" หมายรวมถึงกรณีที่ Event เดิมถูกส่งมาซ้ำ ซึ่งอธิบายในหัวข้อ 8.2</li>
+<li><b>ขั้นที่ 10:</b> การแจ้งเตือนอยู่นอกเส้นทางหลัก ถ้า Notification Service ช้าหรือล่ม ออเดอร์ยังเดินต่อได้ ตรงกับเหตุผลข้อที่ 3 ใน ADR-001</li>
+</ul></div>
+
+<h3 id="s8-2">8.2 เมื่อเกิดความล้มเหลวระหว่างบริการ</h3>
+<p>ในระบบ Distributed บริการหนึ่งอาจตอบช้า ข้อความอาจมาซ้ำ หรือขั้นถัดไปอาจทำไม่ได้ การออกแบบต้องบอกล่วงหน้าว่าแต่ละกรณีระบบจะทำอย่างไร</p>
+<div class="table-wrap"><table>
+<thead><tr><th>กรณี</th><th>สิ่งที่ระบบต้องทำ</th><th>หลักคิด</th></tr></thead>
+<tbody>
+<tr><td>Payment Gateway ตอบช้า</td><td>Payment Service ไม่สรุปว่าจ่ายสำเร็จเพียงเพราะ Timeout ต้องสอบถามสถานะหรือรอ Callback พร้อมกระทบยอด</td><td>Timeout บอกเพียงว่า "ยังไม่ได้คำตอบ" ไม่ได้บอกว่าสำเร็จหรือล้มเหลว</td></tr>
+<tr><td>Message ส่งซ้ำ</td><td>Consumer ตรวจ Event ID ที่เคยประมวลผล และทำงานซ้ำได้อย่างปลอดภัย</td><td>ผู้รับต้องทนต่อข้อความซ้ำได้ (Idempotent)</td></tr>
+<tr><td>ร้านปฏิเสธหลังจ่ายเงิน</td><td>Workflow เรียกคืนเงินผ่าน Payment Service หรือส่งให้เจ้าหน้าที่ตรวจสอบ</td><td>ย้อนผลทางธุรกิจด้วยขั้นตอนชดเชย ไม่ใช่การ Rollback ฐานข้อมูล</td></tr>
+<tr><td>หาไรเดอร์ไม่ได้</td><td>คำสั่งซื้อไม่หาย ต้องมีสถานะ <code>WAITING_FOR_RIDER</code> และนโยบาย Timeout</td><td>สถานะรอต้องมีชื่อชัดเจนและมีกำหนดเวลา</td></tr>
+</tbody></table></div>
+<p>กรณีทั้ง 4 นี้เชื่อมกับข้อกำหนดก่อนหน้า: กรณีแรกและกรณีที่สองตอบ NFR ด้าน Reliability (Callback ซ้ำต้องไม่เปลี่ยนสถานะผิด และ Retry อย่างปลอดภัย) กรณีที่สามใช้ FR-12 Refund และ FR-11 Support ส่วนการ "กระทบยอด" ตอบ NFR ด้าน Data Integrity</p>
+
+<h3 id="s8-3">8.3 Distributed Transaction และ Saga</h3>
+<p>ในระบบเดิมที่มีฐานข้อมูลเดียว การสร้างออเดอร์และบันทึกการชำระเงินอยู่ใน Transaction เดียวกันได้ แต่เมื่อแต่ละบริการมีฐานข้อมูลของตนเอง จะทำเช่นนั้นไม่ได้อีก หลักการมี 2 ข้อ</p>
+<div class="grid-2">
+<div class="box key"><span class="box-title">📌 Saga</span>
+<p><b>ไม่ควรพึ่ง Transaction ฐานข้อมูลเดียวที่ครอบทุกบริการ</b> ให้แต่ละบริการบันทึกธุรกรรมภายในของตน แล้วประสานเป็น Saga ซึ่งมี<b>ขั้นตอนชดเชย</b>เมื่อธุรกิจล้มเหลว</p>
+<p>ตัวอย่างจากหัวข้อ 8.2: ชำระเงินสำเร็จแล้วแต่ร้านปฏิเสธ ขั้นตอนชดเชยคือการคืนเงินผ่าน Payment Service</p></div>
+<div class="box key"><span class="box-title">📌 Transactional Outbox</span>
+<p>ใช้เพื่อทำให้ <b>“บันทึกข้อมูลธุรกิจ”</b> และ <b>“บันทึก Event สำหรับส่ง”</b> อยู่ใน Transaction เดียวกันภายในบริการ ก่อนเผยแพร่ Event ด้วย Worker</p>
+<p>ตัวอย่าง: Payment Service บันทึกผลการชำระเงินพร้อมกับบันทึก Event <code>PaymentSucceeded</code> ที่รอส่ง จากนั้น Worker จึงนำ Event ไปเผยแพร่</p></div>
+</div>
+<p>ลำดับการทำงานของ Transactional Outbox ภายในบริการหนึ่ง</p>
+<div class="flow"><span>Transaction เดียวในฐานข้อมูลของบริการ: บันทึกข้อมูลธุรกิจ + บันทึก Event สำหรับส่ง</span><b>→</b><span>Worker อ่าน Event ที่บันทึกไว้</span><b>→</b><span>เผยแพร่ Event</span></div>
+<p>เหตุที่ต้องทำเช่นนี้คือ การบันทึกฐานข้อมูลและการส่ง Event เป็นงานสองอย่างที่อาจสำเร็จเพียงอย่างเดียว หากบันทึกข้อมูลสำเร็จแต่ Event หาย บริการอื่นจะไม่รู้ว่าเกิดอะไรขึ้น เมื่อบันทึกทั้งสองสิ่งไว้ใน Transaction เดียวกัน ทั้งคู่จะสำเร็จหรือไม่สำเร็จพร้อมกัน และ Worker ส่ง Event ตามหลังได้ ทบทวนแนวคิดการสื่อสารแบบ Asynchronous และความท้าทายของ Microservices ได้ที่ <a href="ch4-microservices.html">หัวข้อ 4.2</a></p>
+
+<h2 id="step-9">STEP 9 ข้อมูล การทดสอบ ความปลอดภัย และ Deployment</h2>
+<p>STEP นี้ลงรายละเอียด 4 เรื่องที่ทำให้การออกแบบใช้งานได้จริง คือโครงสร้างข้อมูลของแต่ละบริการ แผนทดสอบ แนวทาง Deploy และการดำเนินงาน และตัวอย่างเป้าหมายระดับบริการ</p>
+
+<h3 id="s9-1">9.1 ชุดข้อมูลหลักแยกตามบริการ</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>ที่เก็บข้อมูล</th><th>ตารางและคอลัมน์หลัก</th></tr></thead>
+<tbody>
+<tr><td>Customer DB</td><td><code>customers(id, email, role)</code></td></tr>
+<tr><td>Catalog DB</td><td><code>restaurants(id, name)</code><br><code>menu_items(id, restaurant_id, name, price)</code></td></tr>
+<tr><td>Order DB</td><td><code>orders(id, customer_id, status, total)</code><br><code>order_items(order_id, menu_item_id, qty, price_snapshot)</code></td></tr>
+<tr><td>Payment DB</td><td><code>payments(id, order_id, provider_ref, status)</code><br><code>refunds(id, payment_id, status)</code></td></tr>
+<tr><td>Merchant DB</td><td><code>merchant_orders(order_id, restaurant_id, decision, prep_minutes)</code></td></tr>
+<tr><td>Delivery DB</td><td><code>delivery_tasks(id, order_id, rider_id, status)</code></td></tr>
+<tr><td>Notification Store</td><td><code>notification_jobs(id, event_id, channel, status)</code></td></tr>
+</tbody></table></div>
+<div class="box warn"><span class="box-title">⚠️ Reference เชิงตรรกะ ไม่ใช่ Foreign Key ข้ามฐานข้อมูล</span>
+<p>หากบันทึก Customer ID หรือ Order ID ในบริการอื่น ให้ถือเป็น <b>Reference เชิงตรรกะ</b> ไม่ใช่ Foreign Key ข้ามฐานข้อมูลที่บริการอื่นควบคุม</p>
+<p>ตัวอย่างในตารางข้างต้น: <code>orders.customer_id</code> ใน Order DB อ้างถึงลูกค้าที่อยู่ใน Customer DB และ <code>payments.order_id</code>, <code>merchant_orders.order_id</code>, <code>delivery_tasks.order_id</code> อ้างถึงออเดอร์ที่อยู่ใน Order DB ค่าเหล่านี้เป็นเพียงรหัสอ้างอิง ฐานข้อมูลของบริการหนึ่งไม่ได้ผูกข้อบังคับเข้ากับตารางของอีกบริการ</p></div>
+<p>ข้อสังเกตเพิ่มเติมจากโครงสร้างข้อมูล</p>
+<ul>
+<li><code>order_items.price_snapshot</code> คือราคาที่เก็บไว้ตอนสร้างออเดอร์ ตรงกับขั้นที่ 2 ของ Happy Path (เก็บ Snapshot รายการและราคา) แยกจาก <code>menu_items.price</code> ซึ่งเป็นราคาปัจจุบันที่ Catalog Service เป็นเจ้าของ</li>
+<li><code>payments.provider_ref</code> เก็บรหัสอ้างอิงของผู้ให้บริการชำระเงิน และตาราง <code>refunds</code> รองรับ FR-12 ทั้งสองช่วยให้ตรวจสอบย้อนกลับและกระทบยอดได้ตาม NFR ด้าน Data Integrity</li>
+<li><code>merchant_orders.decision</code> และ <code>prep_minutes</code> รองรับ FR-07 (รับหรือปฏิเสธออเดอร์ และเวลาเตรียมอาหาร)</li>
+<li><code>notification_jobs.event_id</code> เก็บรหัสของ Event ที่เป็นต้นเหตุของงานแจ้งเตือน ซึ่งใช้ตรวจงานซ้ำได้ตามแนวทางในหัวข้อ 8.2</li>
+</ul>
+
+<h3 id="s9-2">9.2 แผนทดสอบ</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>ประเภทการทดสอบ</th><th>สิ่งที่ตรวจใน FoodFlow</th></tr></thead>
+<tbody>
+<tr><td>Unit Test</td><td>คำนวณราคา และกฎเปลี่ยนสถานะ Order ถูกต้อง</td></tr>
+<tr><td>Contract Test</td><td>Request/Response และ Event Schema ทำงานร่วมกับผู้ใช้บริการเดิม</td></tr>
+<tr><td>Integration Test</td><td>Payment Gateway Sandbox, Database, Broker และ Outbox</td></tr>
+<tr><td>Resilience Test</td><td>จำลอง Payment Timeout, Consumer ล่ม และ Network Delay</td></tr>
+<tr><td>Load Test</td><td>ตรวจ P95 ของ Search และ Order Service ระหว่างพีก</td></tr>
+<tr><td>Security Test</td><td>ตรวจสิทธิ์ข้ามร้านและการแก้ไขข้อมูลไรเดอร์ และตรวจ Callback Signature</td></tr>
+</tbody></table></div>
+<p>แผนทดสอบนี้ไม่ได้ตั้งขึ้นลอย ๆ แต่ละประเภทย้อนกลับไปพิสูจน์ข้อกำหนดและการออกแบบก่อนหน้า</p>
+<ul>
+<li><b>Unit Test</b> ตรวจตรรกะภายในบริการเดียว เช่น กฎเปลี่ยนสถานะของ Order State Machine ที่ Order Service เป็นเจ้าของ (หัวข้อ 7.1) และการคำนวณราคา</li>
+<li><b>Contract Test</b> พิสูจน์ NFR ด้าน Maintainability ที่ให้ทีมออกเวอร์ชันได้เองโดยสัญญา API ยังเข้ากันได้ย้อนหลัง และเป็นสิ่งที่ต้องทำในระยะสามของ Migration</li>
+<li><b>Integration Test</b> ตรวจจุดเชื่อมต่อจริงของบริการ ได้แก่ Payment Gateway (ผ่าน Sandbox ซึ่งเป็นสภาพแวดล้อมสำหรับทดลอง) Database, Broker และ Outbox ที่อธิบายในหัวข้อ 8.3</li>
+<li><b>Resilience Test</b> จำลองกรณีล้มเหลวในหัวข้อ 8.2 เพื่อดูว่า Timeout, Retry และการรับข้อความซ้ำทำงานตามที่ออกแบบ</li>
+<li><b>Load Test</b> พิสูจน์ NFR ด้าน Performance และ Scalability ค่า P95 คือค่าที่คำขอ 95% ทำได้ไม่เกินค่านั้น ตรงกับเป้าหมาย "คำขอ Search 95% ตอบกลับไม่เกิน 700 มิลลิวินาที" และตรงกับข้อควรระวังท้าย STEP 3 ว่าค่า Latency ต้องพิสูจน์ด้วย Load Test</li>
+<li><b>Security Test</b> พิสูจน์ NFR ด้าน Security (สิทธิ์ตามบทบาท) เช่น ร้านหนึ่งต้องไม่เข้าถึงข้อมูลของอีกร้าน ข้อมูลไรเดอร์ต้องแก้ไขได้เฉพาะผู้มีสิทธิ์ และ Callback ที่ลายเซ็นไม่ถูกต้องต้องไม่ผ่าน</li>
+</ul>
+
+<h3 id="s9-3">9.3 Deployment และ Operations</h3>
+<p>เส้นทางของคำขอเมื่อ Deploy จริง</p>
+<div class="flow"><span>Client</span><b>→</b><span>CDN/API Gateway</span><b>→</b><span>Containerized Services</span><b>→</b><span>Service-Owned Data Stores</span></div>
+<div class="table-wrap"><table>
+<thead><tr><th>ด้าน</th><th>สิ่งที่กำหนด</th></tr></thead>
+<tbody>
+<tr><td>CI/CD</td><td>แยกรายบริการ โดยต้องมี Unit/Contract Test และ Deployment Strategy เช่น Canary</td></tr>
+<tr><td>การเฝ้าระวัง</td><td>กำหนด Centralized Logs, Distributed Tracing และ Metrics พร้อม Alert ตาม Service Level Indicators</td></tr>
+<tr><td>ความปลอดภัยและการกู้คืน</td><td>จัดการ Secrets ผ่าน Secret Manager, TLS In Transit, Least Privilege, Backups และแผน Disaster Recovery</td></tr>
+</tbody></table></div>
+<p>อธิบายคำศัพท์ในตาราง</p>
+<ul>
+<li><b>Containerized Services:</b> บริการแต่ละตัวบรรจุใน Container ซึ่งทีมมีประสบการณ์อยู่แล้วตามหัวข้อ 3.3</li>
+<li><b>Service-Owned Data Stores:</b> ที่เก็บข้อมูลที่แต่ละบริการเป็นเจ้าของ ตามหัวข้อ 7.1 และ 9.1</li>
+<li><b>Canary:</b> วิธีปล่อยรุ่นใหม่ให้ผู้ใช้ส่วนน้อยก่อน เมื่อไม่พบปัญหาจึงขยายไปทั้งหมด</li>
+<li><b>Centralized Logs, Distributed Tracing, Metrics:</b> รวม Log ของทุกบริการไว้ที่เดียว ติดตามคำขอเดียวข้ามหลายบริการ และวัดค่าการทำงานเป็นตัวเลข ทั้งหมดนี้ตอบ NFR ด้าน Observability (ติดตาม Order ID ข้ามบริการได้)</li>
+<li><b>Service Level Indicators (SLI):</b> ตัวชี้วัดระดับบริการที่วัดจริง เช่น สัดส่วนคำขอที่สำเร็จ ใช้เป็นฐานของ Alert</li>
+<li><b>TLS In Transit:</b> เข้ารหัสข้อมูลระหว่างส่ง <b>Least Privilege:</b> ให้สิทธิ์เท่าที่จำเป็นเท่านั้น</li>
+</ul>
+
+<h3 id="s9-4">9.4 ตัวอย่าง SLO</h3>
+<p><b>SLO (Service Level Objective)</b> คือเป้าหมายระดับบริการที่ทีมตั้งไว้กับตัวชี้วัดหนึ่ง</p>
+<div class="box sample"><span class="box-title">📄 ตัวอย่าง SLO ของ FoodFlow</span>
+<b>Order API Availability ≥ 99.95%</b> ตามสมมติฐาน</div>
+<div class="box key"><span class="box-title">📌 Error Budget มีไว้ตัดสินใจ ไม่ใช่มีไว้รายงาน</span>
+<p><b>Error Budget</b> ต้องใช้ในการตัดสินใจ<b>เร่ง Deploy</b> หรือ<b>หยุดเพิ่มความเสี่ยง</b> ไม่ใช่เพียงรายงานตัวเลข</p>
+<p>ขยายความ: เมื่อตั้งเป้า 99.95% ส่วนที่เหลือ 0.05% คือปริมาณความผิดพลาดที่ยอมรับได้ ซึ่งเรียกว่า Error Budget ถ้างบนี้ยังเหลือมาก ทีมปล่อยรุ่นใหม่ได้เร็ว ถ้าใกล้หมด ทีมควรชะลอการเปลี่ยนแปลงที่เพิ่มความเสี่ยงและหันไปแก้ความเสถียรก่อน</p></div>
+
+<h2 id="step-10">STEP 10 วิเคราะห์การเติบโต Workshop และสรุป</h2>
+<p>STEP สุดท้ายมองไปข้างหน้า: หลังใช้งานจริงจะรู้ได้อย่างไรว่าการแบ่งบริการยังเหมาะอยู่ จากนั้นฝึกคิดด้วยคำถาม Workshop และปิดด้วยข้อสรุปของกรณีศึกษา</p>
+
+<h3 id="s10-1">10.1 สัญญาณที่บอกว่าการแบ่ง Microservices ยังไม่เหมาะ</h3>
+<div class="box warn"><span class="box-title">⚠️ สัญญาณเตือน 4 ข้อ</span>
+<ul>
+<li>ทีมต้องแก้หลายบริการทุกครั้งที่เพิ่มฟีเจอร์ง่าย ๆ</li>
+<li>Cross-Service Calls มากจน Latency สูงและระบบเปราะบาง</li>
+<li>ไม่มี API Contract และ Observability ที่เชื่อถือได้</li>
+<li>ค่า Cloud/Operations เพิ่มขึ้น แต่การ Deploy หรือ Scale ไม่ได้อิสระจริง</li>
+</ul>
+<p><b>สิ่งที่ควรทำ:</b> ทบทวน Service Boundaries และพิจารณา<b>รวมบริการที่แยกละเอียดเกินไป</b></p></div>
+<p>สัญญาณทั้ง 4 ข้อคือด้านกลับของประโยชน์ที่ ADR-001 คาดหวัง ถ้าจ่ายต้นทุนของระบบ Distributed แล้วแต่ไม่ได้ความเป็นอิสระในการ Deploy และ Scale กลับมา แปลว่าขอบเขตบริการยังไม่ถูกต้อง ซึ่งตรงกับเงื่อนไขทบทวนใน ADR ("พบว่า Domain Boundaries ยังไม่เสถียร")</p>
+
+<h3 id="s10-2">10.2 Workshop สำหรับนักศึกษา</h3>
+<div class="box task"><span class="box-title">✍️ กิจกรรม: ตอบคำถาม 5 ข้อจากกรณีศึกษา FoodFlow</span>
+<p>ตอบคำถามแต่ละข้อด้วยตนเองก่อน โดยอ้างถึงบริการ ข้อมูล และกลไกที่เรียนใน STEP 7 ถึง STEP 9 แล้วจึงเปิดแนวเฉลยเพื่อเทียบคำตอบ</p>
+<ol>
+<li>ถ้า Notification Service ล่มระหว่างลูกค้ากดยืนยันออเดอร์ ระบบควรทำอย่างไร</li>
+<li>เหตุใด Order Service ไม่ควรเขียนตาราง <code>payments</code> โดยตรง</li>
+<li>หาก <code>PaymentSucceeded</code> ถูกส่งสองครั้ง จะป้องกันสถานะหรือยอดเงินผิดอย่างไร</li>
+<li>เมื่อ Search โตมากแต่ Payment ยังโหลดต่ำ ควรปรับระบบอย่างไร</li>
+<li>ปัญหาอะไรที่ Microservices ไม่ได้แก้โดยอัตโนมัติ</li>
+</ol></div>
+<details class="quiz"><summary>คำถาม 1: ถ้า Notification Service ล่มระหว่างลูกค้ากดยืนยันออเดอร์ ระบบควรทำอย่างไร</summary>
+<p><b>แนวเฉลย:</b> Checkout ไม่ควรรอ Notification ให้ใช้ Event/Queue, Outbox, Retry และตรวจงานซ้ำโดย Idempotency</p>
+<p><b>ขยายความ:</b> การแจ้งเตือนเป็นงานที่ยอมหน่วงได้ (หัวข้อ 1.2 และ 3.1) จึงส่งเป็น Event เข้าคิวไว้ เมื่อ Notification Service กลับมาก็ประมวลผลงานที่ค้าง Outbox ช่วยให้ Event ไม่หายแม้ส่งไม่ได้ในตอนนั้น Retry ทำให้ส่งใหม่ได้ และ Idempotency กันไม่ให้ลูกค้าได้รับแจ้งเตือนซ้ำจากการ Retry</p></details>
+<details class="quiz"><summary>คำถาม 2: เหตุใด Order Service ไม่ควรเขียนตาราง payments โดยตรง</summary>
+<p><b>แนวเฉลย:</b> ละเมิด Data Ownership เพิ่ม Coupling และทำให้ทีม Payment เปลี่ยน Schema ได้ยาก</p>
+<p><b>ขยายความ:</b> ตาราง <code>payments</code> อยู่ใน Payment DB ซึ่ง Payment Service เป็นเจ้าของ (หัวข้อ 7.1 และ 9.1) และกติกาในหัวข้อ 7.2 ห้ามเข้าถึงตารางของบริการอื่นโดยตรง Order Service ต้องขอผ่าน API ของ Payment Service หรือรับ Event แทน</p></details>
+<details class="quiz"><summary>คำถาม 3: หาก PaymentSucceeded ถูกส่งสองครั้ง จะป้องกันสถานะหรือยอดเงินผิดอย่างไร</summary>
+<p><b>แนวเฉลย:</b> Consumer Deduplication ด้วย Event ID, State Transition ที่ปลอดภัย และ Payment Idempotency</p>
+<p><b>ขยายความ:</b> มีการป้องกัน 3 ชั้น ชั้นแรก ผู้รับ (Consumer) จำ Event ID ที่เคยประมวลผลแล้วและข้ามตัวที่ซ้ำ ชั้นที่สอง กฎเปลี่ยนสถานะของ Order State Machine ทำให้ออเดอร์ที่เป็น <code>PAID</code> แล้วไม่ถูกเปลี่ยนสถานะผิดเมื่อได้รับ Event เดิมอีกครั้ง ชั้นที่สาม Payment Service ใช้ Idempotency Key กับ Payment Gateway จึงไม่เกิดการตัดเงินซ้ำ</p></details>
+<details class="quiz"><summary>คำถาม 4: เมื่อ Search โตมากแต่ Payment ยังโหลดต่ำ ควรปรับระบบอย่างไร</summary>
+<p><b>แนวเฉลย:</b> เพิ่ม Search Instances/Index Capacity ตาม Metrics ไม่จำเป็นต้องเพิ่ม Payment Instances</p>
+<p><b>ขยายความ:</b> นี่คือประโยชน์ของการขยายเฉพาะส่วน ซึ่งเป็นเกณฑ์น้ำหนัก 25% ในหัวข้อ 4.2 การตัดสินใจเพิ่มกำลังต้องอิง Metrics ที่วัดจริง ไม่ใช่การคาดเดา</p></details>
+<details class="quiz"><summary>คำถาม 5: ปัญหาอะไรที่ Microservices ไม่ได้แก้โดยอัตโนมัติ</summary>
+<p><b>แนวเฉลย:</b> กฎธุรกิจผิด ข้อมูลไม่สอดคล้อง การสื่อสารข้ามทีมที่ไม่ดี คุณภาพโค้ดต่ำ และความปลอดภัย</p>
+<p><b>ขยายความ:</b> Microservices เป็นวิธีจัดโครงสร้างและการ Deploy ไม่ได้ทำให้เนื้องานข้างในถูกต้องขึ้นเอง สอดคล้องกับข้อควรระวังท้าย STEP 3 ที่ว่าค่า SLA/Latency ก็ไม่ได้ถูกรับประกันโดยอัตโนมัติเช่นกัน</p></details>
+
+<h3 id="s10-3">10.3 ข้อสรุป</h3>
+<p>ภายใต้บริบท FoodFlow ที่มี<b>หลายทีม หลายโดเมนธุรกิจ และปริมาณโหลดแตกต่างกัน</b> Microservices เป็นทางเลือกที่มีเหตุผล โดยเฉพาะเมื่อใช้กับ Event-Driven สำหรับงาน Async แต่ต้องยอมรับภาระด้าน <b>Distributed Systems, Data Consistency, Monitoring และ DevOps</b></p>
+<div class="box key"><span class="box-title">📌 บทเรียนสำคัญ</span>
+ควรเลือกสถาปัตยกรรมจาก <b>Requirements และข้อจำกัด</b> โดยบันทึก Trade-offs ที่ยอมรับไว้ให้ชัดเจน ไม่ใช่เพราะเทคโนโลยีใดดูทันสมัย</div>
+
+<h2 id="h-64d3332">ภาคผนวก: ตารางสรุปการตัดสินใจและขอบเขตบริการ</h2>
+<p>ตารางแรกสรุปคะแนนดิบของการตัดสินใจ (ชุดเดียวกับหัวข้อ 5.2 โดยใช้ชื่อเกณฑ์แบบย่อ) ใช้ทบทวนก่อนสอบหรือเป็นแบบสำหรับทำตารางของโครงงานตนเอง</p>
+<div class="table-wrap"><table>
+<thead><tr><th>เกณฑ์ (น้ำหนัก)</th><th>Layered</th><th>Microservices</th><th>Event-Driven</th></tr></thead>
+<tbody>
+<tr><td>Scale เฉพาะส่วน (25%)</td><td>2</td><td>5</td><td>4</td></tr>
+<tr><td>Deploy อิสระ (25%)</td><td>2</td><td>5</td><td>3</td></tr>
+<tr><td>Fault Isolation (20%)</td><td>2</td><td>4</td><td>4</td></tr>
+<tr><td>ต้นทุน/ดูแลง่าย (15%)</td><td>5</td><td>2</td><td>2</td></tr>
+<tr><td>Consistency (10%)</td><td>5</td><td>2</td><td>2</td></tr>
+<tr><td>ธุรกิจใหม่ (5%)</td><td>3</td><td>5</td><td>4</td></tr>
+</tbody></table></div>
+<p>เมื่อคูณน้ำหนักแล้วได้คะแนนรวม Layered 2.80, Microservices 4.05 และ Event-Driven 3.25 ตามหัวข้อ 5.2</p>
+<p>ตารางที่สองรวมขอบเขตบริการจากภาพรวมของ STEP 7 หัวข้อ 7.1 และหัวข้อ 9.1 ไว้ในที่เดียว เพื่อให้เห็นว่าบริการใดเป็นเจ้าของข้อมูลชุดใด</p>
+<div class="table-wrap compact"><table>
+<thead><tr><th>บริการ</th><th>ความรับผิดชอบ</th><th>ที่เก็บข้อมูล</th><th>ตารางหลัก</th></tr></thead>
+<tbody>
+<tr><td>Customer Service</td><td>บัญชีผู้ใช้ โปรไฟล์ และสิทธิ์</td><td>Customer Database</td><td><code>customers</code></td></tr>
+<tr><td>Catalog Service</td><td>ร้าน เมนู ราคา และความพร้อมขาย</td><td>Catalog Database</td><td><code>restaurants</code>, <code>menu_items</code></td></tr>
+<tr><td>Search Service</td><td>ดัชนีสำหรับค้นหา สร้างจากข้อมูลที่ Catalog เผยแพร่</td><td>Search Index</td><td></td></tr>
+<tr><td>Order Service</td><td>คำสั่งซื้อ สถานะทางธุรกิจ Order ID และ Order State Machine</td><td>Order Database</td><td><code>orders</code>, <code>order_items</code></td></tr>
+<tr><td>Payment Service</td><td>เริ่มชำระ ยืนยันผล คืนเงิน และ Payment Idempotency (ต่อ Payment Gateway ภายนอก)</td><td>Payment Database</td><td><code>payments</code>, <code>refunds</code></td></tr>
+<tr><td>Merchant Service</td><td>การรับหรือปฏิเสธออเดอร์ และเวลาเตรียมอาหาร</td><td>Merchant Database</td><td><code>merchant_orders</code></td></tr>
+<tr><td>Delivery Service</td><td>จัดสรรไรเดอร์ ตำแหน่ง และสถานะส่งอาหาร (ต่อ Maps API ภายนอก)</td><td>Delivery Database</td><td><code>delivery_tasks</code></td></tr>
+<tr><td>Notification Service</td><td>ส่ง Push/Email แบบ Asynchronous พร้อม Retry</td><td>Notification Store</td><td><code>notification_jobs</code></td></tr>
+</tbody></table></div>
+
+<h2 id="h-c85598f">สรุปและทบทวน 6.4</h2>
+<div class="box key"><span class="box-title">📌 ประเด็นสำคัญ</span>
+<ul>
+<li>FoodFlow เลือก <b>Domain-Oriented Microservices ร่วมกับ Events</b> เพราะบริบทมี 4 ทีม หลายโดเมนธุรกิจ และโหลดของ Search, Order และ Tracking ไม่เหมือนกัน คะแนนถ่วงน้ำหนักคือ Layered 2.80, Microservices 4.05, Event-Driven 3.25</li>
+<li>คะแนนเป็นตัวอย่างเชิงการสอน ถ้าทีมเล็กและโหลดต่ำ ผลอาจกลับไปเอื้อต่อ Modular Monolith และ ADR ต้องระบุเงื่อนไขทบทวนไว้</li>
+<li>แบ่งบริการตามธุรกิจ 8 บริการหลัง API Gateway แต่ละบริการเป็นเจ้าของข้อมูลของตน ห้ามอ่านตารางของบริการอื่นโดยตรงแม้ในช่วง Migration</li>
+<li>ใช้ HTTP/REST หรือ gRPC เมื่อต้องได้ผลทันที ใช้ Event Broker เมื่อไม่ต้องรอ และกำหนด API Contract, Correlation ID, Timeout, Retry With Backoff, Idempotency Key</li>
+<li>ไม่ใช้ Transaction เดียวครอบทุกบริการ ใช้ Saga ที่มีขั้นตอนชดเชย และ Transactional Outbox เพื่อไม่ให้ Event หาย</li>
+<li>Migration ทำ 4 ระยะ เริ่มจากจัดโมดูลและเจ้าของข้อมูล แยก Search กับ Notification ก่อน แล้วจึงแยกธุรกรรมหลักด้วย Strangler และย้ายข้อมูลพร้อมแผน Rollback</li>
+<li>เป้าหมายคุณภาพต้องพิสูจน์ด้วยการทดสอบและ Monitoring ไม่ใช่สิ่งที่ Microservices รับประกันให้เอง</li>
+</ul></div>
+<details class="quiz"><summary>คำถามทบทวน 1: ข้อมูลใดใน STEP 1 ถึง 3 ที่ทำให้เกณฑ์ "ขยายเฉพาะส่วน" และ "Deploy อิสระ" ได้น้ำหนักรวมกันถึง 50%</summary>
+<p>ปัญหาของระบบเดิม (การปล่อยรุ่นกระทบทั้งระบบ และคำสั่งซื้อช่วงเที่ยงทำให้หน้าค้นหาร้านกับติดตามไรเดอร์ช้าไปด้วย) ลักษณะโหลดที่ไม่เท่ากัน (Search สูงต่อเนื่อง Checkout สูงช่วงมื้ออาหาร) การมีทีมพัฒนา 4 ทีมที่ต้อง Deploy ส่วนของตนโดยไม่หยุดแพลตฟอร์ม เป้าหมายให้ขยายเฉพาะส่วนเพื่อคุมต้นทุน และ NFR ด้าน Scalability ที่ให้ขยาย Order Service แยกจาก Search ได้</p></details>
+<details class="quiz"><summary>คำถามทบทวน 2: เหตุใดจึงไม่ควรแยก Controller, Service และ Repository ออกเป็นสาม Microservices</summary>
+<p>เพราะเป็นการแบ่งตามเทคนิค ไม่ใช่ตามธุรกิจ จะสร้างคำขอข้ามเครือข่ายโดยไม่มีขอบเขตโดเมนที่มีความหมาย บริการควรแบ่งตามความรับผิดชอบทางธุรกิจ เช่น Order รับผิดชอบวงจรชีวิตออเดอร์ และ Payment รับผิดชอบการชำระเงิน</p></details>
+<details class="quiz"><summary>คำถามทบทวน 3: Database per Service หมายความว่าต้องมีเครื่องเซิร์ฟเวอร์ฐานข้อมูลแยกสำหรับทุกบริการหรือไม่</summary>
+<p>ไม่จำเป็น Database per Service เป็นหลักการด้านความเป็นเจ้าของข้อมูล ฐานข้อมูลอาจอยู่ใน Cluster เดียวกันได้ แต่ต้องแยกสิทธิ์ Schema และการ Deploy อย่างเหมาะสม และรหัสอย่าง Customer ID หรือ Order ID ที่บันทึกในบริการอื่นให้ถือเป็น Reference เชิงตรรกะ ไม่ใช่ Foreign Key ข้ามฐานข้อมูล</p></details>
+<details class="quiz"><summary>คำถามทบทวน 4: เมื่อ Payment Gateway ตอบช้าจนเกิด Timeout เหตุใด Payment Service จึงไม่ควรสรุปผลทันที และควรทำอย่างไร</summary>
+<p>Timeout ไม่ได้บอกว่าการชำระเงินสำเร็จหรือล้มเหลว จึงห้ามสรุปว่าจ่ายสำเร็จเพียงเพราะ Timeout Payment Service ต้องสอบถามสถานะจาก Gateway หรือรอ Callback พร้อมกระทบยอด และการส่งคำขอซ้ำต้องใช้ Idempotency Key เพื่อไม่ให้เกิดธุรกรรมซ้ำ</p></details>
+<details class="quiz"><summary>คำถามทบทวน 5: ADR-001 ระบุเงื่อนไขทบทวนไว้อย่างไร และสัญญาณใดในหัวข้อ 10.1 ที่บอกว่าควรรวมบริการ</summary>
+<p>เงื่อนไขทบทวนคือ จำนวนทีมลดลงอย่างมาก โหลดจริงต่ำกว่าสมมติฐาน ค่า Operate สูงเกินงบ หรือพบว่า Domain Boundaries ยังไม่เสถียร ส่วนสัญญาณที่ควรทบทวนขอบเขตและพิจารณารวมบริการที่แยกละเอียดเกินไป ได้แก่ ต้องแก้หลายบริการทุกครั้งที่เพิ่มฟีเจอร์ง่าย ๆ มี Cross-Service Calls มากจน Latency สูงและระบบเปราะบาง ไม่มี API Contract และ Observability ที่เชื่อถือได้ และค่า Cloud/Operations เพิ่มขึ้นแต่ Deploy หรือ Scale ไม่ได้อิสระจริง</p></details>
+<details class="quiz"><summary>คำถามทบทวน 6: Transactional Outbox แก้ปัญหาอะไร และทำงานอย่างไร</summary>
+<p>ทำให้การบันทึกข้อมูลธุรกิจและการบันทึก Event สำหรับส่งอยู่ใน Transaction เดียวกันภายในบริการ จากนั้น Worker จึงนำ Event ไปเผยแพร่ ข้อมูลธุรกิจกับ Event จึงไม่ขัดแย้งกัน ใช้คู่กับ Saga ซึ่งให้แต่ละบริการบันทึกธุรกรรมภายในของตนและมีขั้นตอนชดเชยเมื่อธุรกิจล้มเหลว</p></details>
+
+<div class="box bridge"><span class="box-title">➡️ ต่อไป: 6.5 กรณีศึกษา SmartCampus Alert</span>
+FoodFlow ใช้ Event เป็นเพียงกลไกเสริมสำหรับงานที่ไม่ต้องรอ กรณีศึกษาถัดไปเป็นโจทย์ที่ Event กลายเป็นแกนหลักของระบบ ผู้เรียนจะได้ใช้ขั้นตอนเดิม (ความต้องการ เกณฑ์ คะแนน ADR และการออกแบบ) กับบริบทใหม่ แล้วเทียบว่าเหตุใดคำตอบจึงเปลี่ยนเป็น Event-Driven <a href="ch6-smartcampus.html">ไปหน้าถัดไป</a></div>
+<p class="sources">ที่มา: เรียบเรียงจาก <a class="orig" href="../ch6/%E0%B8%81%E0%B8%A3%E0%B8%93%E0%B8%B5%E0%B8%A8%E0%B8%B6%E0%B8%81%E0%B8%A9%E0%B8%B2_Microservices_%E0%B8%A3%E0%B8%B0%E0%B8%9A%E0%B8%9A_Food.pdf" target="_blank" rel="noopener" title="เปิดไฟล์ต้นฉบับ"><code>ch6/กรณีศึกษา_Microservices_ระบบ_Food.pdf</code></a></p>
+
+</article></main>
+</body>
+</html>

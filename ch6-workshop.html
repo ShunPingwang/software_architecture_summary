@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6.6 Workshop เลือกสถาปัตยกรรมให้ CampusService Hub · สถาปัตยกรรมซอฟต์แวร์ 819710</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/toc.js"></script>
+<script src="assets/site.js"></script>
+</head>
+<body>
+<main><article class="content">
+
+<div class="chapter-kicker">บทที่ 6 · Workshop</div>
+<h1>6.6 Workshop: การพิจารณาเลือกสถาปัตยกรรมซอฟต์แวร์ให้ CampusService Hub</h1>
+<p class="lead">หน้านี้คือใบงานฉบับเต็มที่ให้ผู้เรียนลงมือวิเคราะห์ เปรียบเทียบ และตัดสินใจเลือกสถาปัตยกรรมด้วยตนเองทั้ง 7 STEP โดยมีตัวเลือกให้พิจารณา 3 รูปแบบ คือ Layered Architecture, Microservices และ Event-Driven Architecture กับโจทย์ระบบรับคำร้องและนัดหมายบริการนักศึกษาของมหาวิทยาลัยที่ชื่อ CampusService Hub</p>
+
+<div class="box bridge"><span class="box-title">🔗 เชื่อมจากหน้าก่อน</span>ผู้เรียนได้เรียนหลักการและกระบวนการตัดสินใจใน <a href="ch6.html">6.1–6.2</a> แล้วเห็นตัวอย่างการตัดสินใจครบ 3 แบบ คือ <a href="ch6-roombook.html">RoomBook Campus</a> ที่เลือก Layered, <a href="ch6-foodflow.html">FoodFlow</a> ที่เลือก Microservices และ <a href="ch6-smartcampus.html">SmartCampus Alert</a> ที่เลือก Event-Driven ถึงตรงนี้เป็นคราวที่ผู้เรียนต้องทำกระบวนการเดียวกันด้วยตนเองกับโจทย์ใหม่ ซึ่งไม่ได้บอกล่วงหน้าว่าคำตอบควรเป็นรูปแบบใด</div>
+
+<div class="box objectives"><span class="box-title">🎯 ผลการเรียนรู้: เมื่อทำใบงานนี้จบ ผู้เรียนจะสามารถ</span>
+<ul>
+<li>วิเคราะห์ระบบและแยกปัญหาธุรกิจออกจากข้อเสนอทางเทคนิค</li>
+<li>จัดลำดับความสำคัญของ FR, NFR และข้อจำกัด</li>
+<li>เปรียบเทียบ Layered, Microservices และ Event-Driven โดยใช้หลักฐานของโจทย์</li>
+<li>ร่างสถาปัตยกรรมที่มีองค์ประกอบและการเชื่อมต่อครบถ้วน</li>
+<li>สรุป Trade-offs และบันทึกการตัดสินใจใน Architecture Decision Record</li>
+</ul></div>
+
+<div class="box warn"><span class="box-title">⚠️ ทำใบงานนี้ให้เสร็จก่อนเปิดหน้าถัดไป</span>หน้าถัดไป (<a href="ch6-hub.html">6.7 กรณีศึกษา CampusService Hub</a>) เป็นตัวอย่างการออกแบบของระบบเดียวกันแบบครบทุกขั้น ถ้าอ่านก่อน ผู้เรียนจะจำเหตุผลของตัวอย่างมาเขียนแทนการคิดจากโจทย์เอง จึงควรทำ STEP 1–7 ให้จบด้วยตนเองก่อน แล้วค่อยนำใบงานไปเทียบว่าเหตุผลแต่ละข้อของตนโยงกลับไปหา Requirements, NFR และข้อจำกัดได้ชัดเท่าตัวอย่างหรือไม่</div>
+
+<h2 id="h-c87d2ab">ข้อมูลใบงาน คำชี้แจง และภาพรวม 7 STEP</h2>
+<p>ใบงานนี้มีชื่อเต็มว่า <b>WORKSHOP | การพิจารณาเลือกสถาปัตยกรรมซอฟต์แวร์</b> (Layered Architecture • Microservices • Event-Driven Architecture) ใช้กรณีศึกษา <b>CampusService Hub</b> ระบบรับคำร้องและนัดหมายบริการนักศึกษาของมหาวิทยาลัย สำหรับผู้เรียนระดับปริญญาตรี วิชาสถาปัตยกรรมซอฟต์แวร์ ผู้เรียนทำใบงานบนหน้านี้ได้โดยจดคำตอบลงสมุดหรือพิมพ์หน้านี้ออกมาเขียน หรือเปิดไฟล์ Word ต้นฉบับ <a class="orig" href="../ch6/Workshop_%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%9E%E0%B8%B4%E0%B8%88%E0%B8%B2%E0%B8%A3%E0%B8%93%E0%B8%B2%E0%B9%80%E0%B8%A5%E0%B8%B7%E0%B8%AD%E0%B8%81%E0%B8%AA%E0%B8%96%E0%B8%B2%E0%B8%9B%E0%B8%B1%E0%B8%95%E0%B8%A2%E0%B8%81%E0%B8%A3%E0%B8%A3%E0%B8%A1.docx" target="_blank" rel="noopener" title="เปิดไฟล์ต้นฉบับ"><code>ch6/Workshop_การพิจารณาเลือกสถาปัตยกรรม.docx</code></a> แล้วพิมพ์คำตอบลงไปโดยตรง</p>
+
+<h3 id="h-ce6a92e">ข้อมูลใบงานและข้อมูลผู้ทำ</h3>
+<div class="box task"><span class="box-title">✍️ WORKSHOP | การพิจารณาเลือกสถาปัตยกรรมซอฟต์แวร์ · กรณีศึกษา: CampusService Hub</span>
+<div class="table-wrap compact"><table>
+<tbody>
+<tr><th>ชื่อ–นามสกุล</th><td><span class="blank"></span></td><th>รหัสนักศึกษา</th><td><span class="blank"></span></td></tr>
+<tr><th>กลุ่ม</th><td><span class="blank"></span></td><th>วันที่</th><td><span class="blank"></span></td></tr>
+</tbody></table></div>
+<div class="table-wrap compact"><table>
+<tbody>
+<tr><th>ระดับและรายวิชา</th><td>ระดับปริญญาตรี | วิชา สถาปัตยกรรมซอฟต์แวร์</td></tr>
+<tr><th>เวลาที่แนะนำ</th><td>150–180 นาที</td></tr>
+<tr><th>รูปแบบ</th><td>งานเดี่ยว</td></tr>
+<tr><th>สิ่งที่ส่ง</th><td>ใบงาน STEP 1–7 + แผนภาพสถาปัตยกรรม</td></tr>
+</tbody></table></div>
+</div>
+
+<h3 id="h-b9bab6e">คำชี้แจงสำคัญก่อนเริ่มทำ</h3>
+<p>คำชี้แจงของใบงานมี 5 ประเด็น อ่านให้ครบก่อนเริ่ม เพราะเป็นกติกาที่ใช้ตัดสินว่าคำตอบมีคุณภาพหรือไม่</p>
+<div class="box key"><span class="box-title">📌 คำชี้แจงสำคัญ</span>
+<ol>
+<li><b>ไม่มีคำตอบเป็นสถาปัตยกรรมชนิดเดียวที่ถูกเสมอ</b> สิ่งสำคัญจึงไม่ใช่ชื่อรูปแบบที่เลือก แต่คือเหตุผลที่ใช้อธิบายการเลือกนั้น</li>
+<li><b>ต้องเลือกและอธิบายเหตุผลจาก Requirements, NFR, ความพร้อมทีม และข้อจำกัดเท่านั้น</b> เหตุผลที่ไม่ได้มาจากสี่แหล่งนี้ไม่นับเป็นเหตุผลของการตัดสินใจ</li>
+<li><b>ใช้รูปแบบผสมกันได้</b> เช่น Layered ภายในบริการ ร่วมกับ Event-Driven สำหรับงานเบื้องหลัง</li>
+<li><b>ห้ามให้คะแนนความเหมาะสม 1–5 โดยไม่มี Rubric และหลักฐานประกอบ</b> ถ้าจะให้คะแนนต้องบอกได้ว่าแต่ละระดับคะแนนหมายถึงอะไร และอ้างหลักฐานใดจากโจทย์</li>
+<li><b>ข้อมูลจำนวนผู้ใช้และเวลาต่าง ๆ ในโจทย์เป็นสถานการณ์สมมติ ไม่ใช่ผลทดสอบจริง</b> จึงใช้เป็นเงื่อนไขของโจทย์ได้ แต่ใช้อ้างว่าสถาปัตยกรรมใด "ทำได้แล้ว" ไม่ได้</li>
+</ol></div>
+
+<h3 id="h-d480482">แผนที่ 7 STEP และการแบ่งเวลา</h3>
+<p>ใบงานแบ่งเป็น 7 STEP เรียงจากการเข้าใจปัญหาไปจนถึงการวาดแผนภาพ แต่ละ STEP กำหนดเวลาไว้ในหัวข้อ ตารางนี้รวมทั้ง 7 STEP ไว้ให้วางแผนเวลาได้ตั้งแต่ต้น</p>
+<div class="table-wrap"><table>
+<thead><tr><th>STEP</th><th>หัวข้อ</th><th>งานที่ต้องทำ</th><th class="num">เวลา</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>วิเคราะห์ปัญหาและผู้เกี่ยวข้อง</td><td>1.1 ระบุปัญหาธุรกิจ 3 ข้อพร้อมเหตุผลที่สำคัญ · 1.2 เติมความต้องการและข้อกังวลของ Stakeholders 5 กลุ่ม · 1.3 กำหนดขอบเขต MVP (ต้องทำ 3 ฟีเจอร์ เลื่อนไปได้ 2 ฟีเจอร์)</td><td class="num">15 นาที</td></tr>
+<tr><td>2</td><td>วิเคราะห์ Functional Requirements</td><td>ก. เลือก FR 4 ข้อที่เป็น Core Transaction · ข. ระบุ FR ที่ทำภายหลังแบบ Asynchronous ได้ · ค. เขียน Given / When / Then ของ FR หนึ่งข้อ</td><td class="num">20 นาที</td></tr>
+<tr><td>3</td><td>วิเคราะห์ NFR และข้อจำกัด</td><td>ตอบคำถามวิเคราะห์ 4 ข้อจากตาราง NFR-01 ถึง NFR-06 และ CON-01 ถึง CON-03</td><td class="num">20 นาที</td></tr>
+<tr><td>4</td><td>ตั้งเกณฑ์ตัดสินใจจากโจทย์ ไม่สร้างคะแนนขึ้นเอง</td><td>กำหนดเกณฑ์อย่างน้อย 5 ข้อ พร้อมข้อกำหนดที่อ้างอิง เหตุผลสำคัญ และวิธีตรวจสอบ แล้วตอบคำถามเรื่อง Phase A กับ Phase B</td><td class="num">15 นาที</td></tr>
+<tr><td>5</td><td>เปรียบเทียบสถาปัตยกรรมเชิงคุณภาพ</td><td>เติมเหตุผลในตารางเปรียบเทียบ 8 ประเด็น × 3 รูปแบบ แล้วตอบคำถามปลายเปิด 3 ข้อ</td><td class="num">25 นาที</td></tr>
+<tr><td>6</td><td>ตัดสินใจและบันทึก ADR</td><td>เลือกรูปแบบหลักใน Phase A แล้วกรอกแบบฟอร์ม ADR-001 จำนวน 9 หัวข้อ</td><td class="num">15 นาที</td></tr>
+<tr><td>7</td><td>ออกแบบ Architecture Diagram</td><td>วาดแผนภาพของ Phase A ให้มีองค์ประกอบครบ 6 รายการ</td><td class="num">25 นาที</td></tr>
+<tr><th colspan="3">รวมเวลาของ STEP 1–7</th><th class="num">135 นาที</th></tr>
+</tbody></table></div>
+<p>เวลาของทั้ง 7 STEP รวมกันได้ 135 นาที ขณะที่เวลาที่ใบงานแนะนำสำหรับทั้งใบงานคือ 150–180 นาที จึงยังมีเวลาเหลืออีก 15–45 นาทีนอกเหนือจากเวลาของแต่ละ STEP ซึ่งผู้เรียนอาจใช้อ่านกรณีศึกษาให้ละเอียดก่อนเริ่ม และตรวจทานคำตอบกับแผนภาพก่อนส่ง</p>
+
+<div class="flow"><span>STEP 1 ปัญหาและผู้เกี่ยวข้อง</span><b>→</b><span>STEP 2 FR</span><b>→</b><span>STEP 3 NFR และข้อจำกัด</span><b>→</b><span>STEP 4 เกณฑ์ตัดสินใจ</span><b>→</b><span>STEP 5 เปรียบเทียบ</span><b>→</b><span>STEP 6 ADR</span><b>→</b><span>STEP 7 Diagram</span></div>
+
+<h2 id="h-54e3485">กรณีศึกษา CampusService Hub: โจทย์ของ Workshop</h2>
+<p>อ่านโจทย์ส่วนนี้ให้จบก่อนเริ่ม STEP 1 ทุกคำตอบในใบงานต้องอ้างกลับมาที่ข้อมูลในส่วนนี้ หรือที่ตาราง FR และ NFR ซึ่งใบงานกำหนดให้ใน STEP 2 และ STEP 3</p>
+
+<h3 id="h-5b6c102">ระบบที่มหาวิทยาลัยต้องการและปัญหาปัจจุบัน</h3>
+<div class="box case"><span class="box-title">🧩 กรณีศึกษา | CampusService Hub</span>
+<p>มหาวิทยาลัยกำลัง<b>รวมบริการนักศึกษาไว้ในเว็บไซต์เดียว</b> ได้แก่</p>
+<ul>
+<li>การขอหนังสือรับรอง</li>
+<li>การขอแก้ไขข้อมูลทะเบียน</li>
+<li>การนัดพบเจ้าหน้าที่</li>
+<li>การติดตามสถานะคำร้อง</li>
+<li>การส่งแจ้งเตือน</li>
+</ul>
+<p><b>สภาพปัจจุบัน:</b> ผู้ใช้ต้องกรอกแบบฟอร์มหลายเว็บไซต์ เจ้าหน้าที่ใช้สเปรดชีตส่งต่องานกันทางอีเมล ผลที่ตามมามี 3 อย่าง</p>
+<ul>
+<li>สถานะคำร้องไม่ตรงกัน</li>
+<li>การส่งต่อไปยังหน่วยงานบางแห่งล่าช้า</li>
+<li>มีคำร้องซ้ำเมื่อผู้ใช้กดส่งหลายครั้ง</li>
+</ul></div>
+
+<h3 id="h-ed0e450">บริบทของระบบในระยะแรก (Phase A: MVP)</h3>
+<p>Phase A คือระยะแรกของระบบ หรือ MVP (Minimum Viable Product: ระบบรุ่นแรกที่มีเฉพาะฟีเจอร์จำเป็น) ข้อมูลชุดนี้คือบริบทที่โจทย์กำหนดให้สำหรับการตัดสินใจในระยะแรก</p>
+<div class="table-wrap"><table>
+<thead><tr><th>ด้าน</th><th>ข้อมูลของ Phase A</th></tr></thead>
+<tbody>
+<tr><td>ขอบเขตการให้บริการ</td><td>ให้บริการในมหาวิทยาลัยเดียว มีนักศึกษา 8,000 คน และเจ้าหน้าที่รวม 80 คน</td></tr>
+<tr><td>ปริมาณการใช้งาน</td><td>ผู้ใช้พร้อมกันในวันปกติประมาณ 80–150 คน และช่วงลงทะเบียนอาจสูงขึ้น</td></tr>
+<tr><td>หน่วยงานเกี่ยวข้อง</td><td>3 ฝ่าย: ทะเบียน, การเงิน และกิจการนักศึกษา</td></tr>
+<tr><td>สิ่งที่นักศึกษาต้องได้รับ</td><td>นักศึกษาต้องได้รับเลขคำร้องหลังบันทึกข้อมูลเรียบร้อย โดยไม่ต้องรออีเมลยืนยัน</td></tr>
+<tr><td>ทีม เทคโนโลยี เวลา และงบ</td><td>ทีมพัฒนา 5 คน ใช้ PHP และ PostgreSQL มีเวลา 4 เดือน งบปฏิบัติการจำกัด</td></tr>
+<tr><td>ความพร้อมด้านปฏิบัติการ</td><td>ยังไม่มีทีม Platform/DevOps แยก และไม่มีผู้เชี่ยวชาญ Message Broker ประจำทีม</td></tr>
+</tbody></table></div>
+
+<h3 id="h-2c44944">แนวโน้มในปีถัดไป (Phase B: Expansion)</h3>
+<p>Phase B คือระยะขยายระบบในปีถัดไป สังเกตว่าข้อความเกือบทุกข้อใช้คำว่า "อาจ" แปลว่าเป็นแนวโน้มที่ยังไม่ยืนยัน ไม่ใช่ข้อกำหนดที่ต้องสร้างให้เสร็จใน Phase A</p>
+<div class="table-wrap"><table>
+<thead><tr><th>ด้าน</th><th>แนวโน้มของ Phase B</th></tr></thead>
+<tbody>
+<tr><td>ขอบเขตและปริมาณงาน</td><td>อาจเปิดใช้ร่วมกับอีก 5 วิทยาเขต และปริมาณคำร้องอาจเพิ่ม 4–6 เท่า</td></tr>
+<tr><td>โครงสร้างทีม</td><td>ทีมทะเบียน การเงิน และกิจการนักศึกษาอาจแยกทีมพัฒนาและกำหนดรอบปล่อยรุ่นต่างกัน</td></tr>
+<tr><td>งานที่ใช้เวลานาน</td><td>บริการตรวจเอกสารเบื้องต้นและระบบวิเคราะห์สถิติอาจทำงานแบบใช้เวลานาน</td></tr>
+<tr><td>การแจ้งเตือน</td><td>ต้องมีแจ้งเตือนผ่านอีเมลและแอป และผู้รับงานปลายทางอาจหยุดชั่วคราว</td></tr>
+<tr><td>หลักฐานที่มีอยู่</td><td>ยังไม่มีผล Benchmark ที่ยืนยันว่าแอปเดิมไม่สามารถขยายได้</td></tr>
+</tbody></table></div>
+
+<h3 id="h-cd43a9c">โจทย์ออกแบบของ Workshop</h3>
+<div class="box task"><span class="box-title">✍️ โจทย์ออกแบบ</span>
+เสนอทางเลือกสำหรับ <b>Phase A</b> และระบุว่าควร<b>คงหรือเปลี่ยนแนวทางใน Phase B</b> เมื่อมีหลักฐานเพิ่มเติมหรือไม่</div>
+<p>โจทย์จึงมีคำถาม 2 ชั้น ชั้นแรกคือ "ตอนนี้ควรเริ่มด้วยแนวทางใด" ซึ่งต้องตอบจากบริบทของ Phase A ที่โจทย์กำหนดให้ ชั้นที่สองคือ "หลักฐานแบบใดในอนาคตจะทำให้ต้องเปลี่ยน" ซึ่งต้องตอบจากแนวโน้ม Phase B ที่ยังไม่ยืนยัน คำตอบของทั้งสองชั้นจะถูกบันทึกอย่างเป็นทางการใน ADR ของ STEP 6</p>
+
+<details class="quiz"><summary>ตรวจความเข้าใจโจทย์ก่อนเริ่ม: ข้อมูลใดของโจทย์เป็นบริบทที่กำหนดให้ของ Phase A และข้อมูลใดเป็นเพียงแนวโน้มของ Phase B</summary>
+<p>บริบทที่โจทย์กำหนดให้ของ Phase A ได้แก่ มหาวิทยาลัยเดียว นักศึกษา 8,000 คน เจ้าหน้าที่รวม 80 คน ผู้ใช้พร้อมกันวันปกติประมาณ 80–150 คน หน่วยงานเกี่ยวข้อง 3 ฝ่าย ทีมพัฒนา 5 คนที่ใช้ PHP และ PostgreSQL เวลา 4 เดือน งบปฏิบัติการจำกัด ยังไม่มีทีม Platform/DevOps แยก และไม่มีผู้เชี่ยวชาญ Message Broker ประจำทีม ส่วนแนวโน้มของ Phase B ได้แก่ การเปิดใช้ร่วมกับอีก 5 วิทยาเขต ปริมาณคำร้องที่อาจเพิ่ม 4–6 เท่า การแยกทีมพัฒนาและรอบปล่อยรุ่น งานตรวจเอกสารเบื้องต้นและวิเคราะห์สถิติที่ใช้เวลานาน และผู้รับงานแจ้งเตือนปลายทางที่อาจหยุดชั่วคราว ซึ่งโจทย์ใช้คำว่า "อาจ" ทั้งหมด และระบุชัดว่ายังไม่มีผล Benchmark ที่ยืนยันว่าแอปเดิมไม่สามารถขยายได้ ทั้งนี้ตัวเลขทุกตัวเป็นสถานการณ์สมมติตามคำชี้แจง ไม่ใช่ผลทดสอบจริง</p></details>
+
+<h2 id="step-1">STEP 1 วิเคราะห์ปัญหาและผู้เกี่ยวข้อง (15 นาที)</h2>
+<p>STEP แรกยังไม่พูดถึงสถาปัตยกรรมเลย งานของ STEP นี้คือทำให้ชัดว่ามหาวิทยาลัยมีปัญหาอะไร ใครเกี่ยวข้อง และระยะแรกจะทำแค่ไหน ซึ่งตรงกับผลการเรียนรู้ข้อแรก คือแยก<b>ปัญหาธุรกิจ</b>ออกจาก<b>ข้อเสนอทางเทคนิค</b> ตัวอย่างเช่น "สถานะคำร้องไม่ตรงกัน" เป็นปัญหาธุรกิจ ส่วน "ควรใช้ Message Broker" เป็นข้อเสนอทางเทคนิคที่ยังไม่ควรเขียนใน STEP นี้</p>
+
+<h3 id="s1-1">1.1 ระบุปัญหาธุรกิจ 3 ข้อที่ต้องแก้ก่อน</h3>
+<div class="box task"><span class="box-title">✍️ กิจกรรม 1.1</span>
+ระบุปัญหาธุรกิจ 3 ข้อที่ต้องแก้ก่อน และอธิบายว่าเหตุใดแต่ละข้อจึงสำคัญ
+<div class="table-wrap"><table>
+<thead><tr><th style="width:14%">ข้อ</th><th>ปัญหา</th><th>เหตุใดจึงสำคัญ</th></tr></thead>
+<tbody>
+<tr><td>ปัญหา 1</td><td><span class="blank long"></span></td><td><span class="blank long"></span></td></tr>
+<tr><td>ปัญหา 2</td><td><span class="blank long"></span></td><td><span class="blank long"></span></td></tr>
+<tr><td>ปัญหา 3</td><td><span class="blank long"></span></td><td><span class="blank long"></span></td></tr>
+</tbody></table></div></div>
+
+<h3 id="s1-2">1.2 Stakeholders: เติมความต้องการหลักของแต่ละกลุ่ม</h3>
+<div class="box task"><span class="box-title">✍️ กิจกรรม 1.2</span>
+เติมความต้องการหลักของผู้มีส่วนได้ส่วนเสีย (Stakeholders) ทั้ง 5 กลุ่ม และสิ่งที่แต่ละกลุ่มอาจกังวล
+<div class="table-wrap"><table>
+<thead><tr><th>กลุ่มผู้มีส่วนได้ส่วนเสีย</th><th>ต้องการอะไรจากระบบ?</th><th>สิ่งที่อาจกังวล</th></tr></thead>
+<tbody>
+<tr><td>นักศึกษา</td><td><span class="blank long"></span></td><td><span class="blank long"></span></td></tr>
+<tr><td>เจ้าหน้าที่ทะเบียน</td><td><span class="blank long"></span></td><td><span class="blank long"></span></td></tr>
+<tr><td>เจ้าหน้าที่การเงิน</td><td><span class="blank long"></span></td><td><span class="blank long"></span></td></tr>
+<tr><td>ผู้บริหาร</td><td><span class="blank long"></span></td><td><span class="blank long"></span></td></tr>
+<tr><td>ทีมพัฒนา/ผู้ดูแลระบบ</td><td><span class="blank long"></span></td><td><span class="blank long"></span></td></tr>
+</tbody></table></div></div>
+
+<h3 id="s1-3">1.3 ขอบเขต MVP: ระบุ 3 ฟีเจอร์ที่ต้องทำก่อน และ 2 ฟีเจอร์ที่เลื่อนไปได้</h3>
+<div class="box task"><span class="box-title">✍️ กิจกรรม 1.3</span>
+ระบุ 3 ฟีเจอร์ที่ต้องทำก่อน และ 2 ฟีเจอร์ที่เลื่อนไปได้
+<div class="table-wrap"><table>
+<thead><tr><th style="width:28%">กลุ่ม</th><th>ฟีเจอร์</th></tr></thead>
+<tbody>
+<tr><td>ต้องทำ (3 ฟีเจอร์)</td><td>1. <span class="blank"></span><br>2. <span class="blank"></span><br>3. <span class="blank"></span></td></tr>
+<tr><td>เลื่อนไปได้ (2 ฟีเจอร์)</td><td>1. <span class="blank"></span><br>2. <span class="blank"></span></td></tr>
+</tbody></table></div></div>
+
+<div class="box key"><span class="box-title">📌 สิ่งที่ต้องส่งใน STEP นี้</span>ปัญหาหลัก ผู้เกี่ยวข้อง และขอบเขต Phase A</div>
+
+<details class="quiz"><summary>แนวคิดในการทำ STEP 1 (เป็นแนวทางคิด ไม่ใช่คำตอบของใบงาน)</summary>
+<p>ใช้วิธีเริ่มต้นของ <a href="ch6.html#s6-2-1">หัวข้อ 6.2.1 ขั้นตอนที่ 1 วิเคราะห์ระบบและ Architecture Drivers</a> คือเริ่มจากถามวัตถุประสงค์ธุรกิจ กลุ่มผู้ใช้ กระบวนการหลัก ข้อมูลที่ต้องถูกต้องทันที และการทำงานที่ยอมล่าช้าได้ ปัญหาทั้ง 3 ข้อของกิจกรรม 1.1 ควรหยิบจากย่อหน้า "สภาพปัจจุบัน" ของโจทย์ และเขียนเป็นภาษาของผู้ใช้หรือเจ้าหน้าที่ ไม่ใช่ชื่อเทคโนโลยี ส่วนขอบเขต MVP ของกิจกรรม 1.3 ให้เทียบกับรายการบริการ 5 อย่างในโจทย์และข้อจำกัดทีม 5 คน เวลา 4 เดือน เมื่อทำเสร็จแล้วจึงเทียบกับ <a href="ch6-hub.html#step-1">STEP 1 ของกรณีศึกษา CampusService Hub</a> ในหน้าถัดไป</p></details>
+
+<h2 id="step-2">STEP 2 วิเคราะห์ Functional Requirements (20 นาที)</h2>
+<p>ใบงานกำหนด Requirements เริ่มต้นให้ใช้ในการวิเคราะห์ 10 ข้อ ผู้เรียน<b>สามารถเสนอเพิ่มได้หากมีเหตุผล</b> งานของ STEP นี้ไม่ใช่การคิด FR ใหม่ แต่คือการ<b>จำแนก</b>ว่า FR ข้อใดต้องยืนยันข้อมูลให้ถูกต้องทันที และข้อใดทำภายหลังได้ เพราะการจำแนกนี้มีผลโดยตรงต่อการเลือกสถาปัตยกรรมใน STEP ถัดไป</p>
+
+<h3 id="h-01c02a6">ตาราง Functional Requirements ที่ใบงานกำหนดให้: FR-01 ถึง FR-10</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>รหัส</th><th>Functional Requirement</th><th>ผู้เกี่ยวข้อง</th></tr></thead>
+<tbody>
+<tr><td><span class="tag">FR-01</span></td><td>เข้าสู่ระบบและตรวจสิทธิ์นักศึกษา/เจ้าหน้าที่</td><td>ผู้ใช้ทุกกลุ่ม</td></tr>
+<tr><td><span class="tag">FR-02</span></td><td>เลือกประเภทบริการและกรอกคำร้องพร้อมเอกสาร</td><td>นักศึกษา</td></tr>
+<tr><td><span class="tag">FR-03</span></td><td>สร้าง Request ID และป้องกันการส่งคำร้องซ้ำ</td><td>ระบบ</td></tr>
+<tr><td><span class="tag">FR-04</span></td><td>จัดคิว/มอบหมายคำร้องให้หน่วยงานรับผิดชอบ</td><td>เจ้าหน้าที่</td></tr>
+<tr><td><span class="tag">FR-05</span></td><td>เจ้าหน้าที่อนุมัติ ขอเอกสารเพิ่ม หรือปฏิเสธ</td><td>เจ้าหน้าที่</td></tr>
+<tr><td><span class="tag">FR-06</span></td><td>นักศึกษาติดตามสถานะคำร้องได้</td><td>นักศึกษา</td></tr>
+<tr><td><span class="tag">FR-07</span></td><td>จองและยกเลิกเวลานัดหมายโดยไม่เกิดการจองชน</td><td>นักศึกษา/เจ้าหน้าที่</td></tr>
+<tr><td><span class="tag">FR-08</span></td><td>ส่งอีเมลหรือ Push เมื่อสถานะเปลี่ยน</td><td>ระบบแจ้งเตือน</td></tr>
+<tr><td><span class="tag">FR-09</span></td><td>สร้างรายงานจำนวนคำร้องและเวลาปิดงาน</td><td>ผู้บริหาร</td></tr>
+<tr><td><span class="tag">FR-10</span></td><td>เก็บประวัติการเปลี่ยนสถานะพร้อมผู้ดำเนินการ</td><td>ผู้ดูแล/ผู้ตรวจสอบ</td></tr>
+</tbody></table></div>
+<p>รหัส FR-01 ถึง FR-10 ของตารางนี้เป็นรหัสของใบงาน เวลาอ้างในคำตอบให้ใช้รหัสชุดนี้เสมอ</p>
+
+<h3 id="h-5545eb9">กิจกรรม ก เลือก FR 4 ข้อที่เป็น Core Transaction</h3>
+<div class="box task"><span class="box-title">✍️ กิจกรรม ก</span>
+เลือก FR จำนวน 4 ข้อที่เป็น <b>Core Transaction</b> (ต้องยืนยันข้อมูลอย่างถูกต้องทันที) พร้อมเหตุผล
+<div class="table-wrap"><table>
+<thead><tr><th style="width:30%">FR ที่เลือก</th><th>เหตุผลที่ต้องยืนยันข้อมูลอย่างถูกต้องทันที</th></tr></thead>
+<tbody>
+<tr><td>1. <span class="blank"></span></td><td><span class="blank long"></span></td></tr>
+<tr><td>2. <span class="blank"></span></td><td><span class="blank long"></span></td></tr>
+<tr><td>3. <span class="blank"></span></td><td><span class="blank long"></span></td></tr>
+<tr><td>4. <span class="blank"></span></td><td><span class="blank long"></span></td></tr>
+</tbody></table></div></div>
+
+<h3 id="h-3bf1019">กิจกรรม ข ระบุ FR ที่ทำภายหลังแบบ Asynchronous ได้</h3>
+<div class="box task"><span class="box-title">✍️ กิจกรรม ข</span>
+ระบุ FR ที่ทำภายหลังแบบ <b>Asynchronous</b> ได้ พร้อมเหตุผล
+<span class="blank long"></span>
+<span class="blank long"></span>
+</div>
+
+<h3 id="h-c8e392d">กิจกรรม ค เขียน Given / When / Then ของ FR หนึ่งข้อ</h3>
+<div class="box task"><span class="box-title">✍️ กิจกรรม ค</span>
+เลือก FR หนึ่งข้อ และเขียน Given / When / Then <b>อย่างน้อย 3 บรรทัด</b>
+<p>FR ที่เลือก: <span class="blank"></span></p>
+<div class="table-wrap"><table>
+<thead><tr><th style="width:16%">ส่วน</th><th>เงื่อนไขที่เขียน</th></tr></thead>
+<tbody>
+<tr><td><b>Given</b></td><td><span class="blank long"></span></td></tr>
+<tr><td><b>When</b></td><td><span class="blank long"></span></td></tr>
+<tr><td><b>Then</b></td><td><span class="blank long"></span></td></tr>
+</tbody></table></div></div>
+<p>Given / When / Then เป็นรูปแบบการเขียน Acceptance Criteria ที่ใช้ในกรณีศึกษาทั้งสามหน้าก่อนนี้: Given คือสถานการณ์ตั้งต้น When คือสิ่งที่ผู้ใช้ทำ และ Then คือผลที่ระบบต้องให้</p>
+
+<div class="box warn"><span class="box-title">⚠️ คำเตือนของ STEP 2</span>"ส่งอีเมลภายหลังได้" <b>ไม่ได้แปลว่าจำเป็นต้องแยกเป็น Microservice เสมอไป</b> การที่งานหนึ่งทำแบบ Asynchronous ได้ บอกเพียงว่างานนั้นไม่ต้องเสร็จพร้อมกับคำขอหลัก ยังไม่ได้บอกว่าต้อง Deploy แยกเป็นบริการของตนเอง</div>
+
+<details class="quiz"><summary>แนวคิดในการทำ STEP 2 (เป็นแนวทางคิด ไม่ใช่คำตอบของใบงาน)</summary>
+<p>คำถามที่ใช้จำแนก FR คือคำถามตัดสินใจข้อ 5 ใน <a href="ch6.html#s6-2-8">หัวข้อ 6.2.8</a>: "งานใดจำเป็นต้องตอบผู้ใช้ทันทีและงานใดรอแบบ Async ได้" ให้ถามคำถามนี้กับ FR ทีละข้อ แล้วดูว่าถ้าข้อมูลของ FR ข้อนั้นผิดหรือช้า ผู้ใช้หรือเจ้าหน้าที่จะเสียหายอย่างไร สำหรับคำเตือนเรื่องอีเมล ให้ย้อนอ่านตัวอย่างการตรวจ Gap ข้อ ข ใน <a href="ch6.html#s6-2-3">หัวข้อ 6.2.3</a> ส่วนการเขียน Given / When / Then ดูรูปแบบได้จากตัวอย่าง Acceptance Criteria ในกรณีศึกษาก่อนหน้า เช่น <a href="ch6-smartcampus.html#s2-1">หัวข้อ 2.1 ของ SmartCampus Alert</a> เมื่อทำเสร็จแล้วจึงเทียบกับ <a href="ch6-hub.html#step-2">STEP 2 ของกรณีศึกษา CampusService Hub</a></p></details>
+
+<h2 id="step-3">STEP 3 วิเคราะห์ NFR และข้อจำกัด (20 นาที)</h2>
+<p>STEP นี้เปลี่ยนจากคำถาม "ระบบต้องทำอะไร" เป็น "ระบบต้องทำได้ดีแค่ไหน และภายใต้เงื่อนไขอะไร" ใบงานกำหนด Non-Functional Requirements 6 ข้อ (รหัส NFR) และข้อจำกัด 3 ข้อ (รหัส CON ย่อจาก Constraint) พร้อมวิธีพิสูจน์ที่เหมาะสมของแต่ละข้อ</p>
+
+<h3 id="h-fa42491">ตาราง NFR และข้อจำกัดที่ใบงานกำหนดให้: NFR-01 ถึง NFR-06 และ CON-01 ถึง CON-03</h3>
+<div class="box warn"><span class="box-title">⚠️ อ่านก่อนใช้ตาราง</span>ตารางต่อไปนี้เป็น<b>เป้าหมายที่ผู้ว่าจ้างต้องการ ยังไม่ใช่ผลการทดสอบ</b> คอลัมน์ขวาสุดจึงบอกว่าถ้าจะยืนยันแต่ละข้อ ต้องพิสูจน์ด้วยวิธีใด</div>
+<div class="table-wrap"><table>
+<thead><tr><th>รหัส</th><th>Non-Functional Requirement / ข้อจำกัด</th><th>วิธีพิสูจน์ที่เหมาะสม</th></tr></thead>
+<tbody>
+<tr><td><span class="tag">NFR-01</span></td><td>95% ของคำขอสร้างคำร้องได้ Request ID ภายใน 2 วินาที</td><td>Load Test / P95</td></tr>
+<tr><td><span class="tag">NFR-02</span></td><td>ระบบหลักพร้อมใช้งานเป้าหมาย 99.5% ต่อเดือน</td><td>Uptime Monitoring</td></tr>
+<tr><td><span class="tag">NFR-03</span></td><td>คำร้องที่บันทึกสำเร็จต้องไม่หายเมื่อระบบแจ้งเตือนล่ม</td><td>Failure / Recovery Test</td></tr>
+<tr><td><span class="tag">NFR-04</span></td><td>คำร้องที่ยืนยันแล้วหรือการนัดหมายต้องไม่ซ้ำผิดเงื่อนไข</td><td>Concurrency Test</td></tr>
+<tr><td><span class="tag">NFR-05</span></td><td>ตรวจสอบประวัติผู้แก้ไขและสถานะย้อนหลังได้</td><td>Audit Test</td></tr>
+<tr><td><span class="tag">NFR-06</span></td><td>แยกสิทธิ์หน่วยงานและป้องกันการเปิดเผยเอกสาร</td><td>Security Test</td></tr>
+<tr><td><span class="tag">CON-01</span></td><td>ทีม 5 คน และเวลา 4 เดือน</td><td>Feasibility Review</td></tr>
+<tr><td><span class="tag">CON-02</span></td><td>ใช้ PHP + PostgreSQL งบจำกัด</td><td>Technology / Cost Review</td></tr>
+<tr><td><span class="tag">CON-03</span></td><td>Phase B ยังไม่ยืนยันจำนวนผู้ใช้และทีม</td><td>Assumption Validation</td></tr>
+</tbody></table></div>
+
+<h3 id="h-f799eed">คำถามวิเคราะห์ของ STEP 3 จำนวน 4 ข้อ</h3>
+<div class="box task"><span class="box-title">✍️ คำถามวิเคราะห์</span>
+<ol>
+<li>NFR ใดสำคัญที่สุดต่อความถูกต้องของข้อมูล เพราะเหตุใด?
+<span class="blank long"></span></li>
+<li>ถ้าบริการอีเมลหยุด 30 นาที ระบบส่วนใดยังต้องทำงานได้?
+<span class="blank long"></span></li>
+<li>มีตัวเลขใดเป็นเพียงสมมติฐานที่ต้องตรวจสอบก่อนตัดสินใจ?
+<span class="blank long"></span></li>
+<li>หากเลือก Microservices หรือ Event-Driven จะเพิ่มภาระปฏิบัติการใดบ้าง?
+<span class="blank long"></span></li>
+</ol></div>
+
+<details class="quiz"><summary>แนวคิดในการทำ STEP 3 (เป็นแนวทางคิด ไม่ใช่คำตอบของใบงาน)</summary>
+<p>หลักที่ต้องถือไว้ตลอด STEP นี้มาจาก <a href="ch6.html#s6-2-1">หัวข้อ 6.2.1</a>: ข้อกำหนดตัวเลขเป็นเป้าหมายที่กำหนดในโจทย์ ไม่ใช่หลักฐานว่าสถาปัตยกรรมใดทำได้แล้ว คำถามข้อ 1 และข้อ 2 ให้ตอบโดยอ้างรหัส NFR ในตารางและข้อมูล Phase A ของโจทย์ คำถามข้อ 3 ให้ไล่ดูตัวเลขทุกตัวในโจทย์แล้วแยกว่าตัวใดมีคำว่า "ประมาณ" "อาจ" หรือ "เป้าหมาย" กำกับ คำถามข้อ 4 ให้ย้อนอ่านข้อจำกัดของ Microservices และ Event-Driven ใน <a href="ch6.html#s6-2-2">หัวข้อ 6.2.2</a> แล้วเทียบกับความพร้อมของทีมในโจทย์ เมื่อทำเสร็จแล้วจึงเทียบกับ <a href="ch6-hub.html#step-3">STEP 3</a> และ <a href="ch6-hub.html#step-4">STEP 4</a> ของกรณีศึกษา CampusService Hub</p></details>
+
+<h2 id="step-4">STEP 4 ตั้งเกณฑ์ตัดสินใจจากโจทย์ ไม่สร้างคะแนนขึ้นเอง (15 นาที)</h2>
+<p>ก่อนจะเปรียบเทียบสถาปัตยกรรมใน STEP 5 ผู้เรียนต้องตกลงกับตนเองก่อนว่าจะ "วัด" ทางเลือกด้วยอะไร STEP นี้จึงให้ตั้ง<b>เกณฑ์ตัดสินใจ</b> โดยมีเงื่อนไข 3 ข้อ คือ เกณฑ์ต้อง<b>สัมพันธ์กับ FR, NFR หรือข้อจำกัด</b>ของโจทย์ ต้องมี<b>อย่างน้อย 5 ข้อ</b> และต้อง<b>บันทึกวิธีหาหลักฐาน</b>ของแต่ละเกณฑ์ไว้ด้วย ชื่อของ STEP บอกกติกาสำคัญไว้แล้วว่า เกณฑ์มาจากโจทย์ ไม่ใช่จากคะแนนที่ตั้งขึ้นเอง ซึ่งสอดคล้องกับคำชี้แจงข้อที่ห้ามให้คะแนนความเหมาะสม 1–5 โดยไม่มี Rubric และหลักฐานประกอบ</p>
+
+<h3 id="h-4e19f4e">ตารางเกณฑ์ตัดสินใจ: เกณฑ์ ข้อกำหนดที่อ้างอิง เหตุผล และวิธีตรวจสอบ</h3>
+<p>ใบงานตั้งชื่อเกณฑ์ให้แล้ว 5 ข้อ และเว้นแถวสุดท้ายไว้ให้เสนอเกณฑ์เพิ่มเติมเอง งานของผู้เรียนคือเติมอีก 3 คอลัมน์ของทุกแถว</p>
+<div class="table-wrap compact"><table>
+<thead><tr><th>คอลัมน์</th><th>สิ่งที่ต้องเขียน</th></tr></thead>
+<tbody>
+<tr><td>อ้างอิงข้อกำหนดข้อใด</td><td>รหัสของ FR, NFR หรือข้อจำกัด (CON) จากตารางใน STEP 2 และ STEP 3 ที่ทำให้เกณฑ์นี้มีความหมายกับโจทย์</td></tr>
+<tr><td>เหตุผลสำคัญ</td><td>เหตุผลที่เกณฑ์นี้สำคัญต่อ CampusService Hub</td></tr>
+<tr><td>ต้องตรวจสอบด้วยอะไร</td><td>วิธีหาหลักฐานที่จะใช้ยืนยันเกณฑ์นี้</td></tr>
+</tbody></table></div>
+<div class="box task"><span class="box-title">✍️ กิจกรรมของ STEP 4: กำหนดเกณฑ์อย่างน้อย 5 ข้อ</span>
+ให้นักศึกษากำหนดเกณฑ์ที่สัมพันธ์กับ FR/NFR/ข้อจำกัดอย่างน้อย 5 ข้อ และบันทึกวิธีหาหลักฐาน
+<div class="table-wrap"><table>
+<thead><tr><th>เกณฑ์</th><th>อ้างอิงข้อกำหนดข้อใด</th><th>เหตุผลสำคัญ</th><th>ต้องตรวจสอบด้วยอะไร</th></tr></thead>
+<tbody>
+<tr><td>ความถูกต้องธุรกรรม</td><td><span class="blank long"></span></td><td><span class="blank long"></span></td><td><span class="blank long"></span></td></tr>
+<tr><td>ความง่ายในการดูแล</td><td><span class="blank long"></span></td><td><span class="blank long"></span></td><td><span class="blank long"></span></td></tr>
+<tr><td>การแยกความล้มเหลว</td><td><span class="blank long"></span></td><td><span class="blank long"></span></td><td><span class="blank long"></span></td></tr>
+<tr><td>การขยายระบบ</td><td><span class="blank long"></span></td><td><span class="blank long"></span></td><td><span class="blank long"></span></td></tr>
+<tr><td>การพัฒนา/Deploy</td><td><span class="blank long"></span></td><td><span class="blank long"></span></td><td><span class="blank long"></span></td></tr>
+<tr><td>เพิ่มเติม <span class="blank"></span></td><td><span class="blank long"></span></td><td><span class="blank long"></span></td><td><span class="blank long"></span></td></tr>
+</tbody></table></div></div>
+
+<div class="box key"><span class="box-title">📌 หลักการของ STEP 4</span>เป้าหมายของขั้นนี้<b>ไม่ใช่ทำให้รูปแบบที่ชอบชนะ</b> แต่ทำให้ทีมเห็น <b>"เหตุผลที่ตัดสินใจ"</b> และ <b>"ข้อมูลที่ยังขาด"</b></div>
+<p>หลักการนี้อธิบายว่าทำไมตารางจึงมีคอลัมน์ "ต้องตรวจสอบด้วยอะไร" ถ้าเกณฑ์ใดยังหาหลักฐานไม่ได้ ช่องนั้นคือ "ข้อมูลที่ยังขาด" ซึ่งมีค่าพอ ๆ กับคำตอบ เพราะจะกลายเป็นรายการที่ต้องทดลองหรือพิสูจน์ใน ADR ของ STEP 6</p>
+
+<h3 id="h-61dd6ce">คำถามของ STEP 4: เกณฑ์ใดสำคัญต่างกันระหว่าง Phase A กับ Phase B</h3>
+<div class="box task"><span class="box-title">✍️ คำถาม</span>
+เกณฑ์ใดมีความสำคัญต่างกันระหว่าง Phase A กับ Phase B เพราะอะไร?
+<span class="blank long"></span>
+<span class="blank long"></span>
+</div>
+
+<details class="quiz"><summary>แนวคิดในการทำ STEP 4 (เป็นแนวทางคิด ไม่ใช่คำตอบของใบงาน)</summary>
+<p>เริ่มจากคอลัมน์ "อ้างอิงข้อกำหนดข้อใด" ก่อนเสมอ โดยไล่ดูรหัส FR-01 ถึง FR-10, NFR-01 ถึง NFR-06 และ CON-01 ถึง CON-03 ว่าข้อใดเกี่ยวกับเกณฑ์แต่ละแถว เกณฑ์ที่โยงกลับไปหารหัสใดไม่ได้เลยคือเกณฑ์ที่ไม่ได้มาจากโจทย์ ส่วนคอลัมน์ "ต้องตรวจสอบด้วยอะไร" ให้ดูคอลัมน์ "วิธีพิสูจน์ที่เหมาะสม" ของตาราง NFR ใน STEP 3 เป็นจุดตั้งต้น หลักเรื่องการไม่ให้คะแนนตามความรู้สึกและการระบุ "หลักฐานที่ยังขาด" อยู่ใน <a href="ch6.html#s6-2-3">หัวข้อ 6.2.3 เรื่อง Architectural Fit</a> ส่วนคำถาม Phase A กับ Phase B ให้ถามกับเกณฑ์ทีละแถวว่า ข้อมูลของโจทย์ที่เกี่ยวกับเกณฑ์นั้นเปลี่ยนไปหรือไม่เมื่ออ่านจากรายการ Phase B และข้อมูลที่เปลี่ยนนั้นยืนยันแล้วหรือยังเป็นเพียงคำว่า "อาจ" (ดู CON-03 ประกอบ) เมื่อทำเสร็จแล้วจึงเทียบกับ <a href="ch6-hub.html#step-4">STEP 4</a> และ <a href="ch6-hub.html#step-5">STEP 5</a> ของกรณีศึกษา CampusService Hub</p></details>
+
+<h2 id="step-5">STEP 5 เปรียบเทียบสถาปัตยกรรมเชิงคุณภาพ (25 นาที)</h2>
+<p>STEP นี้ใช้เวลามากที่สุดร่วมกับ STEP 7 คือ 25 นาที งานคือวางสถาปัตยกรรม 3 รูปแบบเคียงกัน แล้วเขียน<b>เหตุผล</b>ว่าแต่ละรูปแบบรองรับประเด็นของ CampusService Hub ได้อย่างไร คำว่า "เชิงคุณภาพ" ในชื่อ STEP หมายความว่าแต่ละช่องของตารางต้องเป็นคำอธิบาย ไม่ใช่ตัวเลขคะแนน</p>
+
+<h3 id="h-b5ffdd6">คำอธิบายสั้นของ 3 รูปแบบสำหรับใช้พิจารณา</h3>
+<p>ใบงานสรุปลักษณะของแต่ละรูปแบบไว้ให้ใช้เป็นจุดอ้างอิงขณะเติมตาราง รายละเอียดเต็มของแต่ละรูปแบบเรียนไปแล้วใน <a href="ch4.html">บทที่ 4</a> และ <a href="ch4-compare.html">หัวข้อ 4.4</a></p>
+<div class="grid-3">
+<div class="box"><span class="box-title">Layered Architecture</span>แบ่ง Presentation, Business Logic และ Data Access เป็นชั้น อาจอยู่ใน Monolith ที่ Deploy หน่วยเดียว เหมาะกับการแยกความรับผิดชอบภายในแอป</div>
+<div class="box"><span class="box-title">Microservices</span>แยกบริการตามขอบเขตธุรกิจ มีเจ้าของข้อมูล/การ Deploy แต่ละบริการ เพิ่มอิสระและภาระระบบกระจาย</div>
+<div class="box"><span class="box-title">Event-Driven</span>ใช้ Event Producer, Broker และ Consumers สำหรับงานที่ตอบสนองต่อเหตุการณ์แบบ Async ใช้ร่วมกับ Layered หรือ Microservices ได้</div>
+</div>
+<p>ข้อสังเกตจากคำอธิบายทั้งสาม: Layered พูดถึงการแบ่ง<b>ภายในแอป</b>และอาจ Deploy เป็นหน่วยเดียว Microservices ได้ทั้ง "อิสระ" และ "ภาระระบบกระจาย" มาพร้อมกัน ส่วน Event-Driven ระบุชัดว่า<b>ใช้ร่วมกับ</b> Layered หรือ Microservices ได้ ทั้งสามจึงไม่ใช่ตัวเลือกที่ต้องเลือกเพียงหนึ่งเดียว ซึ่งตรงกับคำชี้แจงของใบงานว่าใช้รูปแบบผสมกันได้</p>
+
+<h3 id="h-b8eb612">ตารางเปรียบเทียบ 8 ประเด็นของ Layered, Microservices และ Event-Driven</h3>
+<div class="box task"><span class="box-title">✍️ กิจกรรมของ STEP 5: เติมเหตุผลของแต่ละช่องด้วยตัวเอง</span>
+ให้นักศึกษาพิจารณาตารางนี้โดยเติมเหตุผลของแต่ละช่องด้วยตัวเอง (8 ประเด็น × 3 รูปแบบ รวม 24 ช่อง)
+<div class="table-wrap"><table>
+<thead><tr><th>ประเด็น</th><th>Layered</th><th>Microservices</th><th>Event-Driven</th></tr></thead>
+<tbody>
+<tr><td>การทำ Core Transaction</td><td><span class="blank long"></span></td><td><span class="blank long"></span></td><td><span class="blank long"></span></td></tr>
+<tr><td>การส่งแจ้งเตือน</td><td><span class="blank long"></span></td><td><span class="blank long"></span></td><td><span class="blank long"></span></td></tr>
+<tr><td>การ Scale เฉพาะงาน</td><td><span class="blank long"></span></td><td><span class="blank long"></span></td><td><span class="blank long"></span></td></tr>
+<tr><td>การ Deploy ของหลายทีม</td><td><span class="blank long"></span></td><td><span class="blank long"></span></td><td><span class="blank long"></span></td></tr>
+<tr><td>ต้นทุน/ความซับซ้อน</td><td><span class="blank long"></span></td><td><span class="blank long"></span></td><td><span class="blank long"></span></td></tr>
+<tr><td>Failure / Retry</td><td><span class="blank long"></span></td><td><span class="blank long"></span></td><td><span class="blank long"></span></td></tr>
+<tr><td>ความเหมาะสม Phase A</td><td><span class="blank long"></span></td><td><span class="blank long"></span></td><td><span class="blank long"></span></td></tr>
+<tr><td>ความเหมาะสม Phase B</td><td><span class="blank long"></span></td><td><span class="blank long"></span></td><td><span class="blank long"></span></td></tr>
+</tbody></table></div></div>
+<p>ประเด็น 6 แถวแรกเป็นความสามารถเฉพาะด้าน ส่วน 2 แถวสุดท้ายเป็นข้อสรุปความเหมาะสมแยกตามระยะ จึงควรเติม 6 แถวแรกให้ครบก่อน แล้วใช้เหตุผลจาก 6 แถวนั้นร่วมกับบริบทของ Phase A และแนวโน้มของ Phase B มาเขียน 2 แถวสุดท้าย</p>
+
+<h3 id="h-45a46f7">คำถามปลายเปิดของ STEP 5 จำนวน 3 ข้อ</h3>
+<p>คำถามแต่ละข้อสมมติให้เลือกรูปแบบหนึ่ง แล้วถามถึงสิ่งที่ต้องออกแบบเพิ่มเมื่อเลือกรูปแบบนั้น ผู้เรียนต้องตอบ<b>ครบทั้ง 3 ข้อ</b> ไม่ว่าสุดท้ายจะเลือกรูปแบบใด</p>
+<div class="box task"><span class="box-title">✍️ คำถามปลายเปิด</span>
+<ol>
+<li>ถ้าใช้ Layered ใน Phase A จะเพิ่มงานแจ้งเตือนที่ไม่บล็อกการบันทึกคำร้องได้อย่างไร?
+<span class="blank long"></span></li>
+<li>ถ้าเลือก Microservices จะกำหนดขอบเขตบริการอย่างไรและใครเป็นเจ้าของข้อมูล?
+<span class="blank long"></span></li>
+<li>ถ้าใช้ Event-Driven เหตุการณ์ (Event) ใดเหมาะจะเผยแพร่ และรับมือ Event ซ้ำอย่างไร?
+<span class="blank long"></span></li>
+</ol></div>
+
+<details class="quiz"><summary>แนวคิดในการทำ STEP 5 (เป็นแนวทางคิด ไม่ใช่คำตอบของใบงาน)</summary>
+<p>วิธีเขียนแต่ละช่องคือวิธีของ <a href="ch6.html#s6-2-3">หัวข้อ 6.2.3</a>: อธิบายว่ารูปแบบนั้นรองรับประเด็นนี้ได้อย่างไร มีข้อจำกัดใดที่ต้องยอมรับ และหลักฐานใดยังขาด โดยอ้างข้อมูลของโจทย์ (ขนาดทีม เวลา รหัส FR/NFR) ทุกครั้ง ไม่ตัดสินจากชื่อรูปแบบตามที่ <a href="ch6.html#s6-2-2">หัวข้อ 6.2.2</a> เตือนไว้ ตัวอย่างการวางทางเลือกเคียงกันพร้อมข้อดีข้อเสียที่ผูกกับบริบทดูได้ใน <a href="ch6.html#s6-2-4">หัวข้อ 6.2.4</a> สำหรับคำถามปลายเปิด ข้อ 1 ให้ทบทวนว่างานแบบ Synchronous กับ Asynchronous ต่างกันอย่างไร ข้อ 2 ให้ทบทวนเรื่อง Service Boundaries และ Data Ownership จาก <a href="ch6-foodflow.html#s7-1">หัวข้อ 7.1 ของ FoodFlow</a> ข้อ 3 ให้ทบทวนเรื่อง Event และการรับมือ Event ซ้ำจาก <a href="ch6-smartcampus.html#s6-2">หัวข้อ 6.2</a> และ <a href="ch6-smartcampus.html#s8-2">หัวข้อ 8.2 ของ SmartCampus Alert</a> เมื่อทำเสร็จแล้วจึงเทียบกับ <a href="ch6-hub.html#step-5">STEP 5 ของกรณีศึกษา CampusService Hub</a></p></details>
+
+<h2 id="step-6">STEP 6 ตัดสินใจและบันทึก ADR (15 นาที)</h2>
+<p>เมื่อมีเกณฑ์ (STEP 4) และเหตุผลเปรียบเทียบ (STEP 5) แล้ว STEP นี้คือการตัดสินใจจริง ใบงานให้นักศึกษา<b>เลือกรูปแบบหลักใน Phase A</b> โดย<b>อาจเสนอรูปแบบเสริมอย่างมีเหตุผล</b> แล้วบันทึกลงใน Architecture Decision Record (ADR: บันทึกการตัดสินใจทางสถาปัตยกรรม) ซึ่งเป็นเอกสารที่ทำให้ผู้อื่นตรวจสอบได้ว่าตัดสินใจอะไร จากเหตุผลใด ยอมแลกอะไร และจะกลับมาทบทวนเมื่อใด</p>
+
+<h3 id="h-76b03ad">แบบฟอร์ม Architecture Decision Record (ADR-001)</h3>
+<p>แบบฟอร์มมี 9 หัวข้อ เรียงจากชื่อและบริบทของการตัดสินใจ ไปถึงเงื่อนไขที่จะทบทวนใน Phase B ซึ่งเป็นคำตอบของโจทย์ออกแบบชั้นที่สอง (ควรคงหรือเปลี่ยนแนวทางเมื่อมีหลักฐานเพิ่มเติม)</p>
+<div class="box task"><span class="box-title">✍️ กิจกรรมของ STEP 6: กรอกแบบฟอร์ม ADR-001</span>
+ให้นักศึกษาเลือกรูปแบบหลักใน Phase A โดยอาจเสนอรูปแบบเสริมอย่างมีเหตุผล แล้วกรอกทุกหัวข้อของแบบฟอร์ม
+<div class="table-wrap"><table>
+<thead><tr><th style="width:30%">หัวข้อ</th><th>คำตอบของกลุ่ม</th></tr></thead>
+<tbody>
+<tr><td>ชื่อการตัดสินใจ</td><td><span class="blank long"></span></td></tr>
+<tr><td>บริบท / ปัญหา</td><td><span class="blank long"></span></td></tr>
+<tr><td>ทางเลือกที่พิจารณา</td><td><span class="blank long"></span></td></tr>
+<tr><td>แนวทางที่เลือก Phase A</td><td><span class="blank long"></span></td></tr>
+<tr><td>เหตุผลอ้างอิง FR/NFR</td><td><span class="blank long"></span></td></tr>
+<tr><td>Trade-offs ที่ยอมรับ</td><td><span class="blank long"></span></td></tr>
+<tr><td>ความเสี่ยงสำคัญ</td><td><span class="blank long"></span></td></tr>
+<tr><td>สิ่งที่ต้องทดลอง/พิสูจน์</td><td><span class="blank long"></span></td></tr>
+<tr><td>เงื่อนไขทบทวนใน Phase B</td><td><span class="blank long"></span></td></tr>
+</tbody></table></div>
+<p>หัวคอลัมน์ของแบบฟอร์มใช้คำว่า "คำตอบของกลุ่ม" เมื่อทำเป็นงานเดี่ยวตามรูปแบบที่ระบุไว้ในข้อมูลใบงาน ช่องนี้คือคำตอบของผู้เรียนเอง</p>
+</div>
+
+<div class="box warn"><span class="box-title">⚠️ ข้อห้ามของ STEP 6</span><b>ไม่ใช้เหตุผลว่า "ดีที่สุด/ทันสมัยที่สุด/ได้คะแนนสูงสุด" โดยไม่มีหลักฐานรองรับ</b> เหตุผลในช่อง "เหตุผลอ้างอิง FR/NFR" ต้องชี้กลับไปที่รหัสข้อกำหนดในตารางของ STEP 2 และ STEP 3 ได้</div>
+
+<details class="quiz"><summary>แนวคิดในการทำ STEP 6 (เป็นแนวทางคิด ไม่ใช่คำตอบของใบงาน)</summary>
+<p>แต่ละหัวข้อของแบบฟอร์มดึงข้อมูลจาก STEP ที่ทำมาแล้ว: "บริบท / ปัญหา" มาจาก STEP 1 "ทางเลือกที่พิจารณา" และ "Trade-offs ที่ยอมรับ" มาจากตารางของ STEP 5 "เหตุผลอ้างอิง FR/NFR" มาจาก STEP 2 ถึง STEP 4 และ "สิ่งที่ต้องทดลอง/พิสูจน์" มาจากคอลัมน์ "ต้องตรวจสอบด้วยอะไร" ของ STEP 4 ถ้าหัวข้อใดเขียนไม่ออก ให้ย้อนไปเติม STEP ต้นทางก่อน วิธีเขียนเหตุผลที่ตรวจสอบได้ และตัวอย่างโครงของ ADR อยู่ใน <a href="ch6.html#s6-2-7">หัวข้อ 6.2.7</a> การทดลองก่อนตัดสินใจขั้นสุดท้ายอยู่ใน <a href="ch6.html#s6-2-5">หัวข้อ 6.2.5</a> และคำถามตัดสินใจ 8 ข้อใน <a href="ch6.html#s6-2-8">หัวข้อ 6.2.8</a> ใช้ตรวจ ADR ของตนเองได้ก่อนส่ง เมื่อทำเสร็จแล้วจึงเทียบกับ <a href="ch6-hub.html#step-9">STEP 9 ของกรณีศึกษา CampusService Hub</a></p></details>
+
+<h2 id="step-7">STEP 7 ออกแบบ Architecture Diagram (25 นาที)</h2>
+<p>STEP สุดท้ายเปลี่ยนการตัดสินใจใน ADR ให้เป็นภาพ คำสั่งของใบงานคือ <b>วาดแผนภาพของ Phase A</b> ลงในพื้นที่ที่เตรียมไว้หรือหน้าแยก โดยให้มี<b>องค์ประกอบครบตามทางเลือกของกลุ่ม</b> หมายความว่าแผนภาพต้องตรงกับ "แนวทางที่เลือก Phase A" ที่เขียนไว้ใน ADR-001 และวาดเฉพาะ Phase A ไม่ใช่ระบบในอนาคตของ Phase B</p>
+
+<h3 id="h-10d82a2">องค์ประกอบ 6 รายการที่แผนภาพต้องมี</h3>
+<p>ใช้รายการนี้เป็นแบบตรวจขณะวาด และตรวจซ้ำอีกครั้งเมื่อวาดเสร็จ</p>
+<ul class="checklist">
+<li>ผู้ใช้/Client และจุดรับ Request</li>
+<li>ส่วนประมวลผลกฎธุรกิจที่เกี่ยวข้องกับคำร้องและนัดหมาย</li>
+<li>ฐานข้อมูลและขอบเขตเจ้าของข้อมูล</li>
+<li>การเชื่อมต่อกับ Email/Push และระบบรายงาน</li>
+<li>ลูกศรแสดงทิศทาง Request, Response หรือ Event อย่างถูกต้อง</li>
+<li>จุดที่ต้องมี Transaction, Queue, Retry หรือ Idempotency (ถ้าเกี่ยวข้อง)</li>
+</ul>
+<p>รายการสุดท้ายมีคำว่า "ถ้าเกี่ยวข้อง" กำกับ จึงไม่ได้บังคับให้ทุกแผนภาพต้องมี Queue หรือ Retry แต่ถ้าทางเลือกใน ADR มีกลไกเหล่านี้ แผนภาพต้องแสดงให้เห็นว่าอยู่ตรงจุดใด</p>
+
+<h3 id="h-3c24032">พื้นที่ออกแบบแผนภาพของ Phase A</h3>
+<div class="box task"><span class="box-title">✍️ กิจกรรมของ STEP 7: วาดแผนภาพสถาปัตยกรรมของ Phase A</span>
+คำสั่ง: วาดแผนภาพของ Phase A ลงในพื้นที่ด้านล่างหรือหน้าแยก โดยให้มีองค์ประกอบครบตามทางเลือกของกลุ่ม
+<div class="table-wrap"><table>
+<thead><tr><th>พื้นที่ออกแบบแผนภาพ (สามารถใช้ Insert → Shapes ใน Word ได้)</th></tr></thead>
+<tbody>
+<tr><td><br><br><br><br><br><br><br><br><br><br><br><br></td></tr>
+</tbody></table></div>
+<p>ถ้าทำในไฟล์ Word <a class="orig" href="../ch6/Workshop_%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%9E%E0%B8%B4%E0%B8%88%E0%B8%B2%E0%B8%A3%E0%B8%93%E0%B8%B2%E0%B9%80%E0%B8%A5%E0%B8%B7%E0%B8%AD%E0%B8%81%E0%B8%AA%E0%B8%96%E0%B8%B2%E0%B8%9B%E0%B8%B1%E0%B8%95%E0%B8%A2%E0%B8%81%E0%B8%A3%E0%B8%A3%E0%B8%A1.docx" target="_blank" rel="noopener" title="เปิดไฟล์ต้นฉบับ"><code>ch6/Workshop_การพิจารณาเลือกสถาปัตยกรรม.docx</code></a> ให้วาดด้วยเมนู Insert → Shapes ได้โดยตรง ถ้าทำบนกระดาษหรือเครื่องมืออื่น ให้แนบแผนภาพเป็นหน้าแยกพร้อมกับใบงาน</p>
+</div>
+
+<details class="quiz"><summary>แนวคิดในการทำ STEP 7 (เป็นแนวทางคิด ไม่ใช่คำตอบของใบงาน)</summary>
+<p>เริ่มวาดจากผู้ใช้/Client ทางซ้ายหรือด้านบน แล้วเดินตามเส้นทางของคำขอสร้างคำร้องหนึ่งครั้งไปจนถึงฐานข้อมูล จากนั้นจึงเพิ่มเส้นทางของการแจ้งเตือนและรายงาน ทุกเส้นต้องมีหัวลูกศรและบอกได้ว่าเป็น Request, Response หรือ Event ตัวอย่างการกำหนดทิศทางเส้นเชื่อมให้ถูกต้องดูได้จาก <a href="ch6-roombook.html#step-7">STEP 7 ของ RoomBook Campus</a> (ทิศทางการเรียกระหว่างชั้น) และ <a href="ch6-smartcampus.html#s7-3">หัวข้อ 7.3 ของ SmartCampus Alert</a> (ทิศทางเส้นเชื่อมของ Event) เมื่อวาดเสร็จให้ตรวจกับรายการ 6 ข้อข้างต้น และตรวจว่าทุกกล่องในภาพมีที่มาจาก ADR-001 ของตนเอง แล้วจึงเทียบกับ <a href="ch6-hub.html#step-6">STEP 6</a> และ <a href="ch6-hub.html#step-7">STEP 7</a> ของกรณีศึกษา CampusService Hub ในหน้าถัดไป</p></details>
+
+<h2 id="h-59a6dba">สรุปและทบทวน: ก่อนส่งงาน ตรวจอะไรบ้าง</h2>
+<p>สิ่งที่ต้องส่งตามที่ใบงานกำหนดคือ <b>ใบงาน STEP 1–7 + แผนภาพสถาปัตยกรรม</b> ส่วนนี้รวมชิ้นงานของทุก STEP และกติกาของใบงานไว้ในที่เดียว ใช้ตรวจงานของตนเองก่อนส่ง และก่อนเปิดอ่านตัวอย่างในหน้าถัดไป</p>
+
+<h3 id="h-2ec27b0">ชิ้นงานที่ต้องมีครบในใบงาน STEP 1–7</h3>
+<div class="table-wrap"><table>
+<thead><tr><th style="width:16%">STEP</th><th>ชิ้นงานที่ต้องมี</th></tr></thead>
+<tbody>
+<tr><td>ข้อมูลผู้ทำ</td><td>ชื่อ–นามสกุล รหัสนักศึกษา กลุ่ม และวันที่</td></tr>
+<tr><td>STEP 1</td><td>ปัญหาธุรกิจ 3 ข้อพร้อมเหตุผลที่สำคัญ · ตาราง Stakeholders 5 กลุ่มครบทั้งช่องความต้องการและช่องข้อกังวล · ขอบเขต MVP (ต้องทำ 3 ฟีเจอร์ เลื่อนไปได้ 2 ฟีเจอร์) ซึ่งรวมกันคือสิ่งที่ต้องส่งใน STEP 1: ปัญหาหลัก ผู้เกี่ยวข้อง และขอบเขต Phase A</td></tr>
+<tr><td>STEP 2</td><td>FR 4 ข้อที่เป็น Core Transaction พร้อมเหตุผล · FR ที่ทำภายหลังแบบ Asynchronous ได้พร้อมเหตุผล · Given / When / Then ของ FR หนึ่งข้อ อย่างน้อย 3 บรรทัด</td></tr>
+<tr><td>STEP 3</td><td>คำตอบของคำถามวิเคราะห์ครบ 4 ข้อ</td></tr>
+<tr><td>STEP 4</td><td>ตารางเกณฑ์อย่างน้อย 5 ข้อ ครบทั้งข้อกำหนดที่อ้างอิง เหตุผลสำคัญ และวิธีตรวจสอบ · คำตอบเรื่องเกณฑ์ที่สำคัญต่างกันระหว่าง Phase A กับ Phase B</td></tr>
+<tr><td>STEP 5</td><td>ตารางเปรียบเทียบ 8 ประเด็น × 3 รูปแบบ เติมเหตุผลครบทุกช่อง · คำตอบของคำถามปลายเปิดครบ 3 ข้อ</td></tr>
+<tr><td>STEP 6</td><td>แบบฟอร์ม ADR-001 ครบ 9 หัวข้อ ระบุรูปแบบหลักของ Phase A และรูปแบบเสริม (ถ้าเสนอ)</td></tr>
+<tr><td>STEP 7</td><td>แผนภาพสถาปัตยกรรมของ Phase A ที่มีองค์ประกอบครบ 6 รายการ วาดในใบงานหรือแนบเป็นหน้าแยก</td></tr>
+</tbody></table></div>
+
+<h3 id="h-18c10d1">แบบตรวจกติกาของใบงานก่อนส่ง</h3>
+<ul class="checklist">
+<li>เหตุผลทุกข้อมาจาก Requirements, NFR, ความพร้อมทีม หรือข้อจำกัดของโจทย์ และอ้างรหัส FR, NFR, CON ของใบงานได้</li>
+<li>ไม่มีการให้คะแนนความเหมาะสม 1–5 ที่ไม่มี Rubric และหลักฐานประกอบ</li>
+<li>ไม่ใช้ตัวเลขจำนวนผู้ใช้และเวลาในโจทย์เป็นผลทดสอบจริง เพราะเป็นสถานการณ์สมมติ และตาราง NFR เป็นเป้าหมายที่ผู้ว่าจ้างต้องการ ยังไม่ใช่ผลการทดสอบ</li>
+<li>ไม่ได้สรุปว่างานที่ "ส่งอีเมลภายหลังได้" ต้องแยกเป็น Microservice เสมอไป</li>
+<li>เกณฑ์ใน STEP 4 ตั้งขึ้นเพื่อให้เห็นเหตุผลที่ตัดสินใจและข้อมูลที่ยังขาด ไม่ใช่เพื่อให้รูปแบบที่ชอบชนะ</li>
+<li>ADR ไม่ใช้เหตุผลว่า "ดีที่สุด/ทันสมัยที่สุด/ได้คะแนนสูงสุด" โดยไม่มีหลักฐานรองรับ</li>
+<li>ADR ตอบโจทย์ออกแบบครบทั้งสองส่วน คือแนวทางของ Phase A และเงื่อนไขที่จะทบทวนใน Phase B</li>
+<li>แผนภาพตรงกับแนวทางที่เลือกใน ADR และลูกศรแสดงทิศทาง Request, Response หรือ Event ถูกต้อง</li>
+</ul>
+
+<div class="box key"><span class="box-title">📌 ประเด็นสำคัญ</span>
+<ul>
+<li>ใบงานนี้ไม่มีคำตอบเป็นสถาปัตยกรรมชนิดเดียวที่ถูกเสมอ และใช้รูปแบบผสมกันได้ เช่น Layered ภายในบริการ ร่วมกับ Event-Driven สำหรับงานเบื้องหลัง สิ่งที่ต้องแสดงคือเหตุผลจาก Requirements, NFR, ความพร้อมทีม และข้อจำกัด</li>
+<li>ลำดับของ 7 STEP คือ เข้าใจปัญหาและผู้เกี่ยวข้อง → จำแนก FR → วิเคราะห์ NFR และข้อจำกัด → ตั้งเกณฑ์ → เปรียบเทียบเชิงคุณภาพ → ตัดสินใจและบันทึก ADR → วาดแผนภาพ การตัดสินใจจึงมาหลังการวิเคราะห์ ไม่ใช่มาก่อน</li>
+<li>โจทย์มี 2 ระยะ: Phase A (MVP) มีบริบทที่กำหนดชัด ส่วน Phase B (Expansion) เป็นแนวโน้มที่ยังไม่ยืนยัน และยังไม่มีผล Benchmark ที่ยืนยันว่าแอปเดิมไม่สามารถขยายได้ คำตอบจึงต้องบอกทั้งแนวทางของ Phase A และเงื่อนไขทบทวนใน Phase B</li>
+<li>ตัวเลขในโจทย์เป็นสถานการณ์สมมติ และ NFR เป็นเป้าหมาย ทุกข้อจึงมีวิธีพิสูจน์กำกับ เช่น Load Test / P95, Failure / Recovery Test และ Concurrency Test</li>
+</ul></div>
+
+<details class="quiz"><summary>คำถามทบทวน 1: ใบงานกำหนดให้อธิบายเหตุผลของการเลือกสถาปัตยกรรมจากแหล่งใดบ้าง และมีกติกาเรื่องการให้คะแนนอย่างไร</summary>
+<p>ต้องเลือกและอธิบายเหตุผลจาก 4 แหล่งเท่านั้น คือ Requirements, NFR, ความพร้อมทีม และข้อจำกัด ส่วนการให้คะแนน ใบงานห้ามให้คะแนนความเหมาะสม 1–5 โดยไม่มี Rubric และหลักฐานประกอบ และใน STEP 6 ยังห้ามใช้เหตุผลว่า "ดีที่สุด/ทันสมัยที่สุด/ได้คะแนนสูงสุด" โดยไม่มีหลักฐานรองรับ</p></details>
+
+<details class="quiz"><summary>คำถามทบทวน 2: ข้อมูลใดของโจทย์บอกความพร้อมของทีมใน Phase A</summary>
+<p>ทีมพัฒนามี 5 คน ใช้ PHP และ PostgreSQL มีเวลา 4 เดือน งบปฏิบัติการจำกัด ยังไม่มีทีม Platform/DevOps แยก และไม่มีผู้เชี่ยวชาญ Message Broker ประจำทีม ข้อมูลชุดนี้ปรากฏซ้ำในตารางของ STEP 3 เป็นข้อจำกัด CON-01 (ทีม 5 คน และเวลา 4 เดือน) และ CON-02 (ใช้ PHP + PostgreSQL งบจำกัด)</p></details>
+
+<details class="quiz"><summary>คำถามทบทวน 3: ตาราง NFR ของ STEP 3 เป็นผลการทดสอบหรือไม่ และ NFR-01, NFR-03, NFR-04 ต้องพิสูจน์ด้วยวิธีใด</summary>
+<p>ไม่ใช่ผลการทดสอบ ตารางนี้เป็นเป้าหมายที่ผู้ว่าจ้างต้องการ NFR-01 (95% ของคำขอสร้างคำร้องได้ Request ID ภายใน 2 วินาที) พิสูจน์ด้วย Load Test / P95 NFR-03 (คำร้องที่บันทึกสำเร็จต้องไม่หายเมื่อระบบแจ้งเตือนล่ม) พิสูจน์ด้วย Failure / Recovery Test และ NFR-04 (คำร้องที่ยืนยันแล้วหรือการนัดหมายต้องไม่ซ้ำผิดเงื่อนไข) พิสูจน์ด้วย Concurrency Test</p></details>
+
+<details class="quiz"><summary>คำถามทบทวน 4: คำเตือนท้าย STEP 2 และหลักการของ STEP 4 เตือนไม่ให้ผู้เรียนทำอะไร</summary>
+<p>คำเตือนท้าย STEP 2 เตือนไม่ให้ด่วนสรุปจากลักษณะของงานไปเป็นรูปแบบสถาปัตยกรรม: "ส่งอีเมลภายหลังได้" ไม่ได้แปลว่าจำเป็นต้องแยกเป็น Microservice เสมอไป ส่วนหลักการของ STEP 4 เตือนไม่ให้ตั้งเกณฑ์เพื่อให้รูปแบบที่ชอบชนะ เพราะเป้าหมายของขั้นนั้นคือทำให้ทีมเห็น "เหตุผลที่ตัดสินใจ" และ "ข้อมูลที่ยังขาด"</p></details>
+
+<details class="quiz"><summary>คำถามทบทวน 5: แบบฟอร์ม ADR-001 ของใบงานมีหัวข้อใดบ้าง และหัวข้อใดตอบโจทย์ออกแบบเรื่อง Phase B</summary>
+<p>มี 9 หัวข้อ คือ ชื่อการตัดสินใจ, บริบท / ปัญหา, ทางเลือกที่พิจารณา, แนวทางที่เลือก Phase A, เหตุผลอ้างอิง FR/NFR, Trade-offs ที่ยอมรับ, ความเสี่ยงสำคัญ, สิ่งที่ต้องทดลอง/พิสูจน์ และเงื่อนไขทบทวนใน Phase B หัวข้อสุดท้ายตอบส่วนที่โจทย์ถามว่า ควรคงหรือเปลี่ยนแนวทางใน Phase B เมื่อมีหลักฐานเพิ่มเติมหรือไม่</p></details>
+
+<details class="quiz"><summary>คำถามทบทวน 6: แผนภาพใน STEP 7 ต้องแสดงองค์ประกอบใดบ้าง</summary>
+<p>ต้องมี 6 รายการ คือ (1) ผู้ใช้/Client และจุดรับ Request (2) ส่วนประมวลผลกฎธุรกิจที่เกี่ยวข้องกับคำร้องและนัดหมาย (3) ฐานข้อมูลและขอบเขตเจ้าของข้อมูล (4) การเชื่อมต่อกับ Email/Push และระบบรายงาน (5) ลูกศรแสดงทิศทาง Request, Response หรือ Event อย่างถูกต้อง และ (6) จุดที่ต้องมี Transaction, Queue, Retry หรือ Idempotency ถ้าเกี่ยวข้อง โดยเป็นแผนภาพของ Phase A</p></details>
+
+<div class="box bridge"><span class="box-title">➡️ ต่อไป: 6.7 กรณีศึกษา CampusService Hub</span>เมื่อทำใบงานครบ 7 STEP แล้ว หน้าถัดไปคือตัวอย่างการออกแบบสถาปัตยกรรมเฉพาะโครงการของ CampusService Hub ระบบเดียวกับใบงานนี้ แบบครบ 10 STEP ให้วางใบงานของตนเองไว้ข้าง ๆ แล้วเทียบทีละ STEP ว่าเหตุผลของตนโยงกลับไปหา Requirements, NFR และข้อจำกัดได้ชัดเพียงใด จุดที่ต่างจากตัวอย่างไม่ได้แปลว่าผิด ถ้าอธิบายด้วยหลักฐานของโจทย์ได้ จากนั้นหน้าเดียวกันจะสรุปบทที่ 6 ทั้งหมด <a href="ch6-hub.html">ไปหน้าถัดไป</a></div>
+<p class="sources">ที่มา: เรียบเรียงจาก <a class="orig" href="../ch6/Workshop_%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%9E%E0%B8%B4%E0%B8%88%E0%B8%B2%E0%B8%A3%E0%B8%93%E0%B8%B2%E0%B9%80%E0%B8%A5%E0%B8%B7%E0%B8%AD%E0%B8%81%E0%B8%AA%E0%B8%96%E0%B8%B2%E0%B8%9B%E0%B8%B1%E0%B8%95%E0%B8%A2%E0%B8%81%E0%B8%A3%E0%B8%A3%E0%B8%A1.docx" target="_blank" rel="noopener" title="เปิดไฟล์ต้นฉบับ"><code>ch6/Workshop_การพิจารณาเลือกสถาปัตยกรรม.docx</code></a></p>
+
+</article></main>
+</body>
+</html>

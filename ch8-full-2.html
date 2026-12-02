@@ -1,0 +1,691 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>กรณีศึกษา 8ข (2/3) CampusAsset ฉบับเต็ม: มุมมองโครงสร้าง ขณะทำงาน การติดตั้ง ข5–ข8 · สถาปัตยกรรมซอฟต์แวร์ 819710</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/toc.js"></script>
+<script src="assets/site.js"></script>
+</head>
+<body>
+<main><article class="content">
+
+<div class="chapter-kicker">บทที่ 8 · กรณีศึกษา 8ข (ตอนที่ 2 จาก 3)</div>
+<h1>CampusAsset ฉบับเต็ม (2/3): มุมมองโครงสร้าง ขณะทำงาน การติดตั้ง และแนวคิดข้ามส่วน (ข5–ข8)</h1>
+<p class="lead">ตอนนี้คือแกนเทคนิคของเอกสารสถาปัตยกรรม CampusAsset: ภายในแอปแบ่งโมดูลอย่างไร ข้อมูลใดเป็นแหล่งความจริง เหตุการณ์สำคัญ 6 เรื่องเดินทางผ่านระบบอย่างไร ระบบติดตั้งบนเครื่องใด และกติกาใดที่ทุกส่วนต้องใช้ร่วมกัน</p>
+
+<div class="box bridge"><span class="box-title">🔗 เชื่อมจากหน้าก่อน</span>ใน <a href="ch8-full-1.html">ตอนที่ 1</a> เอกสาร CampusAsset ได้ตั้งหลักไว้ครบแล้ว ได้แก่ ผู้เกี่ยวข้อง ข้อกังวล C1–C5 ความต้องการและกฎธุรกิจ ขอบเขตกับระบบภายนอก และกลยุทธ์ใน ข4 ที่เลือก Modular Monolith กับ Background Worker ตอนที่ 2 นำกลยุทธ์นั้นมาแสดงให้เห็นจริงผ่านมุมมอง 4 แบบ คือ V-LOG, V-DATA, V-RUN และ V-DEP แล้วปิดด้วยแนวคิดที่ใช้ข้ามทุกมุมมอง ทุกหัวข้อยังคงเป็น Baseline 0.9 ซึ่งเป็นข้อเสนอ ตัวเลขและนโยบายหลายค่าจึงเขียนว่า "เสนอ" และรอการทดสอบหรือการอนุมัติ</div>
+
+<div class="box objectives"><span class="box-title">🎯 เมื่อจบหน้านี้ ผู้เรียนจะสามารถ</span>
+<ul>
+<li>อธิบายหน้าที่และขอบเขตที่ต้องรักษาของโมดูลทั้ง 7 ส่วนใน Web Application และอ่านภาพ F3 ได้ถูกต้อง</li>
+<li>อธิบายแบบจำลองข้อมูลหลัก บทบาทของตาราง Allocation ในฐานะแหล่งความจริงของการครอบครองปัจจุบัน และ Invariant INV-01 ถึง INV-05 พร้อมวิธีบังคับแต่ละข้อ</li>
+<li>ไล่สถานะของคำขอยืมตามภาพ F5 และบอกได้ว่าเหตุการณ์ใดเปลี่ยนสถานะใด</li>
+<li>เล่าสถานการณ์ขณะทำงาน SC-01 ถึง SC-06 ทีละขั้น รวมถึงกรณีแข่งขันกัน กรณีส่งซ้ำ และกรณีล้มเหลว</li>
+<li>อ่านภาพการติดตั้ง F7 ตาราง DEP-01 และอธิบายสภาพแวดล้อม การส่งมอบ การติดตาม และเป้าหมาย availability, RPO, RTO</li>
+<li>อธิบายแนวคิดข้ามส่วน 4 เรื่อง ได้แก่ ตัวตนและสิทธิ์ สัญญา API กับรหัสข้อผิดพลาด ธุรกรรมกับลำดับล็อก และงานเบื้องหลังกับการสังเกตระบบ</li>
+</ul></div>
+
+<h2 id="h-9c18b57">แผนที่ของตอนที่ 2 และรหัสที่อ้างถึง</h2>
+<p>เอกสารฉบับเต็มใช้รหัสคงที่เชื่อมเนื้อหาข้ามหัวข้อ ก่อนอ่านรายละเอียด ควรรู้ว่าแต่ละหัวข้อของตอนนี้เป็นมุมมองใด มีภาพใด และใครเป็นผู้อ่านหลัก ตามเส้นทางอ่านที่เอกสารแนะนำ ผู้พัฒนาอ่าน ข5–ข6 และ ข8–ข9 ส่วนผู้ดูแลระบบอ่าน ข7 คู่กับ Runbook ในส่วน ค</p>
+
+<div class="table-wrap compact"><table>
+<thead><tr><th>หัวข้อ</th><th>มุมมอง (View)</th><th>ภาพประกอบ</th><th>ตอบคำถามอะไร</th></tr></thead>
+<tbody>
+<tr><td>ข5 มุมมองโครงสร้างและข้อมูล</td><td>V-LOG (หน่วยซอฟต์แวร์) และ V-DATA (ข้อมูล)</td><td>F3, F4, F5</td><td>ในแอปมีโมดูลอะไร ใครรับผิดชอบกฎใด ข้อมูลหลักสัมพันธ์กันอย่างไร และคำขอมีสถานะอะไรบ้าง</td></tr>
+<tr><td>ข6 มุมมองขณะทำงาน</td><td>V-RUN (เหตุการณ์ขณะทำงาน)</td><td>F6</td><td>เหตุการณ์สำคัญ SC-01 ถึง SC-06 เกิดขึ้นเป็นลำดับอย่างไร จุด commit อยู่ตรงไหน และถ้าล้มเหลวเกิดอะไรขึ้น</td></tr>
+<tr><td>ข7 มุมมองการติดตั้งและการปฏิบัติงาน</td><td>V-DEP (การติดตั้ง)</td><td>F7</td><td>ซอฟต์แวร์แต่ละส่วนรันบนโหนดใด เชื่อมกันด้วย protocol ใด ส่งมอบ ติดตาม และกู้คืนอย่างไร</td></tr>
+<tr><td>ข8 แนวคิดที่ใช้ข้ามส่วน</td><td>ไม่ใช่มุมมองเดี่ยว แต่เป็นกติกาที่ทุกมุมมองใช้ร่วมกัน</td><td>ไม่มีภาพ มีตารางสัญญา API และตาราง error_code</td><td>ตัวตนและสิทธิ์ สัญญา API ธุรกรรมกับลำดับล็อก งานเบื้องหลัง เวลา และการสังเกตระบบ</td></tr>
+</tbody></table></div>
+
+<p>หัวข้อ ข5–ข8 อ้างรหัสหลายตัวที่นิยามไว้ในตอนอื่นของเอกสาร ตารางต่อไปนี้รวบรวมความหมายสั้น ๆ ของรหัสที่พบในหน้านี้ เพื่อให้อ่านต่อเนื่องได้โดยไม่ต้องพลิกกลับไปมา</p>
+
+<div class="table-wrap compact"><table>
+<thead><tr><th>รหัส</th><th>ความหมายในเอกสาร CampusAsset</th><th>นิยามเต็มอยู่ที่</th></tr></thead>
+<tbody>
+<tr><td>C1 ถึง C5</td><td>ข้อกังวล (Concern) 5 เรื่อง: C1 ความถูกต้องเมื่อหลายคำขอแข่งขัน, C2 ตัวตน สิทธิ์ และข้อมูลที่เข้าถึง, C3 ความต่อเนื่องและการกู้คืน, C4 ความสอดคล้องของผลธุรกิจกับการแจ้งผล, C5 ความเป็นไปได้ของทีมและการดูแล</td><td><a href="ch8-full-1.html">ตอนที่ 1</a></td></tr>
+<tr><td style="white-space:nowrap">BR-04</td><td>กฎธุรกิจ: ผู้ยืมครอบครองรวม Reserved กับ OnLoan ไม่เกิน 3 ชิ้น</td><td><a href="ch8-full-1.html">ตอนที่ 1</a></td></tr>
+<tr><td style="white-space:nowrap">SH-06</td><td>ผู้รับผิดชอบข้อมูล ซึ่งเป็นผู้กำหนดสิทธิ์และอายุข้อมูล</td><td><a href="ch8-full-1.html">ตอนที่ 1</a></td></tr>
+<tr><td style="white-space:nowrap">Q-02</td><td>ประเด็นเปิด: ต้องอนุมัตินโยบายอายุข้อมูลก่อนใช้จริง</td><td><a href="ch8-full-1.html">ตอนที่ 1</a> และ ข11 ใน <a href="ch8-full-3.html">ตอนที่ 3</a></td></tr>
+<tr><td style="white-space:nowrap">Q-04</td><td>ประเด็นเปิด: ต้องมีราคาทรัพยากรและผล restore จึงจะประเมินเป้าหมายงบกับ RTO ได้</td><td><a href="ch8-full-1.html">ตอนที่ 1</a> และ ข11 ใน <a href="ch8-full-3.html">ตอนที่ 3</a></td></tr>
+<tr><td style="white-space:nowrap">ADR-02</td><td>บันทึกการตัดสินใจ: ใช้ Allocation กลางและลำดับล็อก Member → Equipment → LoanRequest เพื่อรักษาความถูกต้อง</td><td>ข9 ใน <a href="ch8-full-3.html">ตอนที่ 3</a></td></tr>
+<tr><td style="white-space:nowrap">T-01</td><td>การทดสอบ: ยิง approve พร้อมกัน 50 คำขอต่าง Request ต่อ CAM-001 แล้วตรวจฐานข้อมูลหลังจบ</td><td>ข10 ใน <a href="ch8-full-3.html">ตอนที่ 3</a></td></tr>
+<tr><td>[S5]</td><td>เอกสาร PostgreSQL 17 เรื่อง Explicit locking และการตรวจความสอดคล้องของข้อมูลในระดับแอปพลิเคชัน ใช้ตรวจพฤติกรรม row lock และการใช้ Read Committed ร่วมกับการล็อก</td><td rowspan="5">รายการเอกสารอ้างอิงท้าย <a href="ch8-full-3.html">ตอนที่ 3</a></td></tr>
+<tr><td>[S6]</td><td>OpenID Connect Core 1.0 ใช้อ้างแนวคิดการยืนยันตัวตนและ Authorization Code Flow</td></tr>
+<tr><td>[S7]</td><td>Transactional outbox pattern ใน AWS Prescriptive Guidance ใช้แนวคิดแก้ dual write และข้อพิจารณาเรื่องงานซ้ำ</td></tr>
+<tr><td>[S8]</td><td>เอกสาร PostgreSQL 17 เรื่อง Continuous archiving and point in time recovery ใช้แนวคิด base backup, WAL และการกู้ย้อนเวลา</td></tr>
+<tr><td>[S9]</td><td>HTTP semantics RFC 9110 ใช้ความหมายของ HTTP response ส่วนชื่อ endpoint และ error_code เป็นสัญญาของโครงการที่ออกแบบขึ้นเอง</td></tr>
+</tbody></table></div>
+
+<h2 id="h-6b780d7">ข5 มุมมองโครงสร้างและข้อมูล</h2>
+<p>ข5 ขยายกล่อง Web Application จากภาพ Container (F2) ในตอนที่ 1 ให้เห็นโมดูลภายใน แล้วต่อด้วยแบบจำลองข้อมูล กฎที่ข้อมูลต้องเป็นจริงเสมอ และสถานะของคำขอยืม ทั้งสี่เรื่องนี้เป็นฐานที่ ข6 ใช้เล่าเหตุการณ์ขณะทำงาน</p>
+
+<h3 id="h-83748ee">ข5.1 โมดูลภายในแอปพลิเคชัน</h3>
+<p>Web Application แบ่งเป็นโมดูลที่มีหน้าที่ชัดเจน แต่ละโมดูลเป็นส่วนของโค้ดในแอปเดียวกัน ไม่ใช่เซิร์ฟเวอร์แยก หน้าที่ของแต่ละส่วนมีดังนี้</p>
+<ul>
+<li><b>Web Controller</b> รับ HTTP แปลงข้อมูล และเรียก use case แต่ไม่อนุมัติด้วย SQL เอง</li>
+<li><b>Identity Adapter</b> ตรวจ session และสิทธิ์</li>
+<li><b>Asset Catalog</b> อ่านข้อมูลอุปกรณ์</li>
+<li><b>Loan Service</b> เป็นเจ้าของกฎยืมคืน</li>
+<li><b>Persistence</b> เป็นเส้นทางอ่านเขียนและจัดการธุรกรรม</li>
+<li><b>Notification Outbox</b> สร้างรายการแจ้งผลในธุรกรรมเดียวกับ use case (Outbox คือรายการแจ้งผลที่บันทึกถาวรใน transaction เดียวกับเหตุการณ์ธุรกิจ)</li>
+<li><b>Worker</b> ใช้ Loan Service สำหรับงานหมดอายุการกัน และใช้ <b>Notification Dispatcher</b> สำหรับรับงานจาก Outbox ตัว Dispatcher ติดต่อ SMTP adapter โดยไม่เปลี่ยนผลธุรกิจหลังจากอนุมัติแล้ว</li>
+</ul>
+
+<div class="box warn"><span class="box-title">⚠️ งานภายในก็ต้องเคารพกฎ</span>โค้ดใน Worker ต้องไม่ข้าม invariant (กฎที่ข้อมูลต้องเป็นจริงเสมอ ดู ข5.3) โดยอ้างว่าเป็นงานภายใน งานหมดอายุการกันจึงต้องเรียกผ่าน Loan Service เหมือนคำสั่งที่มาจากหน้าเว็บ</div>
+
+<figure><img src="images/ch8f2-f3-web-components.jpg" alt="ภาพ F3 CampusAsset Selected Web Components Proposed 0.9 ภายในขอบเขต Web Application มีกล่อง Web Controller อยู่บนสุด ชี้ลูกศรเส้นประไปยัง Identity Adapter, Loan Service และ Asset Catalog จากนั้น Loan Service ชี้ไป Persistence และ Notification Outbox ส่วน Asset Catalog และ Notification Outbox ชี้ไป Persistence" width="1369" height="787" loading="lazy">
+<figcaption>F3 (V-LOG) ภาพขยายโมดูลสำคัญของ Web Application แสดง dependency จากผู้ใช้ไปผู้ให้ความสามารถ สังเกตว่าลูกศรทุกเส้นบอกว่า "ใครพึ่งใคร" ไม่ได้บอกลำดับเวลา</figcaption></figure>
+
+<p>วิธีอ่านภาพ F3: ลูกศรเส้นประหัวเปิดหมายถึง dependency (การพึ่งพา) ชี้จากโมดูลที่ใช้งานไปยังโมดูลที่ให้ความสามารถ กล่องทุกกล่องเป็นโมดูลโค้ด ไม่ใช่เซิร์ฟเวอร์แยก และภาพนี้เป็นภาพย่อ (simplified view) ข้อความกำกับในภาพมีดังนี้</p>
+
+<div class="table-wrap compact"><table>
+<thead><tr><th>จากโมดูล</th><th>ไปโมดูล</th><th>ป้ายบนเส้น</th><th>ความหมาย</th></tr></thead>
+<tbody>
+<tr><td>Web Controller (HTTP input / output)</td><td>Identity Adapter (Session, role and site)</td><td>Check actor</td><td>ตรวจว่าผู้กระทำคือใครและมีสิทธิ์ใด</td></tr>
+<tr><td>Web Controller</td><td>Loan Service (Lending invariants)</td><td>Commands</td><td>ส่งคำสั่งที่เปลี่ยนสถานะ เช่น อนุมัติ ส่งมอบ รับคืน</td></tr>
+<tr><td>Web Controller</td><td>Asset Catalog (Equipment queries)</td><td>Queries</td><td>ส่งคำค้นข้อมูลอุปกรณ์</td></tr>
+<tr><td>Loan Service</td><td>Persistence (Transactions / repositories)</td><td>Read / write</td><td>อ่านเขียนข้อมูลผ่าน repository ภายในธุรกรรม</td></tr>
+<tr><td>Asset Catalog</td><td>Persistence</td><td>Read equipment</td><td>อ่านข้อมูลอุปกรณ์</td></tr>
+<tr><td>Loan Service</td><td>Notification Outbox (Persist notification intent)</td><td>Create intent</td><td>สร้างเจตนาแจ้งผล</td></tr>
+<tr><td>Notification Outbox</td><td>Persistence</td><td>Same transaction</td><td>บันทึกเจตนาแจ้งผลในธุรกรรมเดียวกับข้อมูลธุรกิจ</td></tr>
+</tbody></table></div>
+
+<p>ตารางส่วนประกอบต่อไปนี้ระบุทั้ง "หน้าที่และข้อมูลที่รับผิดชอบ" และ "ขอบเขตที่ต้องรักษา" ของแต่ละโมดูล คอลัมน์สุดท้ายสำคัญที่สุด เพราะเป็นข้อห้ามที่ผู้พัฒนาและผู้ทบทวนโค้ดใช้ตรวจว่าโมดูลไม่ล้ำหน้าที่กัน</p>
+
+<div class="table-wrap"><table>
+<thead><tr><th>ส่วนประกอบ</th><th>หน้าที่และข้อมูลที่รับผิดชอบ</th><th>ขอบเขตที่ต้องรักษา</th></tr></thead>
+<tbody>
+<tr><td>Web Controller</td><td>รับคำสั่งและส่งผล API</td><td>ไม่อ่าน user_id จาก client มาใช้แทนตัวตนที่ยืนยัน</td></tr>
+<tr><td>Identity Adapter</td><td>session, role และ site authorization</td><td>แยก authentication ออกจากสิทธิ์ตามทรัพยากร</td></tr>
+<tr><td>Asset Catalog</td><td>ค้นอุปกรณ์และสถานะพร้อมใช้</td><td>ข้อมูลแสดงผลเป็น snapshot ต้องตรวจซ้ำตอนอนุมัติ</td></tr>
+<tr><td>Loan Service</td><td>approve, checkout, return, cancel, expire</td><td>ทุกการเปลี่ยน Allocation ผ่านกฎและ transaction เดียวกัน</td></tr>
+<tr><td>Persistence</td><td>repository และ unit of work</td><td>ไม่ commit กลาง use case จนข้อมูลเปลี่ยนบางส่วน</td></tr>
+<tr><td>Notification Outbox</td><td>บันทึก intent เพื่อแจ้งผล</td><td>บันทึกใน transaction เดียวกับข้อมูลธุรกิจ</td></tr>
+<tr><td>Notification Dispatcher</td><td>lease, retry และส่ง SMTP</td><td>ยอมรับโอกาสส่งอีเมลซ้ำ ไม่สร้างผลอนุมัติใหม่</td></tr>
+</tbody></table></div>
+
+<details class="quiz"><summary>ลองคิด: ถ้าหน้ารายการอุปกรณ์แสดงว่า CAM-001 "พร้อมใช้" เจ้าหน้าที่กดอนุมัติได้ทันทีโดยไม่ต้องตรวจอีกหรือไม่</summary><p>ไม่ได้ ข้อมูลที่ Asset Catalog แสดงเป็น snapshot ณ เวลาที่ค้น ขอบเขตที่ต้องรักษาของ Asset Catalog ระบุว่าต้องตรวจซ้ำตอนอนุมัติ และการอนุมัติเป็นหน้าที่ของ Loan Service ซึ่งทุกการเปลี่ยน Allocation ต้องผ่านกฎและ transaction เดียวกัน</p></details>
+
+<h3 id="h-9c00c26">ข5.2 แบบจำลองข้อมูลและแหล่งความจริง</h3>
+<p>มุมมอง V-DATA เริ่มจากภาพความสัมพันธ์ของข้อมูลหลัก 6 กลุ่ม หัวใจของแบบคือตาราง <b>Allocation</b> ซึ่งเก็บ "การกันหรือการครอบครองปัจจุบัน" ของอุปกรณ์แต่ละชิ้น</p>
+
+<figure><img src="images/ch8f2-f4-data-relationships.jpg" alt="ภาพ F4 CampusAsset Core Data Relationships Proposed 0.9 แสดงกล่อง Member, Equipment, LoanRequest, Allocation, AuditEvent และ NotificationOutbox พร้อมเส้นความสัมพันธ์ Member กับ LoanRequest แบบ 1 to many, Equipment กับ LoanRequest แบบ 1 to many, Equipment กับ Allocation แบบ 1 to 0..1 current, LoanRequest กับ Allocation แบบ 1 to 0..1 current, LoanRequest กับ AuditEvent แบบ 1 to many และ AuditEvent กับ NotificationOutbox แบบ 1 to 0..1" width="1369" height="831" loading="lazy">
+<figcaption>F4 (V-DATA) ความสัมพันธ์ข้อมูลหลัก เส้นระบุความสัมพันธ์เชิงข้อมูล ไม่ใช่เส้นทางเรียก API สังเกตข้อความใต้ภาพ: Allocation ต้องอ้างอุปกรณ์ชิ้นเดียวกับ LoanRequest ของมัน</figcaption></figure>
+
+<p>ความสัมพันธ์ที่อ่านได้จากภาพ F4</p>
+<div class="table-wrap compact"><table>
+<thead><tr><th>คู่ข้อมูล</th><th>ความสัมพันธ์ในภาพ</th><th>อ่านว่า</th></tr></thead>
+<tbody>
+<tr><td>Member (PK member_id) กับ LoanRequest</td><td>1 to many</td><td>สมาชิกหนึ่งคนมีคำขอได้หลายรายการ</td></tr>
+<tr><td>Equipment (PK equipment_id) กับ LoanRequest</td><td>1 to many</td><td>อุปกรณ์หนึ่งชิ้นถูกขอได้หลายคำขอ</td></tr>
+<tr><td>Equipment กับ Allocation (PK / FK equipment_id)</td><td>1 to 0..1 current</td><td>อุปกรณ์หนึ่งชิ้นมีการครอบครองปัจจุบันได้ไม่เกินหนึ่งรายการ หรือไม่มีเลย</td></tr>
+<tr><td>LoanRequest (PK request_id, member_id + equipment_id) กับ Allocation (UNIQUE / FK request_id)</td><td>1 to 0..1 current</td><td>คำขอหนึ่งรายการมี Allocation ปัจจุบันได้ไม่เกินหนึ่งรายการ หรือไม่มีเลย</td></tr>
+<tr><td>LoanRequest กับ AuditEvent (PK event_id, FK request_id)</td><td>1 to many</td><td>คำขอหนึ่งรายการมีประวัติเหตุการณ์ได้หลายรายการ</td></tr>
+<tr><td>AuditEvent กับ NotificationOutbox (UNIQUE / FK event_id)</td><td>1 to 0..1</td><td>เหตุการณ์หนึ่งรายการมีรายการแจ้งผลได้ไม่เกินหนึ่งรายการ</td></tr>
+</tbody></table></div>
+<p>คำอธิบายใต้ภาพ F4 ระบุเพิ่มว่า เส้นคือความสัมพันธ์ของข้อมูล ไม่ใช่การเรียก API และตาราง Session, role กับ idempotency ไม่ได้วาดในภาพ แต่อยู่ในพจนานุกรมข้อมูล (data dictionary) ด้านล่าง</p>
+
+<div class="table-wrap"><table>
+<thead><tr><th>ตารางหรือกลุ่มข้อมูล</th><th>คีย์และตัวอย่างฟิลด์</th><th>บทบาทต่อความถูกต้อง</th></tr></thead>
+<tbody>
+<tr><td>Member</td><td>member_id PK, issuer, subject, enabled</td><td>UNIQUE issuer กับ subject และเป็นแถวล็อกสำหรับโควตา</td></tr>
+<tr><td>Equipment</td><td>equipment_id PK, asset_tag UNIQUE, site_id, service_state</td><td>แยกสภาพ Ready, Maintenance, Retired จากการครอบครอง</td></tr>
+<tr><td>LoanRequest</td><td>request_id PK, member_id FK, equipment_id FK, status</td><td>หนึ่งคำขออ้างผู้ยืมและชิ้นคงที่ เปลี่ยนสองค่านี้หลังสร้างไม่ได้</td></tr>
+<tr><td>Allocation</td><td>equipment_id PK/FK, request_id UNIQUE/FK, stage, pickup_deadline, due_at</td><td>มีได้ไม่เกินหนึ่งแถวต่ออุปกรณ์ stage เป็น Reserved หรือ OnLoan</td></tr>
+<tr><td>AuditEvent</td><td>event_id PK, request_id FK, actor_id, action, time, reason</td><td>ประวัติการเปลี่ยนสถานะ แก้ย้อนหลังด้วยเหตุการณ์ใหม่</td></tr>
+<tr><td>NotificationOutbox</td><td>event_id UNIQUE/FK, status, attempts, lease_until, next_attempt_at</td><td>เจตนาแจ้งผลที่อยู่ถาวรและเชื่อมกับเหตุการณ์ธุรกิจ</td></tr>
+<tr><td>IdempotencyRecord</td><td>actor_id, operation, key UNIQUE ร่วมกัน, body_hash, response</td><td>จำผลคำสั่งสำเร็จ 24 ชั่วโมงตามสัญญา API</td></tr>
+<tr><td>Session และ RoleAssignment</td><td>session_id_hash, member_id, expiry; role กับ site</td><td>ใช้ร่วมระหว่าง Web instances และเพิกถอนสิทธิ์ได้</td></tr>
+</tbody></table></div>
+
+<p>หนึ่ง LoanRequest มี AuditEvent ได้หลายรายการ และไม่จำเป็นต้องมี Allocation เช่น คำขอที่ยัง Pending หรือ Returned แล้ว</p>
+
+<div class="box key"><span class="box-title">📌 แหล่งความจริงของ "ใครถือของอยู่ตอนนี้" กับ "ใครเคยยืม" เป็นคนละที่</span>
+<ul>
+<li>ตาราง Allocation บอกเฉพาะ<b>การครอบครองปัจจุบัน</b></li>
+<li><b>ประวัติ</b>ต้องอ่านจาก LoanRequest กับ AuditEvent</li>
+<li>ไม่ใช้การไม่มี Allocation สรุปว่าบุคคลนั้นไม่เคยยืม</li>
+</ul></div>
+
+<h3 id="h-659595e">ข5.3 Invariant ที่ต้องคงอยู่</h3>
+<p>Invariant คือกฎที่ข้อมูลต้องเป็นจริงเสมอ ไม่ว่าเหตุการณ์จะเกิดเรียงลำดับใดหรือพร้อมกันกี่รายการ เอกสารกำหนดไว้ 5 ข้อ พร้อมบอกว่าแต่ละข้อถูกบังคับด้วยกลไกใด</p>
+
+<div class="table-wrap"><table>
+<thead><tr><th>รหัส</th><th>กฎที่ต้องเป็นจริงเสมอ</th><th>วิธีบังคับ</th></tr></thead>
+<tbody>
+<tr><td style="white-space:nowrap">INV-01</td><td>อุปกรณ์หนึ่งชิ้นมี Allocation ได้สูงสุดหนึ่งรายการ</td><td>บังคับด้วย Primary Key</td></tr>
+<tr><td style="white-space:nowrap">INV-02</td><td>Allocation ต้องอ้างคำขอและอุปกรณ์เดียวกัน</td><td>ต้องใช้ FK แบบคู่กับคู่คีย์ที่มี UNIQUE ใน LoanRequest หรือ constraint ที่ให้ผลเทียบเท่า</td></tr>
+<tr><td style="white-space:nowrap">INV-03</td><td>Request ที่ Approved ต้องมี Reserved allocation และ CheckedOut ต้องมี OnLoan allocation เมื่อจบ transaction</td><td>service contract และการทดสอบ</td></tr>
+<tr><td style="white-space:nowrap">INV-04</td><td>ผู้ยืมมี Allocation รวมได้ไม่เกินสามชิ้น</td><td>บังคับใน Loan Service ขณะถือ Member lock และตรวจจำนวนใหม่ พร้อม service contract และการทดสอบ</td></tr>
+<tr><td style="white-space:nowrap">INV-05</td><td>การเปลี่ยนสถานะธุรกิจ AuditEvent และ Outbox ที่เกี่ยวข้องต้อง commit หรือ rollback ร่วมกัน และไม่มีการส่ง SMTP ขณะถือ transaction ของการอนุมัติ</td><td>service contract และการทดสอบ</td></tr>
+</tbody></table></div>
+
+<div class="box warn"><span class="box-title">⚠️ ฐานข้อมูลบังคับได้ไม่ครบทุกข้อ</span>INV-01 และ INV-02 เป็นข้อจำกัดฐานข้อมูลที่ต้องกำหนดจริง ส่วน INV-03 ถึง INV-05 ต้องมี service contract และการทดสอบร่วมด้วย เอกสารจึงไม่อ้างว่า foreign key หรือ PK บังคับกฎทุกข้อได้โดยลำพัง</div>
+
+<h3 id="h-2362d94">ข5.4 สถานะและการเปลี่ยนผ่าน</h3>
+<p>คำขอยืม (LoanRequest) มีสถานะ 7 ค่า และเปลี่ยนได้เฉพาะตามลูกศรในภาพ F5 เท่านั้น</p>
+
+<figure><img src="images/ch8f2-f5-state-model.jpg" alt="ภาพ F5 CampusAsset LoanRequest State Model Proposed 0.9 แสดงสถานะ Pending ไป Rejected ด้วย reject ไป Approved ด้วย approve และไป Cancelled ด้วย cancel สถานะ Approved ไป Cancelled ด้วย cancel ไป Expired เมื่อ deadline passed และไป CheckedOut ด้วย checkout before deadline สถานะ CheckedOut ไป Returned เมื่อ staff accepts return มีหมายเหตุว่า Overdue เท่ากับ CheckedOut and now is after due_at" width="1369" height="880" loading="lazy">
+<figcaption>F5 (V-DATA) สถานะคำขอยืมกับเหตุการณ์ที่เปลี่ยนสถานะ สังเกตว่า Overdue เป็นเงื่อนไขจาก due_at ไม่ใช่สถานะใหม่ของคำขอ</figcaption></figure>
+
+<div class="table-wrap"><table>
+<thead><tr><th>สถานะเดิม</th><th>เหตุการณ์ (ป้ายในภาพ)</th><th>สถานะใหม่</th><th>เงื่อนไขหรือผู้กระทำ</th></tr></thead>
+<tbody>
+<tr><td rowspan="3">Pending</td><td>approve</td><td>Approved</td><td>เมื่ออนุมัติ</td></tr>
+<tr><td>reject</td><td>Rejected</td><td>เมื่อปฏิเสธ</td></tr>
+<tr><td>cancel</td><td>Cancelled</td><td>เมื่อผู้ยืมยกเลิก</td></tr>
+<tr><td rowspan="3">Approved</td><td>checkout before deadline</td><td>CheckedOut</td><td>เมื่อเจ้าหน้าที่ส่งมอบ ก่อนพ้นกำหนดรับ</td></tr>
+<tr><td>cancel</td><td>Cancelled</td><td>ยกเลิกก่อนรับ</td></tr>
+<tr><td>deadline passed</td><td>Expired</td><td>เมื่อพ้น pickup_deadline</td></tr>
+<tr><td>CheckedOut</td><td>staff accepts return</td><td>Returned</td><td>โดยเจ้าหน้าที่เท่านั้น</td></tr>
+</tbody></table></div>
+
+<p>ข้อสังเกตที่เขียนกำกับภาพ F5 มีสามข้อ</p>
+<ul>
+<li>ลูกศรหมายถึงการเปลี่ยนสถานะที่อนุญาต (permitted state transition) การเปลี่ยนที่ไม่มีลูกศรถือว่าไม่อนุญาต</li>
+<li><b>Overdue</b> ไม่ใช่สถานะของคำขอ แต่เป็นเงื่อนไข: คำขออยู่ที่ CheckedOut และเวลาปัจจุบันเลย due_at แล้ว</li>
+<li><b>Reserved</b> และ <b>OnLoan</b> เป็น stage ของ Allocation ไม่ใช่สถานะเพิ่มของ Request โดย Approved คู่กับ Reserved และ CheckedOut คู่กับ OnLoan ตาม INV-03</li>
+</ul>
+
+<div class="box key"><span class="box-title">📌 สถานะปลายทางไม่เปิดกลับ</span>สถานะปลายทาง (ในภาพ F5 คือสถานะที่ไม่มีลูกศรออก ได้แก่ Rejected, Cancelled, Expired และ Returned) ไม่เปิดกลับด้วยการแก้แถวตรง ๆ หากต้องขอใหม่ให้สร้างคำขอใหม่</div>
+
+<h4>สภาพของอุปกรณ์แยกจากสถานะของคำขอ</h4>
+<p>อุปกรณ์มีสภาพของตัวเองในฟิลด์ service_state คือ Ready, Maintenance หรือ Retired ซึ่งเป็นคนละเรื่องกับการครอบครอง กติกาการเปลี่ยนสภาพมีดังนี้</p>
+<ul>
+<li>ผู้ดูแลอุปกรณ์เปลี่ยน Ready เป็น Maintenance หรือ Retired ได้<b>เมื่อไม่มี Allocation</b></li>
+<li>ถ้าต้องการซ่อมของที่มีผู้ถืออยู่ ต้องประสานรับคืนก่อน ไม่ใช้การเปลี่ยนสภาพล้างข้อมูลผู้ถือเพื่อให้ภาพดูว่าง</li>
+<li>เมื่อรับคืน ให้เลือก Ready หรือ Maintenance ตามผลตรวจ และบันทึกเหตุผลในเหตุการณ์เดียวกัน</li>
+</ul>
+
+<details class="quiz"><summary>ลองคิด: คำขอรายการหนึ่งอยู่สถานะ CheckedOut และเลย due_at มา 2 วัน ในฐานข้อมูล status ของคำขอนี้คืออะไร และ Allocation มี stage อะไร</summary><p>status ยังคงเป็น CheckedOut เพราะ Overdue เป็นเงื่อนไขที่คำนวณจาก due_at ไม่ใช่สถานะใหม่ของคำขอ ส่วน Allocation ของอุปกรณ์ชิ้นนั้นมี stage เป็น OnLoan ตาม INV-03 จนกว่าเจ้าหน้าที่จะรับคืน คำขอจึงเปลี่ยนเป็น Returned และ Allocation ถูกลบ (ดู SC-06 ใน ข6.6)</p></details>
+
+<h2 id="h-e3d52a2">ข6 มุมมองขณะทำงาน</h2>
+<p>มุมมอง V-RUN เล่าว่าเมื่อเกิดเหตุการณ์จริง ส่วนต่าง ๆ ใน ข5 ทำงานร่วมกันเป็นลำดับอย่างไร เอกสารเลือกสถานการณ์ (scenario) 6 เรื่อง รหัส SC-01 ถึง SC-06 ซึ่งครอบคลุมทั้งเส้นทางปกติ การแข่งขันกันของคำสั่ง การส่งซ้ำ และความล้มเหลวของส่วนประกอบ ข้อมูลตัวอย่างใช้ชุดเดียวกันตลอด คือคำขอ REQ-1042 และ REQ-1043 ผู้ยืม U-0201 และ U-0202 อุปกรณ์ CAM-001 จุดบริการ SITE-A และเจ้าหน้าที่ STAFF-11 กับ STAFF-12</p>
+
+<div class="table-wrap compact"><table>
+<thead><tr><th>รหัส</th><th>สถานการณ์</th><th>สิ่งที่สถานการณ์นี้พิสูจน์</th></tr></thead>
+<tbody>
+<tr><td style="white-space:nowrap">SC-01</td><td>เข้าสู่ระบบและเปิดหน้ารายการ</td><td>การยืนยันตัวตนผ่าน University IdP และการสร้าง session ภายใน</td></tr>
+<tr><td style="white-space:nowrap">SC-02</td><td>อนุมัติคำขอปกติ</td><td>ลำดับตรวจสิทธิ์ ล็อก ตรวจกฎ บันทึก และจุด commit เดียว</td></tr>
+<tr><td style="white-space:nowrap">SC-03</td><td>เจ้าหน้าที่อนุมัติของชิ้นเดียวกันพร้อมกัน</td><td>มีผู้ชนะได้เพียงรายเดียวต่ออุปกรณ์หนึ่งชิ้น</td></tr>
+<tr><td style="white-space:nowrap">SC-04</td><td>โควตาต่อคน คำขอซ้ำ และการหมดอายุแข่งขันกับการรับของ</td><td>Member lock รักษาโควตา Idempotency-Key กันผลซ้ำ และเวลาฐานข้อมูลตัดสิน deadline</td></tr>
+<tr><td style="white-space:nowrap">SC-05</td><td>ส่งอีเมลจาก Outbox และรับมือเครื่องล่ม</td><td>การแจ้งผลแยกจากธุรกรรมธุรกิจ และเป็นแบบ at-least-once attempt</td></tr>
+<tr><td style="white-space:nowrap">SC-06</td><td>คืนอุปกรณ์และฐานข้อมูลขัดข้อง</td><td>การรับคืนในธุรกรรมเดียว และขั้นตอนฉุกเฉินเมื่อฐานข้อมูลใช้ไม่ได้</td></tr>
+</tbody></table></div>
+
+<h3 id="h-c79c92c">ข6.1 SC-01 เข้าสู่ระบบและเปิดหน้ารายการ</h3>
+<p>CampusAsset ไม่เก็บรหัสผ่านเอง แต่ให้ University IdP (Identity Provider ของมหาวิทยาลัย) ยืนยันตัวตน แล้วระบบสร้าง session ของตัวเอง ลำดับเหตุการณ์มีดังนี้</p>
+<ol class="steps">
+<li><b>Browser ขอหน้าเข้าสู่ระบบ</b></li>
+<li><b>Web Application สร้าง state, nonce และ PKCE challenge</b> แล้ว redirect ไป University IdP ผ่าน Authorization Code Flow</li>
+<li><b>ผู้ใช้ยืนยันตัวตนกับ IdP</b> จากนั้น IdP ส่ง code กลับมาที่ callback ที่ลงทะเบียนไว้</li>
+<li><b>Web แลก code และตรวจ token ฝั่งเซิร์ฟเวอร์</b></li>
+<li><b>Web สร้าง opaque session cookie</b> หลังจากแลก code และตรวจ token ในขั้นที่ 4 เสร็จแล้วเท่านั้น และไม่ส่ง IdP token ลงใน local storage ของ Browser</li>
+</ol>
+<p>ตัวตนที่ IdP ยืนยันยังไม่ใช่ผู้ใช้ของ CampusAsset โดยตรง ระบบจับคู่ <b>issuer กับ subject</b> ไปยัง Member แล้วตรวจ enabled และสิทธิ์ภายใน (ตาราง Member ใน ข5.2 จึงกำหนด UNIQUE ที่ issuer กับ subject)</p>
+
+<div class="box key"><span class="box-title">📌 การตรวจ ID Token</span>การตรวจ ID Token ต้องครอบคลุม <b>issuer, audience, signature, expiry และ nonce</b> ตามสัญญาของไลบรารีที่เลือก และไม่เขียนตัวตรวจลายเซ็นเองโดยไม่ใช้ไลบรารีที่มีผู้ดูแลอยู่ [S6]</div>
+
+<div class="box warn"><span class="box-title">⚠️ token ถูกต้องไม่เท่ากับมีสิทธิ์</span>การมี token ถูกต้องไม่ได้ให้สิทธิ์เจ้าหน้าที่โดยอัตโนมัติ token บอกเพียงว่าผู้ใช้คือใคร ส่วนสิทธิ์มาจากข้อมูลภายในของ CampusAsset (Member ยัง enabled หรือไม่ และมี role กับ site ใด)</div>
+
+<h4>เมื่อ IdP ล้มเหลว และความหมายของการออกจากระบบ</h4>
+<ul>
+<li>หาก IdP ล้มเหลว ผู้ใช้ใหม่เข้าสู่ระบบไม่ได้ ส่วน session เดิมใช้งานได้เฉพาะช่วงที่นโยบายอนุญาตและ Member ยัง enabled</li>
+<li>การออกจาก CampusAsset ลบ session ภายใน ไม่ได้อ้างว่าออกจากทุกแอปของมหาวิทยาลัย เว้นแต่ตกลงเรื่อง end-session กับ IdP เพิ่ม</li>
+</ul>
+
+<h3 id="h-0f307f6">ข6.2 SC-02 อนุมัติคำขอปกติ</h3>
+<p>SC-02 เป็นเส้นทางหลักของระบบ และเป็นแม่แบบที่สถานการณ์อื่นใช้เทียบ เริ่มจากข้อมูลตั้งต้นของตัวอย่าง</p>
+
+<div class="box case"><span class="box-title">🧩 ข้อมูลตั้งต้นของ SC-02</span>
+<div class="table-wrap compact"><table>
+<thead><tr><th>รายการ</th><th>ค่าในตัวอย่าง</th></tr></thead>
+<tbody>
+<tr><td>คำขอ</td><td>REQ-1042 สถานะ Pending</td></tr>
+<tr><td>ผู้ยืม (เจ้าของคำขอ)</td><td>U-0201 ซึ่งมี Allocation เดิมอยู่แล้วสองชิ้น</td></tr>
+<tr><td>อุปกรณ์ที่ขอ</td><td>CAM-001 ที่ SITE-A สภาพ Ready และไม่มี Allocation</td></tr>
+<tr><td>ผู้กระทำ</td><td>STAFF-11 มีสิทธิ์ SITE-A และไม่ใช่เจ้าของคำขอ</td></tr>
+</tbody></table></div>
+<p>ตัวอย่างนี้จึงอนุมัติชิ้นที่สามได้ตาม BR-04 (ครอบครองรวมไม่เกิน 3 ชิ้น)</p></div>
+
+<ol class="steps">
+<li><b>ตรวจก่อนเริ่มธุรกรรม</b> Web ตรวจ session, CSRF, รูปแบบข้อมูล และ role/site จากฝั่งเซิร์ฟเวอร์</li>
+<li><b>เริ่ม transaction</b> ที่ระดับ Read Committed แล้วรับหรือจอง IdempotencyRecord สำหรับผู้กระทำ operation และ key</li>
+<li><b>อ่านค่าคงที่แล้วล็อกตามลำดับ</b> อ่านตัวระบุผู้ยืมกับอุปกรณ์ซึ่งเป็นค่าคงที่ของคำขอ ล็อก Member → Equipment → LoanRequest แล้วตรวจข้อมูลที่เกี่ยวข้องใหม่หลังได้ lock</li>
+<li><b>Loan Service ตรวจกฎ 7 ข้อ</b>
+<ul>
+<li>Request ยัง Pending</li>
+<li>Member enabled</li>
+<li>ผู้กระทำไม่ใช่เจ้าของคำขอ</li>
+<li>site ตรง</li>
+<li>Equipment Ready</li>
+<li>ไม่มี Allocation ของอุปกรณ์ชิ้นนั้น</li>
+<li>จำนวน Allocation ของผู้ยืมน้อยกว่าสาม</li>
+</ul></li>
+<li><b>บันทึกผลเมื่อผ่านทุกข้อ</b> เพิ่ม Allocation ที่ stage เป็น Reserved กำหนด pickup_deadline จากเวลาฐานข้อมูลบวก 48 ชั่วโมง เปลี่ยน Request เป็น Approved และบันทึก AuditEvent, Outbox กับผลสำเร็จใน IdempotencyRecord</li>
+<li><b>commit</b> ทุกอย่างในข้อ 5 ถูกบันทึกก่อน commit และมีผลพร้อมกัน</li>
+<li><b>ตอบผู้ใช้</b> เมื่อ commit สำเร็จ Web ตอบ 200 พร้อม request_id, status และ pickup_deadline โดยไม่รอ SMTP</li>
+<li><b>ส่งอีเมลภายหลัง</b> Worker จะส่งอีเมลจาก Outbox ตาม SC-05</li>
+</ol>
+
+<div class="flow"><span>Idempotency claim</span><b>→</b><span>ล็อก Member</span><b>→</b><span>ล็อก Equipment</span><b>→</b><span>ล็อก LoanRequest</span><b>→</b><span>ตรวจใหม่และบันทึก</span><b>→</b><span>commit</span><b>→</b><span>ตอบ 200</span></div>
+
+<div class="box warn"><span class="box-title">⚠️ ถ้าล้มเหลวก่อน commit</span>หากบันทึกส่วนใดล้มเหลวก่อน commit ต้อง rollback ทั้ง use case ไม่มีสภาพ "อนุมัติครึ่งเดียว" เช่น มี Allocation แต่ไม่มี AuditEvent และต้องจำไว้ว่าการเริ่ม transaction ไม่ได้ทดแทนการตรวจสิทธิ์หรือ constraints [S5]</div>
+
+<figure><img src="images/ch8f2-f6-approval-sequence.jpg" alt="ภาพ F6 CampusAsset Approval and Notification Proposed 0.9 เป็นแผนภาพลำดับที่มี 4 ผู้ร่วม คือ Browser, Web / Loan Service, PostgreSQL และ Background Worker แสดงขั้นที่ 1 approve + key ขั้นที่ 2 ถึง 5 อยู่ในกรอบ Business transaction ได้แก่ begin / claim key / lock rows, validate + write business, audit, outbox, commit including replay result และ commit confirmed ขั้นที่ 6 HTTP 200 Approved ขั้นที่ 7 claim durable Outbox และขั้นที่ 8 send SMTP after claim commit then mark Sent or schedule retry" width="1369" height="895" loading="lazy">
+<figcaption>F6 (V-RUN) ลำดับ SC-02 และ SC-05 แบบย่อ แสดงจุด commit ของงานธุรกิจแยกจากการส่งอีเมล สังเกตว่าขั้นที่ 6 ตอบผู้ใช้ไปแล้วก่อนที่ Worker จะเริ่มขั้นที่ 7</figcaption></figure>
+
+<p>วิธีอ่านภาพ F6: เวลาเดินจากบนลงล่าง ลูกศรเส้นทึบคือคำขอ (request) ลูกศรเส้นประคือผลลัพธ์ (result) และ Worker เป็น process แยก ขั้นในภาพมี 8 ขั้นดังนี้</p>
+
+<div class="table-wrap compact"><table>
+<thead><tr><th>ขั้น</th><th>ข้อความในภาพ</th><th>จาก → ไป</th><th>ความหมาย</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>approve + key</td><td>Browser → Web / Loan Service</td><td>ส่งคำสั่งอนุมัติพร้อม Idempotency-Key</td></tr>
+<tr><td>2</td><td>begin / claim key / lock rows</td><td>Web / Loan Service → PostgreSQL</td><td>เริ่มธุรกรรม จอง key และล็อกแถวตามลำดับ (เริ่มกรอบ Business transaction)</td></tr>
+<tr><td>3</td><td>validate + write business, audit, outbox</td><td>Web / Loan Service → PostgreSQL</td><td>ตรวจกฎ แล้วเขียนข้อมูลธุรกิจ AuditEvent และ Outbox</td></tr>
+<tr><td>4</td><td>commit including replay result</td><td>Web / Loan Service → PostgreSQL</td><td>commit โดยรวมผลสำเร็จที่ใช้ตอบซ้ำ (replay) ไว้ด้วย</td></tr>
+<tr><td>5</td><td>commit confirmed</td><td>PostgreSQL → Web / Loan Service</td><td>ฐานข้อมูลยืนยันการ commit (จบกรอบ Business transaction)</td></tr>
+<tr><td>6</td><td>HTTP 200 Approved</td><td>Web / Loan Service → Browser</td><td>ตอบผลอนุมัติแก่ผู้ใช้</td></tr>
+<tr><td>7</td><td>claim durable Outbox</td><td>Background Worker → PostgreSQL</td><td>Worker รับงานจาก Outbox ที่บันทึกถาวรแล้ว</td></tr>
+<tr><td>8</td><td>send SMTP after claim commit then mark Sent or schedule retry</td><td>Background Worker</td><td>ส่ง SMTP หลัง commit การ claim แล้วทำเครื่องหมาย Sent หรือนัด retry</td></tr>
+</tbody></table></div>
+
+<h3 id="h-5bcbf08">ข6.3 SC-03 เจ้าหน้าที่อนุมัติของชิ้นเดียวกันพร้อมกัน</h3>
+<p>สถานการณ์นี้ตอบข้อกังวล C1 (ความถูกต้องเมื่อหลายคำขอแข่งขัน) โดยตรง: ถ้าเจ้าหน้าที่สองคนกดอนุมัติกล้องตัวเดียวกันให้คนละคำขอในเวลาเดียวกัน ระบบต้องไม่ให้ของชิ้นเดียวมีผู้ครอบครองสองราย</p>
+
+<div class="box case"><span class="box-title">🧩 ข้อมูลตั้งต้นของ SC-03</span>REQ-1042 ของ U-0201 และ REQ-1043 ของ U-0202 ขอ CAM-001 ทั้งคู่ และทั้งคู่ยัง Pending เจ้าหน้าที่ STAFF-11 กับ STAFF-12 ส่ง approve พร้อมกัน สมมติให้ transaction A ได้ Equipment lock ก่อน ส่วน transaction B ซึ่งถือ Member ของผู้ยืมอีกคนอยู่ ต้องรอ Equipment เดียวกัน</div>
+
+<div class="table-wrap"><table>
+<thead><tr><th>ลำดับ</th><th>Transaction A (อนุมัติ REQ-1042 ของ U-0201)</th><th>Transaction B (อนุมัติ REQ-1043 ของ U-0202)</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>ได้ Equipment lock ของ CAM-001 ก่อน</td><td>ถือ Member lock ของผู้ยืมอีกคน แล้วรอ Equipment lock ของ CAM-001</td></tr>
+<tr><td>2</td><td>ตรวจว่าไม่มี Allocation แล้วเพิ่ม Allocation และ commit</td><td>ยังรออยู่</td></tr>
+<tr><td>3</td><td>จบแล้ว</td><td>ได้ Equipment lock จากนั้นต้องสั่งอ่าน Allocation ใหม่ จึงเห็นรายการของ A</td></tr>
+<tr><td>4</td><td>REQ-1042 เป็น Approved</td><td>ตอบ 409 EQUIPMENT_UNAVAILABLE โดยไม่เปลี่ยน REQ-1043 เป็น Approved</td></tr>
+</tbody></table></div>
+
+<p>ประเด็นที่เอกสารกำหนดไว้สำหรับสถานการณ์นี้</p>
+<ul>
+<li><b>ไม่เกิด deadlock จากการสลับลำดับ</b> ทุกคำสั่งที่เปลี่ยน Allocation ใช้ลำดับล็อกตาม ADR-02 จึงไม่สลับไปล็อก Member หลังถือ Equipment</li>
+<li><b>ถ้า A rollback แทน</b> B อาจผ่านได้ ผลที่ถูกต้องจึงไม่ใช่การกำหนดว่าผู้ใช้คนใดชนะ แต่ต้องมีผู้ชนะได้เพียงรายเดียว</li>
+<li><b>constraint เป็นชั้นป้องกันเพิ่มเติม</b> ค่า equipment_id ที่ไม่ซ้ำในตาราง Allocation กันไว้อีกชั้น หากเจอ unique violation ที่คาดหมายได้ ต้อง rollback แล้วแปลงเป็นผล conflict ไม่ส่ง SQL ดิบให้ผู้ใช้</li>
+<li><b>ต้องทดสอบด้วย T-01</b> (ยิง approve พร้อมกัน 50 คำขอต่อ CAM-001)</li>
+</ul>
+
+<div class="box bad"><span class="box-title">❌ แบบที่ถือว่าผิด</span>การ query ความพร้อมก่อนล็อก แล้วใช้ผลเก่านั้นต่อแม้ภายหลังจะได้ lock แล้ว ถือว่าผิดแบบ เพราะระหว่างรอ lock อีกธุรกรรมอาจเพิ่ม Allocation และ commit ไปแล้ว ต้องอ่านใหม่หลังได้ lock เสมอ</div>
+
+<h3 id="h-93d3494">ข6.4 SC-04 โควตาต่อคน คำขอซ้ำ และการหมดอายุแข่งขันกับการรับของ</h3>
+<p>SC-04 รวมกรณีแข่งขันอีกสามแบบที่ล็อกอุปกรณ์อย่างเดียวป้องกันไม่ได้</p>
+
+<h4>กรณีที่ 1: โควตาต่อคน</h4>
+<p>ถ้า U-0201 มี Allocation สองชิ้น แล้วคำขอของคนเดียวกันสำหรับอุปกรณ์คนละตัวถูกอนุมัติพร้อมกัน ทั้งสองรายการต้องแข่งขัน Member lock ของ U-0201 เมื่อรายการแรก commit ทำให้ครอบครองเป็นสามชิ้น รายการหลังต้องนับใหม่และตอบ <b>409 QUOTA_EXCEEDED</b> การล็อกเฉพาะอุปกรณ์คนละตัวจะไม่คุ้มครองกฎนี้ เพราะสองรายการล็อกอุปกรณ์คนละชิ้นจึงไม่ชนกันเลย นี่คือเหตุผลที่ลำดับล็อกเริ่มที่ Member</p>
+
+<h4>กรณีที่ 2: คำขอซ้ำด้วย Idempotency-Key</h4>
+<div class="table-wrap"><table>
+<thead><tr><th>สิ่งที่ Browser ส่ง</th><th>สิ่งที่ Web ต้องทำ</th></tr></thead>
+<tbody>
+<tr><td>คำขอเดิมซ้ำ พร้อม Idempotency-Key เดิม หลังไม่ได้รับคำตอบ</td><td>หาผลสำเร็จเดิมที่ commit ร่วมกับธุรกรรม แล้วคืนผลเดิม ไม่เพิ่ม Outbox หรือ AuditEvent ใหม่</td></tr>
+<tr><td>key เดิม แต่เนื้อหาต่างจากเดิม</td><td>ตอบ 409 IDEMPOTENCY_KEY_REUSED และห้ามนำผลของคนอื่นมา replay</td></tr>
+</tbody></table></div>
+
+<h4>กรณีที่ 3: การหมดอายุแข่งขันกับการรับของ</h4>
+<ul>
+<li>Worker เลือกคำขอ Approved ที่ pickup_deadline ผ่านแล้วเพื่อเสนอ expire แต่ต้องเรียก Loan Service และล็อก Member → Equipment → Request ก่อนตรวจอีกครั้ง</li>
+<li>เจ้าหน้าที่ที่ทำ checkout ใช้ลำดับล็อกเดียวกัน และตรวจ deadline ด้วยเวลาฐานข้อมูล</li>
+<li>ถ้าเลย deadline แล้ว ห้ามส่งมอบ แม้ Worker ยังไม่มาทำงาน</li>
+<li>ถ้า checkout สำเร็จก่อน deadline แล้ว Worker มาทีหลัง Worker ต้องเห็น CheckedOut และไม่ปลดของ</li>
+</ul>
+
+<details class="quiz"><summary>ลองคิด: เหตุใดการล็อกเฉพาะแถว Equipment จึงไม่พอสำหรับกฎโควตา 3 ชิ้น</summary><p>เพราะคำขอสองรายการของผู้ยืมคนเดียวกันอาจขออุปกรณ์คนละชิ้น แต่ละธุรกรรมจึงล็อก Equipment คนละแถวและไม่รอกัน ต่างฝ่ายต่างนับได้สองชิ้นแล้วอนุมัติ ผลรวมจะเป็นสี่ชิ้น เอกสารจึงให้ทั้งสองแข่งขัน Member lock ของผู้ยืม รายการหลังต้องนับใหม่หลังได้ lock และตอบ 409 QUOTA_EXCEEDED</p></details>
+
+<h3 id="h-82009d9">ข6.5 SC-05 ส่งอีเมลจาก Outbox และรับมือเครื่องล่ม</h3>
+<p>หลัง SC-02 commit แล้ว รายการใน NotificationOutbox รอให้ Dispatcher (ส่วนหนึ่งของ Background Worker) นำไปส่ง ลำดับการทำงานตรงกับขั้นที่ 7 และ 8 ของภาพ F6</p>
+<ol class="steps">
+<li><b>เลือกและ claim งาน</b> Dispatcher เลือกงานสถานะ Pending หรือ Failed ที่ถึง next_attempt_at พร้อม claim lease ใน transaction สั้น (lease คือสิทธิ์ทำงานชั่วคราวที่หมดอายุได้ เพื่อให้ตัวอื่นรับต่อเมื่อ Worker ล่ม)</li>
+<li><b>commit การ claim ก่อนเรียก SMTP</b> งานแต่ละรายการมี event_id, request_id, ชนิดข้อความ และข้อมูลขั้นต่ำ</li>
+<li><b>ส่ง SMTP</b> เมื่อ SMTP รับส่งแล้วจึงทำเครื่องหมาย Sent</li>
+</ol>
+
+<div class="box key"><span class="box-title">📌 Sent หมายถึงอะไร</span>ความหมายของ Sent คือ relay ยอมรับข้อความแล้ว ไม่รับรองว่าผู้รับอ่าน หรือกล่องจดหมายปลายทางรับเสมอ</div>
+
+<h4>เมื่อส่งไม่สำเร็จ</h4>
+<div class="table-wrap"><table>
+<thead><tr><th>เหตุการณ์</th><th>สิ่งที่ระบบทำ</th></tr></thead>
+<tbody>
+<tr><td>ล้มเหลวชั่วคราว</td><td>retry ตัวอย่างช่วงรอคือ 1, 5, 15, 60 และ 240 นาที พร้อม jitter และหยุดเมื่อครบห้าครั้งตามนโยบายที่เสนอ</td></tr>
+<tr><td>ผิดถาวร เช่น ผู้รับไม่ถูกต้อง</td><td>ให้สถานะ Dead และแจ้งเจ้าหน้าที่</td></tr>
+<tr><td>Worker ตายระหว่างถืองาน</td><td>เมื่อ lease หมด ตัวใหม่รับต่อได้ โดยไม่ทำรายการอนุมัติใหม่</td></tr>
+<tr><td>ก่อนส่งอีเมล Approved พบว่า Request ถูกยกเลิกแล้ว</td><td>ให้สถานะ Suppressed ตามนโยบายที่กำหนด</td></tr>
+</tbody></table></div>
+
+<div class="box warn"><span class="box-title">⚠️ ช่องว่างที่ทำให้อีเมลอาจซ้ำ</span>มีช่องว่างเมื่อ SMTP รับแล้ว แต่ Worker ล่มก่อน mark Sent งานนั้นอาจถูกส่งซ้ำตอน retry เอกสารจึงระบุการแจ้งเตือนเป็น <b>at-least-once attempt</b> และออกแบบเนื้อหาอีเมลให้เห็นเลขอ้างอิงเดิม ไม่อ้าง exactly-once delivery [S7] นอกจากนี้อีเมลที่ล่าช้าอาจกล่าวถึงเหตุการณ์ในอดีต จึงมีข้อความให้ตรวจสถานะล่าสุดบนเว็บ</div>
+
+<div class="grid-2">
+<div class="box key"><span class="box-title">📌 สิ่งที่ Outbox ทำได้</span>ป้องกันการสูญเสียเจตนาแจ้งผลระหว่าง commit กับการเริ่มส่ง ภายใต้ฐานข้อมูลที่คงทน</div>
+<div class="box bad"><span class="box-title">❌ สิ่งที่ Outbox ไม่ได้ทำ</span>ไม่ทำให้ SMTP เป็นส่วนหนึ่งของ transaction ฐานข้อมูล และการที่ event_id เก็บซ้ำไม่ได้ ก็ไม่ใช่หลักฐานว่าอีเมลจะไม่ซ้ำแน่นอน</div>
+</div>
+
+<h3 id="h-056f37b">ข6.6 SC-06 คืนอุปกรณ์และฐานข้อมูลขัดข้อง</h3>
+<h4>เส้นทางปกติ: รับคืน CAM-001</h4>
+<ol class="steps">
+<li><b>ตรวจเงื่อนไข</b> เมื่อเจ้าหน้าที่รับ CAM-001 คืน ระบบตรวจว่าคำขออยู่ที่ CheckedOut และ Allocation ชี้รายการนั้น</li>
+<li><b>ล็อกตามกติกา</b> (ลำดับเดียวกับ SC-02)</li>
+<li><b>บันทึกผลตรวจสภาพ</b></li>
+<li><b>เปลี่ยน Request เป็น Returned ลบ Allocation</b> และบันทึก AuditEvent กับ Outbox ร่วมกัน</li>
+<li><b>ถ้าของเสีย</b> ให้ Equipment เป็น Maintenance <b>ก่อน commit</b> ไม่ปล่อยให้ถูกค้นเป็นของว่างช่วงสั้น ๆ</li>
+</ol>
+
+<h4>เมื่อฐานข้อมูลใช้งานไม่ได้</h4>
+<ul>
+<li>ถ้าฐานข้อมูลใช้งานไม่ได้ก่อนทำรายการ Web ตอบ <b>503</b> พร้อมข้อความที่ไม่อ้างว่าสำเร็จ</li>
+<li>เจ้าหน้าที่ใช้ขั้นตอนฉุกเฉินที่มีเลขอ้างอิงกระดาษ และหยุดอนุมัติใหม่ เพื่อไม่สร้างผู้ครอบครองซ้ำ</li>
+<li>เมื่อระบบกลับมา ต้องกระทบยอดภายใต้สิทธิ์เจ้าหน้าที่และบันทึกเหตุผล ไม่เขียนทับประวัติเก่า</li>
+</ul>
+
+<details class="quiz"><summary>ลองคิด: ผู้ยืมได้รับอีเมลแจ้งอนุมัติ REQ-1042 สองฉบับ ถือว่าระบบทำงานผิดจากที่เอกสารสัญญาไว้หรือไม่</summary><p>ไม่ผิด เอกสารระบุการแจ้งเตือนเป็น at-least-once attempt และไม่อ้าง exactly-once delivery หาก SMTP รับแล้วแต่ Worker ล่มก่อน mark Sent งานจะถูกส่งซ้ำตอน retry ได้ สิ่งที่ต้องไม่เกิดคือผลธุรกิจซ้ำ เช่น Allocation หรือ AuditEvent การอนุมัติเพิ่มขึ้น อีเมลทั้งสองฉบับต้องแสดงเลขอ้างอิงเดิมเพื่อให้ผู้รับรู้ว่าเป็นเรื่องเดียวกัน</p></details>
+
+<h2 id="h-f90057c">ข7 มุมมองการติดตั้งและการปฏิบัติงาน</h2>
+<p>มุมมอง V-DEP ตอบคำถามของผู้ดูแลระบบ: ซอฟต์แวร์ใน ข5 รันบนเครื่องใด เชื่อมกันอย่างไร ส่งมอบรุ่นใหม่อย่างไร และเมื่อเกิดเหตุจะรู้และกู้คืนได้อย่างไร ผู้อ่านหลักคือผู้ดูแลระบบ และข้อกังวลที่ตอบคือ C3 (ความต่อเนื่องและการกู้คืน) กับ C5 (ความเป็นไปได้ของทีมและการดูแล)</p>
+
+<h3 id="h-1e64d1c">ข7.1 Production ที่เสนอ</h3>
+<div class="flow"><span>Browser</span><b>→</b><span>HTTPS Load Balancer</span><b>→</b><span>Web instance A หรือ B</span><b>→</b><span>PostgreSQL Primary</span></div>
+<ul>
+<li>เส้นทางผู้ใช้คือ Browser → HTTPS Load Balancer → Web instance A หรือ B ซึ่งอยู่ภายใน private network</li>
+<li>PostgreSQL Primary หนึ่งระบบเป็นจุดร่วม</li>
+<li>Worker หนึ่งตัวติดต่อ PostgreSQL และ SMTP โดยตรง</li>
+<li>University IdP เป็นบริการภายนอกที่ Web และ Browser ใช้ในขั้นตอนเข้าสู่ระบบ</li>
+<li>เครื่องฐานข้อมูลไม่เปิดรับ Browser หรืออินเทอร์เน็ตโดยตรง</li>
+</ul>
+<p>ภาพ F7 แสดงโครงสร้างสื่อสารหลัก ส่วนปลายทาง observability และ backup อธิบายในตาราง DEP-01 เพื่อไม่ให้ภาพแน่นจนอ่านเส้นไม่ได้ สิ่งที่ไม่อยู่ในภาพย่อต้องมีทะเบียนเชื่อมต่อ ไม่ถือว่าไม่ต้องติดตั้ง</p>
+
+<figure><img src="images/ch8f2-f7-deployment.jpg" alt="ภาพ F7 CampusAsset Deployment Proposed Production 0.9 แสดง Browser บนอุปกรณ์ผู้ใช้ต่อกับ HTTPS Load Balancer รหัส N-EDGE ด้วย HTTPS 443 จากนั้นต่อด้วย HTTPS internal ไปยัง Web instance A รหัส N-WEB-A และ Web instance B รหัส N-WEB-B ภายในกรอบ Private network ทั้งสองต่อกับ PostgreSQL Primary รหัส N-DB ด้วย DB / TLS 5432 และ Worker instance รหัส N-WORKER ต่อกับ PostgreSQL Primary ด้วย DB / TLS" width="1369" height="1046" loading="lazy">
+<figcaption>F7 (V-DEP) โครงสร้าง Production ที่เสนอ สังเกตว่า Web สอง instance ไม่ได้ทำให้ฐานข้อมูลหรือ Load Balancer หมดความเสี่ยงโดยอัตโนมัติ</figcaption></figure>
+
+<p>วิธีอ่านภาพ F7: เส้นทึบคือเส้นทางสื่อสาร (communication path) จำนวน instance เป็นข้อมูลของมุมมองนี้ และฐานข้อมูลยังเป็นจุดล้มเหลวร่วม (shared failure point) ข้อมูลที่เขียนในภาพมีดังนี้</p>
+<div class="table-wrap compact"><table>
+<thead><tr><th>กล่องในภาพ</th><th>รหัสโหนดและคำกำกับ</th><th>เส้นเชื่อมและ protocol</th></tr></thead>
+<tbody>
+<tr><td>Browser</td><td>User device</td><td>ไป HTTPS Load Balancer ด้วย HTTPS 443</td></tr>
+<tr><td>HTTPS Load Balancer</td><td>N-EDGE / public entry</td><td>ไป Web instance A และ B ด้วย HTTPS internal</td></tr>
+<tr><td>Web instance A</td><td>N-WEB-A / PHP (ใน Private network / proposed production)</td><td>ไป PostgreSQL Primary ด้วย DB / TLS 5432</td></tr>
+<tr><td>Web instance B</td><td>N-WEB-B / PHP (ใน Private network)</td><td>ไป PostgreSQL Primary ด้วย DB / TLS 5432</td></tr>
+<tr><td>Worker instance</td><td>N-WORKER / PHP (ใน Private network)</td><td>ไป PostgreSQL Primary ด้วย DB / TLS</td></tr>
+<tr><td>PostgreSQL Primary</td><td>N-DB / single primary (ใน Private network)</td><td>รับการเชื่อมต่อจาก Web ทั้งสองและ Worker</td></tr>
+<tr><td>หมายเหตุใต้ภาพ</td><td colspan="2">Web → IdP: HTTPS 443, Worker → SMTP: STARTTLS 587 และเส้นทาง observability กับ backup ให้ดู DEP-01 และตารางจับคู่การติดตั้ง (ข7.2)</td></tr>
+</tbody></table></div>
+
+<p>ตาราง DEP-01 เป็นทะเบียนโหนดของ Production ระบุทรัพยากรเริ่มต้นและข้อจำกัดของแต่ละโหนด รวมสองโหนดที่ไม่ได้วาดในภาพ F7 คือ N-OBS และ N-BACKUP</p>
+
+<div class="table-wrap"><table>
+<thead><tr><th>รหัส DEP-01</th><th>ทรัพยากรและตัวอย่างขนาดเริ่มต้น</th><th>หน้าที่และข้อจำกัด</th></tr></thead>
+<tbody>
+<tr><td>N-EDGE</td><td>Managed Load Balancer หรือบริการเทียบเท่า</td><td>TLS และ health routing ต้องตรวจเงื่อนไขผู้ให้บริการ ไม่มีสมมติว่าตั้งครั้งเดียวแล้วพร้อมใช้</td></tr>
+<tr><td>N-WEB-A และ N-WEB-B</td><td>อย่างละ 2 vCPU, RAM 2 GB</td><td>PHP Web รันรุ่นเดียวกันเป็นหลัก รับ session ร่วมจาก DB ขนาดต้องพิสูจน์ด้วย load test</td></tr>
+<tr><td>N-WORKER</td><td>1 vCPU, RAM 1 GB</td><td>Dispatcher และ scheduler ต้องมี lease และ graceful shutdown</td></tr>
+<tr><td>N-DB</td><td>PostgreSQL Primary 2 vCPU, RAM 4 GB, storage เริ่ม 50 GB</td><td>เก็บข้อมูลธุรกิจ session และ Outbox ไม่มี standby ใน baseline จึงมี SPOF</td></tr>
+<tr><td>N-OBS</td><td>บริการ metrics และ log ของฝ่าย IT</td><td>รับ telemetry จาก Edge, Web, Worker และ DB ต้องกำหนดอายุและสิทธิ์</td></tr>
+<tr><td>N-BACKUP</td><td>พื้นที่แยกจาก DB ที่เข้ารหัส</td><td>base backup และ WAL ห้ามใช้ credential แอปทั่วไปในการลบชุดสำรอง</td></tr>
+</tbody></table></div>
+
+<div class="box warn"><span class="box-title">⚠️ ตัวเลขขนาดเครื่องไม่ใช่คำรับประกัน</span>
+<ul>
+<li>ค่าขนาดเป็นจุดเริ่มเพื่อทดสอบ ไม่ใช่ capacity guarantee</li>
+<li>ค่าใช้จ่ายต้องตรวจใบเสนอราคาตาม Q-04</li>
+<li>ถ้างบไม่พอ Web สอง instance ห้ามตัดเงียบ ๆ ต้องปรับ ADR และความเสี่ยงเรื่อง rolling release กับการหยุดบริการ ให้เจ้าของงานตัดสินใจ</li>
+<li>N-DB ไม่มี standby ใน baseline จึงเป็น SPOF (Single Point of Failure: จุดล้มเหลวจุดเดียว) ที่เอกสารยอมรับและเขียนไว้ตรง ๆ</li>
+</ul></div>
+
+<h3 id="h-ba268ca">ข7.2 การจับคู่ซอฟต์แวร์กับตำแหน่งติดตั้ง</h3>
+<p>ตารางนี้เชื่อมมุมมอง V-LOG กับ V-DEP: Container หรือโมดูลทุกตัวต้องมีที่ติดตั้ง ซึ่งเป็นกติกาความสอดคล้องระหว่างมุมมองข้อ CR-02 ที่ตั้งไว้ใน ข0.2 ของตอนที่ 1 (ทุกแอปหรือแหล่งเก็บข้อมูลใน V-LOG ต้องมีตำแหน่งติดตั้งหรือผู้ให้บริการใน V-DEP)</p>
+
+<div class="table-wrap"><table>
+<thead><tr><th>Container หรือโมดูล</th><th>ตำแหน่งติดตั้ง</th><th>การเชื่อมต่อหลัก</th></tr></thead>
+<tbody>
+<tr><td>Web Application และโมดูลใน F3</td><td>N-WEB-A, N-WEB-B</td><td>Edge เข้า Web ผ่าน HTTPS ภายใน; Web ไป DB ผ่าน PostgreSQL TLS 5432 และ IdP ผ่าน HTTPS 443</td></tr>
+<tr><td>Background Worker, Loan Service, Dispatcher</td><td>N-WORKER</td><td>DB ผ่าน TLS 5432, SMTP submission ผ่าน STARTTLS 587</td></tr>
+<tr><td>PostgreSQL รวมข้อมูล session และ Outbox</td><td>N-DB</td><td>รับเฉพาะ subnet และบัญชีบริการที่อนุญาต; ส่งสำรองผ่านช่องทางแยก</td></tr>
+<tr><td>UI ที่แสดงผล</td><td>Browser ของผู้ใช้</td><td>รับ HTML, CSS และ JavaScript จาก Web ไม่มี credential ฐานข้อมูล</td></tr>
+<tr><td>metrics, log และ backup agents</td><td>โหนดที่เกี่ยวข้องตาม DEP-01</td><td>HTTPS 443 ไปปลายทางควบคุม หรือกลไก agent ที่ผู้ดูแลอนุมัติ</td></tr>
+</tbody></table></div>
+
+<p>สังเกตว่า Loan Service ปรากฏทั้งบน N-WEB และ N-WORKER เพราะ Worker เป็นโปรแกรมจากชุดโค้ดเดียวกัน และต้องเรียกกฎยืมคืนผ่าน Loan Service เมื่อทำงานหมดอายุการกัน (ดู ข5.1)</p>
+
+<h3 id="h-e0ed1f2">ข7.3 สภาพแวดล้อมและการส่งมอบ</h3>
+<h4>สภาพแวดล้อม 3 ชุด</h4>
+<div class="table-wrap"><table>
+<thead><tr><th style="white-space:nowrap">สภาพแวดล้อม</th><th>ลักษณะ</th></tr></thead>
+<tbody>
+<tr><td>Development</td><td>ใช้ชุดข้อมูลจำลองและฐานข้อมูลแยก</td></tr>
+<tr><td>Test</td><td>ใช้ schema และ config ใกล้ Production เพื่อทดสอบสิทธิ์ การแข่งขัน และ migration โดยเปลี่ยน SMTP เป็น test sink ห้ามส่งข้อความทดสอบไปผู้ใช้จริง</td></tr>
+<tr><td>Production</td><td>ใช้ secret และบัญชีบริการต่างจาก Test</td></tr>
+</tbody></table></div>
+
+<h4>การสร้างและปล่อยรุ่น</h4>
+<ul>
+<li>CI สร้าง artifact แบบ immutable ระบุ release_id และ checksum เดียวสำหรับ Web กับ Worker</li>
+<li>ทำ unit และ integration test ก่อนปล่อย</li>
+</ul>
+
+<h4>การเปลี่ยน schema</h4>
+<ol class="steps">
+<li><b>expand</b> ขยาย schema ก่อน โดยของเดิมยังใช้ได้</li>
+<li><b>deploy โค้ดที่อ่านได้ทั้งเก่าและใหม่</b></li>
+<li><b>ย้ายข้อมูล</b> หลังจากโค้ดรุ่นใหม่ทำงานแล้ว</li>
+<li><b>contract</b> ทำภายหลังสุด คือเก็บกวาดส่วนของ schema เดิมที่โค้ดไม่ใช้แล้ว</li>
+</ol>
+<p>ต้องทดสอบ rollback โค้ด โดยไม่สมมติว่า rollback ฐานข้อมูลทำได้ปลอดภัยทุกครั้ง</p>
+
+<h4>ระหว่าง rolling release</h4>
+<div class="table-wrap"><table>
+<thead><tr><th>ส่วน</th><th>พฤติกรรมที่กำหนด</th></tr></thead>
+<tbody>
+<tr><td>Edge</td><td>หยุดส่งคำขอใหม่ไป instance ที่ drain และรอคำขอเดิมจบ</td></tr>
+<tr><td>Worker</td><td>หยุด claim งานใหม่ และคืนหรือปล่อย lease ที่ค้าง</td></tr>
+<tr><td>readiness</td><td>ตรวจความพร้อมของ dependency เท่าที่จำเป็น</td></tr>
+<tr><td>liveness</td><td>ต้องไม่ทำให้เกิดสภาพที่ DB ล่มแล้วทุก process ถูก restart วนพร้อมกัน</td></tr>
+</tbody></table></div>
+
+<h3 id="h-a710f87">ข7.4 การติดตามและกู้คืน</h3>
+<h4>สิ่งที่ต้องติดตาม</h4>
+<ul>
+<li>อัตรา 5xx</li>
+<li>latency</li>
+<li>DB connections</li>
+<li>lock wait</li>
+<li>จำนวน conflict แยกจาก error</li>
+<li>อายุ Outbox ที่เก่าที่สุด</li>
+<li>Dead jobs</li>
+<li>WAL archive lag</li>
+</ul>
+<p>ทุกคำขอมี correlation_id และ event_id สำหรับตามข้าม Web, DB และ Worker ส่วน log ไม่เก็บ token, cookie หรือเนื้อหาอีเมลเต็ม</p>
+
+<h4>เป้าหมายที่เสนอ: availability, RPO และ RTO</h4>
+<div class="table-wrap"><table>
+<thead><tr><th>เป้าหมาย</th><th>ค่าที่เสนอ</th><th>ความหมายและวิธีนับ</th></tr></thead>
+<tbody>
+<tr><td>Availability ของคำขอธุรกิจ</td><td>99.5 เปอร์เซ็นต์ในเดือน 30 วัน</td><td>นับทุกนาทีที่ทดสอบเส้นทางสำคัญไม่ได้ รวม maintenance ในการวัดนี้ เท่ากับ budget หยุดประมาณ 216 นาทีต่อเดือน ไม่รวมความพร้อมของการส่งอีเมลซึ่งวัดแยก</td></tr>
+<tr><td>RPO</td><td>15 นาที</td><td>ช่วงข้อมูลที่ยอมสูญเสียได้เมื่อกู้จากชุดสำรอง</td></tr>
+<tr><td>RTO</td><td>4 ชั่วโมง</td><td>เริ่มนับจากประกาศเหตุ จนเส้นทางธุรกิจกลับมาใช้ได้ รวมตรวจความถูกต้องและกระทบยอด</td></tr>
+</tbody></table></div>
+
+<div class="box case"><span class="box-title">🧩 ที่มาของตัวเลข 216 นาที</span>เดือน 30 วันมี 30 × 24 × 60 = 43,200 นาที เป้าหมาย 99.5 เปอร์เซ็นต์ยอมให้หยุดได้ 0.5 เปอร์เซ็นต์ คือ 43,200 × 0.005 = 216 นาที หรือ 3 ชั่วโมง 36 นาทีต่อเดือน ตัวเลขนี้น้อยกว่า RTO 4 ชั่วโมง จึงเป็นเหตุผลของข้อสังเกตถัดไป</div>
+
+<div class="box warn"><span class="box-title">⚠️ เป้าหมายแต่ละตัวต่างกันและต้องทดสอบจริง</span>
+<ul>
+<li>เหตุหยุดหลายชั่วโมงครั้งเดียวอาจทำให้เป้าหมาย availability ของเดือนนั้นไม่ผ่าน แม้กู้ได้ตาม RTO</li>
+<li>RPO กับ RTO เป็นเป้าหมายสองตัวที่ต่างกันและต้องทดสอบจริง</li>
+<li>การเก็บ base backup รายวันอย่างเดียวไม่พิสูจน์ RPO 15 นาที ต้องมี WAL ที่ต่อเนื่องและตรวจ lag [S8]</li>
+</ul></div>
+
+<details class="quiz"><summary>ลองคิด: ทีมบอกว่า "เรามี Web สอง instance แล้ว ระบบจึงมี High Availability" ข้อความนี้ขัดกับเอกสารตรงไหน</summary><p>ขัดกับคำบรรยายภาพ F7 และตาราง DEP-01 ซึ่งระบุว่า Web สอง instance ไม่ได้ทำให้ฐานข้อมูลหรือ Load Balancer หมดความเสี่ยงโดยอัตโนมัติ N-DB เป็น PostgreSQL Primary ตัวเดียว ไม่มี standby ใน baseline จึงเป็น SPOF และภาพ F7 เขียนกำกับว่าฐานข้อมูลยังเป็นจุดล้มเหลวร่วม</p></details>
+
+<h2 id="h-f620047">ข8 แนวคิดที่ใช้ข้ามส่วน</h2>
+<p>บางเรื่องไม่ได้อยู่ในมุมมองใดมุมมองหนึ่ง แต่ทุกโมดูลและทุกสถานการณ์ต้องใช้กติกาเดียวกัน เอกสารจึงรวมไว้ใน ข8 สี่เรื่อง: ตัวตนและสิทธิ์ สัญญา API ธุรกรรมกับลำดับล็อก และงานเบื้องหลังกับการสังเกตระบบ การเขียนไว้ที่เดียวช่วยไม่ให้ ข5, ข6 และ ข7 อธิบายเรื่องเดียวกันคนละแบบ</p>
+
+<h3 id="h-8835ea5">ข8.1 ตัวตน สิทธิ์ และข้อมูลส่วนบุคคล</h3>
+<h4>ยืนยันตัวตน (authentication) แยกจากการให้สิทธิ์ (authorization)</h4>
+<ul>
+<li>ใช้ OIDC (OpenID Connect) เพื่อยืนยันตัวตน</li>
+<li>ส่วน authorization ทำใน Web และ Loan Service โดยตรวจ <b>Member enabled, role, site และเจ้าของคำขอ ต่อทุกคำสั่ง</b></li>
+<li>เจ้าหน้าที่ไม่มีสิทธิ์เปลี่ยน role ของตนเอง</li>
+<li>ผู้ยืมที่เรียก request_id ของคนอื่นต้องไม่เห็นข้อมูล แม้เดารหัสได้</li>
+</ul>
+<div class="box bad"><span class="box-title">❌ ความเข้าใจผิดที่พบบ่อย</span>การซ่อนปุ่มบน UI ไม่ใช่การตรวจสิทธิ์ ผู้ใช้ยังส่งคำสั่งตรงไปที่ API ได้ การตรวจสิทธิ์จึงต้องทำที่ฝั่งเซิร์ฟเวอร์ทุกครั้ง</div>
+
+<h4>Session และ Cookie</h4>
+<div class="table-wrap"><table>
+<thead><tr><th>เรื่อง</th><th>ข้อกำหนดที่เสนอ</th></tr></thead>
+<tbody>
+<tr><td>ที่เก็บ session</td><td>เก็บ server-side session ใน PostgreSQL ให้ Web สองตัวใช้ร่วมกัน</td></tr>
+<tr><td>Cookie</td><td>เป็นค่า opaque ที่คาดเดายาก กำหนด Secure, HttpOnly และ SameSite ตาม flow ที่ทดสอบ</td></tr>
+<tr><td>CSRF</td><td>ใช้ CSRF token สำหรับคำสั่งเปลี่ยนสถานะ</td></tr>
+<tr><td>อายุ session</td><td>เสนอ idle timeout 30 นาที และ absolute timeout 8 ชั่วโมง</td></tr>
+<tr><td>การเพิกถอน</td><td>เพิกถอน session เมื่อปิด Member หรือเปลี่ยนสิทธิ์สำคัญ</td></tr>
+</tbody></table></div>
+
+<h4>ข้อมูลส่วนบุคคลและอายุข้อมูล</h4>
+<p>ระบบเก็บข้อมูลขั้นต่ำ ได้แก่ subject, ชื่อแสดงที่จำเป็น, อีเมลสำหรับแจ้งผล และสิทธิ์จุดบริการ ไม่เก็บรหัสผ่าน IdP ส่วนอายุข้อมูลที่เสนอมีดังนี้</p>
+<div class="table-wrap"><table>
+<thead><tr><th>ข้อมูล</th><th>อายุที่เสนอ</th></tr></thead>
+<tbody>
+<tr><td>ประวัติยืมคืน</td><td>2 ปีหลังปิดรายการ</td></tr>
+<tr><td>audit ปฏิบัติการ</td><td>1 ปี</td></tr>
+<tr><td>session ที่หมดอายุ</td><td>ลบภายใน 24 ชั่วโมง</td></tr>
+</tbody></table></div>
+<div class="box warn"><span class="box-title">⚠️ ยังเป็นนโยบายเสนอ</span>ทั้งหมดเป็นนโยบายเสนอที่ SH-06 (ผู้รับผิดชอบข้อมูล) ต้องอนุมัติตาม Q-02 ไม่ใช่การอ้างข้อกำหนดกฎหมาย หรือข้อสรุปว่าระยะเวลาดังกล่าวเพียงพอทุกกรณี</div>
+
+<h3 id="h-b0406d4">ข8.2 สัญญา API และข้อผิดพลาด</h3>
+<p>ตัวอย่าง API ใช้ HTTPS และ JSON สำหรับคำสั่ง AJAX ที่สำคัญ ส่วนหน้าเว็บหลักแสดงผลฝั่งเซิร์ฟเวอร์ รหัส HTTP ต่อไปนี้เป็นสัญญาของโครงการที่ใช้ความหมายมาตรฐาน HTTP ประกอบ ไม่ใช่รูปแบบ API ที่ ISO 42010 บังคับ [S9] ชื่อเส้นทางใช้ภาษาอังกฤษ ส่วนข้อความบน UI เป็นภาษาไทย</p>
+
+<h4>เส้นทาง API หลัก 6 เส้นทาง</h4>
+<div class="table-wrap"><table>
+<thead><tr><th>Method และเส้นทาง</th><th>ผลสำเร็จ</th><th>เงื่อนไขสำคัญ</th></tr></thead>
+<tbody>
+<tr><td><code>GET</code><br><code style="white-space:nowrap">/api/v1/equipment</code></td><td>200 พร้อม items และ next_cursor</td><td>กรอง site และ service_state มี limit สูงสุด 100</td></tr>
+<tr><td><code>POST</code><br><code style="white-space:nowrap">/api/v1/requests</code></td><td>201 พร้อม Location ของคำขอ</td><td>ผู้ยืมมาจาก session, status เริ่ม Pending, ต้องมี Idempotency-Key</td></tr>
+<tr><td><code>POST</code><br><code style="white-space:nowrap">/api/v1/requests/{id}/approve</code></td><td>200 พร้อม status Approved</td><td>เจ้าหน้าที่ site ตรง ไม่ใช่เจ้าของ ตรวจโควตาและความพร้อมใหม่</td></tr>
+<tr><td><code>POST</code><br><code style="white-space:nowrap">/api/v1/requests/{id}/checkout</code></td><td>200 พร้อม due_at</td><td>Approved ยังไม่หมดอายุ เจ้าหน้าที่ตรวจตัวผู้รับตามขั้นตอนเคาน์เตอร์</td></tr>
+<tr><td><code>POST</code><br><code style="white-space:nowrap">/api/v1/requests/{id}/return</code></td><td>200 พร้อม Returned</td><td>CheckedOut และเจ้าหน้าที่รับคืนพร้อมผลตรวจสภาพ</td></tr>
+<tr><td><code>POST</code><br><code style="white-space:nowrap">/api/v1/requests/{id}/cancel</code></td><td>200 พร้อม Cancelled</td><td>เจ้าของก่อนรับ หรือเจ้าหน้าที่ที่มีสิทธิ์และบันทึกเหตุผล</td></tr>
+</tbody></table></div>
+
+<h4>กติกา Idempotency-Key</h4>
+<p>Idempotency คือการทำคำสั่งซ้ำตาม key และ scope ที่กำหนดโดยไม่สร้างผลธุรกิจซ้ำ กติกาที่ใช้กับคำสั่งเปลี่ยนสถานะทุกเส้นทางมีดังนี้</p>
+<ul>
+<li>ใช้ Idempotency-Key เป็นค่าใหม่ต่อเจตนาคำสั่งหนึ่งครั้ง และส่ง key เดิมเมื่อ retry คำสั่งเดิม</li>
+<li>ใช้ scope ของ actor กับ method และ path</li>
+<li>ตรวจ body_hash ให้ตรง</li>
+<li>เก็บผลสำเร็จ 24 ชั่วโมง ในธุรกรรมเดียวกับงาน</li>
+<li>ข้อผิดพลาดไม่ได้เก็บไว้ replay ใน baseline นี้ หากแก้เนื้อหาหรือสถานการณ์หลัง error ให้เริ่มคำสั่งใหม่ด้วย key ใหม่</li>
+</ul>
+
+<h4>ตัวอย่างคำขออนุมัติและคำตอบ</h4>
+<p>ตัวอย่างคำขออนุมัติใช้เส้นทางและ header ต่อไปนี้ โดย body ระบุหมายเหตุเท่านั้น</p>
+<div class="code-title">คำขออนุมัติ REQ-1042</div>
+<pre><code>POST /api/v1/requests/REQ-1042/approve
+Idempotency-Key: idem-demo-1042-a</code></pre>
+<div class="box warn"><span class="box-title">⚠️ ห้ามเชื่อค่าที่ client ส่งมาแทนข้อมูลสิทธิ์</span>ผู้กระทำ site และตัวผู้ยืม ห้ามเชื่อค่าที่ client ใส่มาแทนข้อมูลสิทธิ์ ระบบต้องหาค่าเหล่านี้จาก session และฐานข้อมูลเอง body ของคำขอจึงมีเพียงหมายเหตุ</div>
+<p>เมื่อสำเร็จ ระบบตอบข้อมูลดังนี้</p>
+<div class="code-title">คำตอบเมื่ออนุมัติสำเร็จ (HTTP 200)</div>
+<pre><code>{
+  "request_id": "REQ-1042",
+  "status": "Approved",
+  "pickup_deadline": "2026-11-05T03:00:00Z",
+  "notification_status": "Pending",
+  "correlation_id": "corr-demo-001"
+}</code></pre>
+<p>คำอธิบายค่าในคำตอบ</p>
+<ul>
+<li><b>เวลา</b> ตัวอย่างใช้เหตุการณ์จำลองที่อนุมัติวันที่ 3 พฤศจิกายน 2569 เวลา 10.00 น. ตาม Asia/Bangkok ซึ่งเป็น 03.00 UTC กำหนดรับภายใน 48 ชั่วโมงจึงเป็นวันที่ 5 พฤศจิกายน เวลาเดียวกัน ค่า pickup_deadline จึงเขียนเป็น <code>2026-11-05T03:00:00Z</code> (ปี พ.ศ. 2569 ตรงกับ ค.ศ. 2026 และตัว Z ท้ายค่าหมายถึงเวลา UTC)</li>
+<li><b>notification_status</b> ค่า Pending ไม่ใช่ผลส่งอีเมลล้มเหลว และไม่เปลี่ยนความหมายของ Approved คำขอได้รับอนุมัติแล้ว เพียงแต่อีเมลยังรอ Worker ส่งจาก Outbox ตาม SC-05</li>
+</ul>
+
+<h4>รหัสข้อผิดพลาดตามสัญญา</h4>
+<div class="table-wrap"><table>
+<thead><tr><th>HTTP และ error_code</th><th>ความหมายตามสัญญา</th><th>การแสดงผลหรือทำงานต่อ</th></tr></thead>
+<tbody>
+<tr><td>400 INVALID_REQUEST</td><td>ข้อมูลรูปแบบไม่ถูกต้อง</td><td>แก้ข้อมูลก่อนส่งใหม่</td></tr>
+<tr><td>401 AUTH_REQUIRED</td><td>ไม่มี session ที่ใช้ได้</td><td>เข้าสู่ระบบใหม่โดยไม่เปิดเผยข้อมูลคำขอ</td></tr>
+<tr><td>403 ACTION_FORBIDDEN</td><td>ไม่ผ่าน role, site หรือ owner policy</td><td>ไม่ลองเปลี่ยนรหัสทรัพยากรเพื่อข้ามสิทธิ์</td></tr>
+<tr><td>409 EQUIPMENT_UNAVAILABLE</td><td>ของถูกกันหรือยืมแล้ว</td><td>โหลดสถานะล่าสุดและเลือกชิ้นอื่น</td></tr>
+<tr><td>409 QUOTA_EXCEEDED</td><td>ผู้ยืมมี Allocation ครบโควตา</td><td>แสดงเหตุผลและไม่เพิ่มรายการอนุมัติ</td></tr>
+<tr><td>409 IDEMPOTENCY_KEY_REUSED</td><td>key เดิมแต่คำสั่งหรือ body ไม่ตรง</td><td>ไม่ replay ผลผิดรายการ และแจ้ง client แก้การสร้าง key</td></tr>
+<tr><td>409 REQUEST_STATE_CONFLICT</td><td>สถานะไม่รองรับคำสั่ง เช่น อนุมัติซ้ำด้วย key ใหม่</td><td>แสดงสถานะปัจจุบัน ไม่มี side effect ใหม่</td></tr>
+<tr><td>503 TEMPORARILY_UNAVAILABLE</td><td>ทำงานไม่ได้ชั่วคราวก่อนยืนยันผล</td><td>retry อย่างจำกัดตามเวลาที่แนะนำ ด้วย key เดิมสำหรับเจตนาเดิม</td></tr>
+</tbody></table></div>
+
+<div class="box key"><span class="box-title">📌 รูปแบบของ Response ข้อผิดพลาด</span>
+<ul>
+<li>Response ข้อผิดพลาดมี error_code, ข้อความที่ปลอดภัย และ correlation_id</li>
+<li>ไม่ส่ง SQL, stack trace, token หรือข้อมูลผู้ยืมคนอื่น</li>
+<li>ถ้าคำตอบหายหลัง commit client ต้อง retry ด้วย key เดิม หรือตรวจสถานะ request ไม่สรุปว่าล้มเหลวจาก timeout เพียงอย่างเดียว</li>
+</ul></div>
+
+<p>ตาราง error_code เชื่อมกับสถานการณ์ใน ข6 ได้ตรงตัว: 409 EQUIPMENT_UNAVAILABLE คือผลของผู้แพ้ใน SC-03, 409 QUOTA_EXCEEDED และ 409 IDEMPOTENCY_KEY_REUSED มาจาก SC-04 ส่วน 503 คือคำตอบเมื่อฐานข้อมูลใช้งานไม่ได้ใน SC-06</p>
+
+<h3 id="h-a5caf95">ข8.3 ธุรกรรมและลำดับล็อก</h3>
+<p>ลำดับล็อกเป็นกติกากลางที่ทุกคำสั่งซึ่งเปลี่ยน Allocation ต้องใช้เหมือนกัน เพื่อรักษา invariant และไม่ให้เกิดวงจรรอกัน</p>
+<div class="flow"><span>Idempotency claim (เมื่อมี)</span><b>→</b><span>Member</span><b>→</b><span>Equipment</span><b>→</b><span>LoanRequest</span></div>
+<ul>
+<li><b>ลำดับมาตรฐาน</b> คือ Idempotency claim เมื่อมี แล้ว Member → Equipment → LoanRequest สำหรับคำสั่งที่เปลี่ยน Allocation</li>
+<li><b>ระดับ isolation</b> ใช้ Read Committed และทำ query ใหม่หลังได้ lock เพื่อไม่ใช้ snapshot ที่ตรวจไว้ก่อนรอ [S5]</li>
+<li><b>ค่าคงที่ของคำขอ</b> Member กับ Equipment ที่คำขออ้างถึงเป็น immutable หากพบว่าไม่ตรงหลังล็อก ต้องหยุดและตรวจข้อมูล</li>
+<li><b>ใช้สัญญาเดียวกันทุกทาง</b> Worker expire และคำสั่งคืนต้องใช้ service contract เดียวกัน</li>
+<li><b>การเปลี่ยน Maintenance</b> ที่ไม่เปลี่ยน Allocation ให้ล็อก Equipment และตรวจว่าไม่มี Allocation โดยไม่ย้อนกลับไปล็อก Member จึงไม่สร้างวงจรลำดับล็อก</li>
+<li><b>use case ในอนาคต</b> หากต้องแก้หลายชิ้น ให้เรียงรหัสคงที่ และทบทวน ADR-02 ก่อน</li>
+</ul>
+
+<h4>เวลารอและการ retry</h4>
+<div class="table-wrap"><table>
+<thead><tr><th>เรื่อง</th><th>ข้อกำหนด</th></tr></thead>
+<tbody>
+<tr><td>เวลารอ lock และเวลารวม transaction</td><td>ตั้งให้จำกัด เช่น เสนอ lock timeout 3 วินาที และ command budget 10 วินาที เป็นค่าที่รอทดสอบ</td></tr>
+<tr><td>เมื่อเกิด deadlock หรือ timeout</td><td>ต้อง rollback ก่อน แล้วจึง retry แบบจำกัด</td></tr>
+<tr><td>ขอบเขตการ retry</td><td>ไม่ retry ทุก error</td></tr>
+<tr><td>การเรียกระบบภายนอก</td><td>ไม่เรียก SMTP หรือ IdP ขณะถือ lock ธุรกิจ</td></tr>
+</tbody></table></div>
+
+<h3 id="h-60a5c6d">ข8.4 งานเบื้องหลัง เวลา และการสังเกตระบบ</h3>
+<h4>งานเบื้องหลัง</h4>
+<p>Background Worker มีสองหน้าที่ที่แยก handler คือ <b>Dispatcher</b> (ส่งอีเมลจาก Outbox) กับ <b>Expiry Scheduler</b> (หมดอายุการกัน) ทั้งสองใช้ lease และเวลาฐานข้อมูลในการ claim งาน ไม่พึ่งเวลานาฬิกาของเครื่อง Worker เพียงเครื่องเดียว</p>
+<h4>เวลา</h4>
+<p>เก็บทุก timestamp เป็น UTC พร้อม timezone-aware type และแปลงเมื่อแสดงผล ตัวอย่างใน ข8.2 จึงเก็บ <code>2026-11-05T03:00:00Z</code> และแสดงแก่ผู้ใช้เป็นเวลา 10.00 น. ตาม Asia/Bangkok</p>
+<h4>การสังเกตระบบ (observability)</h4>
+<ul>
+<li><b>correlation_id</b> ติดไปกับคำขอและ AuditEvent</li>
+<li><b>event_id</b> ระบุเหตุการณ์ธุรกิจที่ Outbox อ้าง</li>
+<li>ด้วยรหัสสองตัวนี้ สามารถตามได้ว่าผู้ใช้เห็นเลขคำขออะไร และอีเมลชิ้นใดมาจากเหตุการณ์นั้น</li>
+<li><b>Metrics</b> เน้นจำนวนสำเร็จ conflict ที่คาดหมาย error และอายุงานค้าง โดยแยกกัน เพื่อไม่ให้ความขัดแย้งตามกฎถูกนับเป็นระบบล้มเหลวทั้งหมด</li>
+</ul>
+<div class="box analogy"><span class="box-title">💡 conflict ไม่ใช่ error</span>เมื่อเจ้าหน้าที่สองคนแย่งอนุมัติ CAM-001 แล้วคนหนึ่งได้ 409 EQUIPMENT_UNAVAILABLE ระบบทำงานถูกต้องตามกฎทุกประการ ถ้านับ 409 แบบนี้รวมกับ error กราฟจะดูเหมือนระบบล้มเหลวบ่อย ทั้งที่ระบบกำลังป้องกันการจองซ้ำได้สำเร็จ เอกสารจึงให้แยกตัวนับ conflict ที่คาดหมายออกจาก error ทั้งใน ข7.4 และ ข8.4</div>
+
+<h2 id="h-5301b4b">ทบทวนตอนที่ 2</h2>
+<div class="box key"><span class="box-title">📌 ประเด็นสำคัญ</span>
+<ul>
+<li><b>ข5 โครงสร้างและข้อมูล</b> Web Application แบ่งโมดูลตามหน้าที่ โดย Loan Service เป็นเจ้าของกฎยืมคืนและเป็นทางเดียวที่เปลี่ยน Allocation ตาราง Allocation เป็นแหล่งความจริงของการครอบครองปัจจุบัน ส่วนประวัติอ่านจาก LoanRequest กับ AuditEvent กฎ INV-01 ถึง INV-05 ถูกบังคับด้วยทั้ง constraint ของฐานข้อมูล service contract และการทดสอบ</li>
+<li><b>ข6 ขณะทำงาน</b> ทุกคำสั่งที่เปลี่ยน Allocation ล็อก Member → Equipment → LoanRequest แล้วตรวจใหม่หลังได้ lock งานธุรกิจ AuditEvent และ Outbox commit พร้อมกัน การส่งอีเมลเกิดหลัง commit โดย Worker และเป็นแบบ at-least-once attempt</li>
+<li><b>ข7 การติดตั้ง</b> Production ที่เสนอมี Load Balancer, Web สอง instance, Worker หนึ่งตัว และ PostgreSQL Primary ตัวเดียวซึ่งเป็น SPOF เป้าหมายที่เสนอคือ availability 99.5 เปอร์เซ็นต์ (ประมาณ 216 นาทีต่อเดือน), RPO 15 นาที และ RTO 4 ชั่วโมง ทั้งหมดต้องทดสอบจริง</li>
+<li><b>ข8 แนวคิดข้ามส่วน</b> ยืนยันตัวตนด้วย OIDC แต่ตรวจสิทธิ์ฝั่งเซิร์ฟเวอร์ทุกคำสั่ง API มีสัญญาผลสำเร็จและ error_code ชัดเจน ใช้ Idempotency-Key กับทุกคำสั่งเปลี่ยนสถานะ และแยก conflict ที่คาดหมายออกจาก error</li>
+<li><b>ลักษณะการเขียน</b> เอกสารบอกขีดจำกัดของตัวเองทุกจุด เช่น Sent ไม่ได้แปลว่าผู้รับอ่านแล้ว Web สองตัวไม่ได้แปลว่าไม่มีจุดล้มเหลว ขนาดเครื่องไม่ใช่ capacity guarantee และนโยบายอายุข้อมูลยังรอการอนุมัติ</li>
+</ul></div>
+
+<details class="quiz"><summary>คำถามทบทวน 1: Web Controller ได้รับค่า user_id และ site มาใน body ของคำขออนุมัติ ควรนำไปใช้ตัดสินสิทธิ์หรือไม่ เพราะเหตุใด</summary><p>ไม่ควร ขอบเขตที่ต้องรักษาของ Web Controller คือไม่อ่าน user_id จาก client มาใช้แทนตัวตนที่ยืนยัน และ ข8.2 กำหนดว่าผู้กระทำ site และตัวผู้ยืม ห้ามเชื่อค่าที่ client ใส่มาแทนข้อมูลสิทธิ์ ตัวตนต้องมาจาก session ที่ Identity Adapter ตรวจ ส่วนสิทธิ์ตรวจจาก Member enabled, role, site และเจ้าของคำขอที่ฝั่งเซิร์ฟเวอร์ทุกคำสั่ง</p></details>
+
+<details class="quiz"><summary>คำถามทบทวน 2: Invariant ข้อใดบังคับได้ด้วยฐานข้อมูล และข้อใดต้องอาศัย service contract กับการทดสอบ</summary><p>INV-01 (อุปกรณ์หนึ่งชิ้นมี Allocation ได้สูงสุดหนึ่งรายการ) บังคับด้วย Primary Key และ INV-02 (Allocation อ้างคำขอและอุปกรณ์เดียวกัน) บังคับด้วย FK แบบคู่กับคู่คีย์ที่มี UNIQUE ใน LoanRequest หรือ constraint ที่ให้ผลเทียบเท่า ทั้งสองเป็นข้อจำกัดฐานข้อมูลที่ต้องกำหนดจริง ส่วน INV-03 (Approved คู่ Reserved และ CheckedOut คู่ OnLoan เมื่อจบ transaction), INV-04 (ผู้ยืมมี Allocation รวมไม่เกินสามชิ้น) และ INV-05 (สถานะธุรกิจ AuditEvent และ Outbox ต้อง commit หรือ rollback ร่วมกัน) ต้องมี service contract และการทดสอบร่วมด้วย</p></details>
+
+<details class="quiz"><summary>คำถามทบทวน 3: ใน SC-03 เมื่อ transaction B ได้ Equipment lock หลังจาก A commit แล้ว B ต้องทำอะไร และตอบผู้ใช้ว่าอย่างไร</summary><p>B ต้องสั่งอ่าน Allocation ใหม่หลังได้ lock จึงเห็นรายการของ A แล้วตอบ 409 EQUIPMENT_UNAVAILABLE โดยไม่เปลี่ยน REQ-1043 เป็น Approved การใช้ผล query ความพร้อมที่อ่านไว้ก่อนล็อกถือว่าผิดแบบ ผลที่ถูกต้องคือมีผู้ชนะได้เพียงรายเดียว และมี constraint equipment_id ที่ไม่ซ้ำเป็นชั้นป้องกันเพิ่มเติม ผู้ใช้ที่ได้ 409 ควรโหลดสถานะล่าสุดและเลือกชิ้นอื่น</p></details>
+
+<details class="quiz"><summary>คำถามทบทวน 4: เหตุใด Web จึงตอบ 200 Approved ได้โดยไม่รอผลการส่งอีเมล และอะไรรับประกันว่าการแจ้งผลจะไม่หายไป</summary><p>เพราะการอนุมัติกับการส่ง SMTP ไม่ได้อยู่ในธุรกรรมเดียวกัน INV-05 กำหนดว่าไม่มีการส่ง SMTP ขณะถือ transaction ของการอนุมัติ สิ่งที่ commit พร้อมกับการอนุมัติคือรายการใน NotificationOutbox ซึ่งเป็นเจตนาแจ้งผลที่บันทึกถาวร จากนั้น Dispatcher ใน Worker จึง claim งานและส่งอีเมลภายหลัง ถ้าล้มเหลวชั่วคราวก็ retry ตามช่วงรอ 1, 5, 15, 60 และ 240 นาที ค่า notification_status ที่เป็น Pending ในคำตอบจึงไม่ใช่ความล้มเหลว</p></details>
+
+<details class="quiz"><summary>คำถามทบทวน 5: เดือนหนึ่งระบบหยุดครั้งเดียว 3 ชั่วโมง 50 นาที แล้วกู้กลับได้ ถือว่าผ่านเป้าหมาย RTO และเป้าหมาย availability หรือไม่</summary><p>ผ่าน RTO เพราะ 3 ชั่วโมง 50 นาทีน้อยกว่า RTO ที่เสนอ 4 ชั่วโมง แต่ไม่ผ่านเป้าหมาย availability 99.5 เปอร์เซ็นต์ของเดือนนั้น เพราะ 230 นาทีเกิน budget หยุดประมาณ 216 นาทีต่อเดือน ตรงกับที่เอกสารเตือนว่าเหตุหยุดหลายชั่วโมงครั้งเดียวอาจทำให้เป้าหมายเดือนนั้นไม่ผ่านแม้กู้ได้ตาม RTO</p></details>
+
+<details class="quiz"><summary>คำถามทบทวน 6: client ส่งคำสั่ง approve แล้ว timeout ไม่ได้รับคำตอบ ควรทำอย่างไรต่อ และถ้าส่ง key เดิมแต่เปลี่ยน body จะเกิดอะไรขึ้น</summary><p>ไม่สรุปว่าล้มเหลวจาก timeout เพียงอย่างเดียว เพราะคำตอบอาจหายหลัง commit แล้ว client ต้อง retry ด้วย Idempotency-Key เดิม หรือตรวจสถานะ request ถ้าคำสั่งเดิม commit ไปแล้ว Web จะคืนผลสำเร็จเดิมโดยไม่เพิ่ม Outbox หรือ AuditEvent ใหม่ แต่ถ้าใช้ key เดิมกับคำสั่งหรือ body ที่ไม่ตรงกับเดิม ระบบตอบ 409 IDEMPOTENCY_KEY_REUSED ไม่ replay ผลผิดรายการ และ client ต้องแก้การสร้าง key</p></details>
+
+<div class="box bridge"><span class="box-title">➡️ ต่อไป: CampusAsset ฉบับเต็ม (3/3)</span>มุมมองทั้งหมดในตอนนี้อ้างถึงการตัดสินใจ การทดสอบ และประเด็นเปิดด้วยรหัส เช่น ADR-02, T-01, Q-02 และ Q-04 ตอนที่ 3 เปิดรายละเอียดของรหัสเหล่านั้น: ข9 บันทึกการตัดสินใจ ADR-01 ถึง ADR-05, ข10 ความต้องการคุณภาพและแผนพิสูจน์, ข11 ความเสี่ยงและประเด็นเปิด, ข12 อภิธานศัพท์ ตามด้วยส่วน ค (การทบทวน ตาราง TM-01 และ CM-01 และการส่งมอบ) และส่วน ง (แบบฝึก) <a href="ch8-full-3.html">ไปหน้าถัดไป</a></div>
+<p class="sources">ที่มา: เรียบเรียงจาก <a class="orig" href="../ch8/ch12.zip" target="_blank" rel="noopener" title="เปิดไฟล์ต้นฉบับ"><code>ch8/ch12.zip</code></a> (เอกสาร "บทที่ 12 กรณีศึกษา CampusAsset Architecture Documentation" หัวข้อ ข5 ถึง ข8)</p>
+
+</article></main>
+</body>
+</html>

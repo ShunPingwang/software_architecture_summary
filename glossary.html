@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ภาคผนวก ค อภิธานศัพท์ · สถาปัตยกรรมซอฟต์แวร์ 819710</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/toc.js"></script>
+<script src="assets/site.js"></script>
+</head>
+<body>
+<main><article class="content">
+
+<div class="chapter-kicker">ภาคผนวก ค</div>
+<h1>อภิธานศัพท์สถาปัตยกรรมซอฟต์แวร์</h1>
+<p class="lead">รวมคำศัพท์สำคัญของทั้งรายวิชาไว้ในที่เดียว เรียงตามตัวอักษร A ถึง Z พร้อมความหมายสั้น ๆ ตามที่บทเรียนอธิบาย และลิงก์กลับไปยังหัวข้อที่สอนคำนั้นอย่างละเอียด</p>
+
+<div class="box bridge"><span class="box-title">🔗 เชื่อมจากหน้าก่อน</span>หน้าก่อน (<a href="resources.html">ภาคผนวก ข แหล่งเรียนรู้เพิ่มเติม</a>) แนะนำแหล่งศึกษาต่อซึ่งส่วนใหญ่เป็นภาษาอังกฤษและใช้ศัพท์เฉพาะจำนวนมาก หน้านี้รวบรวมศัพท์เหล่านั้นตามความหมายที่ใช้ในรายวิชา เพื่อใช้ทบทวนก่อนสอบ และใช้เปิดหาเมื่ออ่านแหล่งเรียนรู้หรือเขียนเอกสารสถาปัตยกรรมแล้วเจอคำที่ไม่แน่ใจ</div>
+
+<div class="box objectives"><span class="box-title">🎯 เมื่อจบหน้านี้ ผู้เรียนจะสามารถ</span>
+<ul>
+<li>ค้นความหมายของศัพท์สถาปัตยกรรมซอฟต์แวร์ที่ใช้ตลอดบทที่ 0 ถึง 8 ได้อย่างรวดเร็ว</li>
+<li>แยกคำที่มักสับสนกันได้ เช่น Fault Tolerance กับ Resilience หรือ Vertical กับ Horizontal Scaling</li>
+<li>ย้อนกลับไปอ่านหัวข้อที่สอนคำนั้นพร้อมตัวอย่างและกรณีศึกษาได้ทันที</li>
+</ul></div>
+
+<h2 id="h-02505a4">วิธีใช้อภิธานศัพท์</h2>
+<p>คำศัพท์แต่ละคำเขียนเป็นภาษาอังกฤษตามที่บทเรียนใช้ และถ้าบทเรียนมีชื่อเรียกภาษาไทยก็ระบุไว้ใต้คำนั้น คอลัมน์ "ความหมายตามที่ใช้ในรายวิชา" สรุปคำอธิบายจากบทเรียนในหนึ่งถึงสองประโยค ส่วนคอลัมน์ "เรียนที่" เป็นลิงก์ไปยังหัวข้อที่อธิบายคำนั้นอย่างละเอียด ถ้าคำหนึ่งถูกสอนหลายที่ ลิงก์แรกคือที่ที่อธิบายนิยามหลัก ลิงก์ถัดไปคือที่ที่นำคำนั้นไปใช้หรือขยายความ</p>
+<div class="box key"><span class="box-title">📌 สาระสำคัญ</span>คำบางคำมีความหมายทั่วไปกว้างกว่าที่สรุปไว้ในหน้านี้ ความหมายในตารางเป็นความหมายตามที่ใช้ในรายวิชา ถ้าต้องการเข้าใจลึกขึ้นให้กดลิงก์ไปอ่านหัวข้อต้นทางพร้อมตัวอย่าง และศึกษาต่อจาก<a href="resources.html">แหล่งเรียนรู้เพิ่มเติม 38 รายการ</a></div>
+<div class="box warn"><span class="box-title">⚠️ คำที่มีหลายความหมาย</span>คำว่า Artifact ใช้ในสองบริบท: ใน Quality Attribute Scenario หมายถึงส่วนของระบบที่ได้รับผล ส่วนใน Deployment Diagram หมายถึงสิ่งที่ใช้ติดตั้ง ตารางจึงแยกไว้เป็นสองแถว ให้ดูบริบทของประโยคก่อนตีความเสมอ</div>
+
+<h2 id="h-beb9882">หมวดอักษร A</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>คำศัพท์</th><th>ความหมายตามที่ใช้ในรายวิชา</th><th>เรียนที่</th></tr></thead>
+<tbody>
+<tr><td><b>ADR (Architecture Decision Record)</b><br>บันทึกการตัดสินใจด้านสถาปัตยกรรม</td><td>บันทึกการตัดสินใจสำคัญหนึ่งเรื่องพร้อมบริบท ทางเลือก ข้อสรุป เหตุผล ผลที่ตามมา และวิธีพิสูจน์ รวมถึงเงื่อนไขที่ต้องกลับมาทบทวน (Revisit when) ช่วยให้ผู้มาทีหลังรู้ว่าทำไมจึงเลือกแบบนี้</td><td><a href="ch6.html#s6-2-7">หัวข้อ 6.2.7</a> · <a href="ch8-present.html#s8-6-2">หัวข้อ 8.6.2</a> · <a href="ch8-full-3.html">กรณีศึกษา 8ข (3/3)</a></td></tr>
+<tr><td><b>API (Application Programming Interface)</b></td><td>ชุดของกฎ วิธีการ และรูปแบบการสื่อสารที่กำหนดไว้ เพื่อให้โปรแกรมหนึ่งเรียกใช้ความสามารถหรือข้อมูลของอีกโปรแกรมได้ พูดง่าย ๆ คือช่องทางที่ทำให้สองระบบคุยกันได้โดยไม่ต้องรู้โค้ดภายในของกันและกัน</td><td><a href="ch4-microservices.html#s4-2-4">หัวข้อ 4.2.4</a></td></tr>
+<tr><td><b>API Contract</b><br>ข้อตกลงของ API</td><td>ข้อตกลงรูปแบบคำขอและคำตอบระหว่างบริการ ต้องกำหนดให้ชัดไม่ว่าจะสื่อสารแบบรอคำตอบหรือไม่รอ</td><td><a href="ch6-foodflow.html#s7-2">6.4 FoodFlow ข้อ 7.2</a></td></tr>
+<tr><td><b>API Gateway</b></td><td>ตัวกลางที่รับคำขอ (Request) จากผู้ใช้แล้วส่งต่อไปยัง service ที่เกี่ยวข้อง ผู้ใช้จึงติดต่อเพียงจุดเดียว มีหน้าที่หลัก 5 ประการ คือ Routing, Authentication, Rate Limiting, Logging และ Load Balancing</td><td><a href="ch4-microservices.html#s4-2-6">หัวข้อ 4.2.6</a></td></tr>
+<tr><td><b>API-first Design</b><br>การออกแบบ API ก่อน</td><td>กำหนด API ให้ชัดก่อนพัฒนาว่าระบบเปิดให้เรียกอะไร รับข้อมูลอะไร และส่งอะไรกลับ แล้วจึงเขียนโปรแกรมทั้งสองฝั่งตามข้อตกลงนั้น ทำให้รองรับ Web, Mobile, AI ได้ และทีม Frontend กับ Backend ทำงานแยกกันได้</td><td><a href="ch5.html#s5-4">หัวข้อ 5.4</a></td></tr>
+<tr><td><b>arc42</b></td><td>โครงเอกสารสถาปัตยกรรมแบบหนึ่งในแนวทางสากลที่ชุดเอกสารของรายวิชาย่อมาใช้ให้เหมาะกับผู้เริ่มต้น</td><td><a href="ch8.html#s8-1-6">หัวข้อ 8.1.6</a> · <a href="resources.html">ภาคผนวก ข</a></td></tr>
+<tr><td><b>Architectural Concerns</b><br>ข้อกังวลเชิงสถาปัตยกรรม</td><td>ความกังวลหรือความต้องการของ Stakeholders ที่มีต่อระบบ ที่พบบ่อยคือ Performance, Scalability, Security, Maintainability และ Reliability</td><td><a href="ch1.html#s1-4">หัวข้อ 1.4</a></td></tr>
+<tr><td><b>Architectural Fit</b><br>ความเหมาะสมเชิงสถาปัตยกรรม</td><td>ความเหมาะสมของแนวทางสถาปัตยกรรมกับข้อกำหนดและข้อจำกัดที่ระบุไว้</td><td><a href="ch6.html#s6-2-3">หัวข้อ 6.2.3</a></td></tr>
+<tr><td><b>Architectural Gap</b><br>ช่องว่างเชิงสถาปัตยกรรม</td><td>ช่องว่างระหว่างพฤติกรรมหรือคุณภาพที่ระบบต้องการ กับสิ่งที่แนวทางปัจจุบันรองรับได้ ส่วนที่เป็น Gap คือส่วนที่ต้องออกแบบเพิ่ม</td><td><a href="ch6.html#s6-2-3">หัวข้อ 6.2.3</a></td></tr>
+<tr><td><b>Architectural Requirement</b><br>ข้อกำหนดเชิงสถาปัตยกรรม</td><td>ข้อกำหนดที่บอกว่าสถาปัตยกรรมต้องมีโครงสร้างหรือกลไกใด เพื่อให้คุณภาพที่ธุรกิจต้องการเกิดขึ้นได้จริง ได้จากการแปลง Business Requirement เป็น Quality Attribute แล้วเขียนให้ตรวจสอบได้</td><td><a href="ch3.html#s3-8">หัวข้อ 3.8</a> · <a href="ch3.html#s3-10">หัวข้อ 3.10</a></td></tr>
+<tr><td><b>Architectural View</b><br>มุมมองสถาปัตยกรรม</td><td>การแสดงสถาปัตยกรรมโดยเลือกเฉพาะข้อมูลที่เกี่ยวข้องกับประเด็นหนึ่ง ระบบเดียวจึงต้องมีหลายมุมมอง เช่น Logical, Deployment และ Process View</td><td><a href="ch8.html#s8-3-1">หัวข้อ 8.3.1</a></td></tr>
+<tr><td><b>Architecture Documentation</b><br>เอกสารสถาปัตยกรรม</td><td>เอกสารที่อธิบายภาพรวม โครงสร้าง การทำงาน เหตุผล และข้อจำกัดของระบบ ช่วยสร้างความเข้าใจร่วมกัน ส่งต่องาน วิเคราะห์ผลกระทบ และตรวจสอบคุณภาพ</td><td><a href="ch8.html#s8-1-1">หัวข้อ 8.1.1</a> · <a href="ch8-case.html">กรณีศึกษา 8ก</a></td></tr>
+<tr><td><b>Architecture Drivers</b><br>ปัจจัยขับเคลื่อนสถาปัตยกรรม</td><td>ข้อกำหนดหรือเงื่อนไขที่มีผลต่อโครงสร้างระบบอย่างมีนัยสำคัญ เป็นสิ่งแรกที่ต้องวิเคราะห์ก่อนเลือกสถาปัตยกรรม</td><td><a href="ch6.html#s6-2-1">หัวข้อ 6.2.1</a></td></tr>
+<tr><td><b>Architecture Evaluation</b><br>การประเมินสถาปัตยกรรม</td><td>การตรวจสอบว่าโครงสร้างและแนวทางการออกแบบที่เลือกตอบสนองความต้องการและข้อจำกัดของระบบได้เพียงใด ทำได้ตั้งแต่ช่วงออกแบบโดยยังไม่ต้องมีโปรแกรมจริง ผลสรุปเป็น ตอบโจทย์ ต้องปรับปรุง หรือต้องตรวจสอบเพิ่ม</td><td><a href="ch7.html#s7-1">หัวข้อ 7.1</a> · <a href="ch7.html#s7-5">หัวข้อ 7.5</a></td></tr>
+<tr><td><b>Artifact (ใน Deployment Diagram)</b></td><td>สิ่งที่สร้างหรือใช้ในการติดตั้ง เช่น ชุดโปรแกรม image และไฟล์ข้อมูล</td><td><a href="ch8.html#s8-4-5">หัวข้อ 8.4.5</a></td></tr>
+<tr><td><b>Artifact (ใน Quality Attribute Scenario)</b></td><td>องค์ประกอบที่ 4 ของ Scenario: ส่วนของระบบที่ได้รับผลจากเหตุการณ์ (ตอบคำถาม "กระทบอะไร")</td><td><a href="ch3.html#s3-9">หัวข้อ 3.9</a></td></tr>
+<tr><td><b>Asynchronous Communication</b><br>การสื่อสารแบบไม่ต้องรอคำตอบทันที</td><td>ผู้ส่งส่งข้อความหรือ Event ออกไปแล้วทำงานต่อได้โดยไม่ต้องรอผู้รับตอบ เป็นการสื่อสารหลักของ Event-Driven ช่วยลดการผูกกัน แต่ต้องระวังเหตุการณ์ซ้ำและลำดับเหตุการณ์</td><td><a href="ch4-event.html#s4-3-6">หัวข้อ 4.3.6</a> · <a href="ch4-microservices.html#s4-2-9">หัวข้อ 4.2.9</a></td></tr>
+<tr><td><b>Availability</b><br>ความพร้อมใช้งาน</td><td>ระบบเปิดให้ใช้งานได้ตลอดเวลามากเพียงใด ถามว่าเมื่อผู้ใช้ต้องการใช้ ระบบพร้อมหรือไม่ (ไม่ได้ถามว่าเร็วหรือไม่) มักวัดเป็นร้อยละ เช่น 99.9%</td><td><a href="ch3.html#s3-5">หัวข้อ 3.5</a></td></tr>
+</tbody></table></div>
+
+<h2 id="h-f9c7843">หมวดอักษร B</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>คำศัพท์</th><th>ความหมายตามที่ใช้ในรายวิชา</th><th>เรียนที่</th></tr></thead>
+<tbody>
+<tr><td><b>Background Job / Queue</b><br>งานเบื้องหลัง</td><td>การนำงานไปเข้าคิวให้ Worker ทำเบื้องหลัง ผู้ใช้ไม่ต้องรอให้งานนั้นเสร็จภายในคำขอของตน เช่น การส่งอีเมล</td><td><a href="ch6.html#s6-2-3">หัวข้อ 6.2.3</a></td></tr>
+<tr><td><b>Baseline</b></td><td>ชุดแบบอ้างอิงที่ระบุรุ่นชัดเจน ใช้เป็นจุดอ้างอิงเมื่อเอกสารถูกปรับปรุงต่อ</td><td><a href="ch8-full-3.html">กรณีศึกษา 8ข (3/3)</a></td></tr>
+<tr><td><b>Blueprint</b><br>แผนที่ของระบบ</td><td>บทบาทแรกของ Software Architecture: ให้ทีมเห็นภาพรวมเดียวกันว่าระบบควรเดินไปทางไหน ส่วนใดสำคัญ ส่วนใดเปลี่ยนแปลงได้</td><td><a href="ch1.html#s1-2">หัวข้อ 1.2</a></td></tr>
+<tr><td><b>Business Logic Layer</b><br>ชั้นตรรกะทางธุรกิจ (Application Layer)</td><td>ชั้นที่เป็นส่วนคิดของระบบ รับคำขอจากชั้น Presentation แล้วประมวลผลตามกฎทางธุรกิจ เช่น คำนวณราคา ตรวจโปรโมชั่น</td><td><a href="ch4.html#s4-1-2">หัวข้อ 4.1.2</a> · <a href="ch2.html#s2-1">หัวข้อ 2.1</a></td></tr>
+<tr><td><b>Business Requirement</b><br>ความต้องการทางธุรกิจ</td><td>สิ่งที่ธุรกิจต้องการหรือปัญหาที่ธุรกิจต้องการแก้ ซึ่งต้องแปลงต่อเป็น Quality Attribute และ Architectural Requirement</td><td><a href="ch3.html#s3-8">หัวข้อ 3.8</a></td></tr>
+</tbody></table></div>
+
+<h2 id="h-c50a001">หมวดอักษร C</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>คำศัพท์</th><th>ความหมายตามที่ใช้ในรายวิชา</th><th>เรียนที่</th></tr></thead>
+<tbody>
+<tr><td><b>C4 Model</b></td><td>แนวทางวาดภาพสถาปัตยกรรมหลายระดับ คำว่า Container ใน C4 หมายถึงแอปพลิเคชันหรือแหล่งเก็บข้อมูล ไม่จำเป็นต้องเป็น Docker container และจำนวนกล่อง Container ไม่ใช่จำนวนเครื่อง</td><td><a href="ch8-full-3.html">กรณีศึกษา 8ข (3/3)</a> · <a href="resources.html">ภาคผนวก ข</a></td></tr>
+<tr><td><b>Channel / Topic / Queue</b></td><td>กลไกใน Broker ที่ใช้จัดหมวดหมู่และเก็บ Event ให้ Consumer ที่สนใจมารับไปประมวลผล</td><td><a href="ch4-event.html#s4-3-2-5">หัวข้อ 4.3.2.5</a></td></tr>
+<tr><td><b>Circuit Breaker</b></td><td>เทคนิคที่เปรียบได้กับเบรกเกอร์ไฟฟ้า: เมื่อตรวจพบว่า service ปลายทาง fail บ่อย ระบบจะหยุดเรียกทันทีและแจ้งผู้ใช้ว่าส่วนนั้นไม่พร้อมใช้งาน เพื่อไม่ให้ความเสียหายลามไปทั้งระบบ</td><td><a href="ch5.html#s5-3">หัวข้อ 5.3</a></td></tr>
+<tr><td><b>CMAA (Campus Modular–Async Architecture)</b></td><td>ชื่อเรียกแบบผสมที่ออกแบบเฉพาะให้ CampusService Hub (Modular Monolith ร่วมกับงานแบบ Async) เป็นชื่อเรียกของแบบในโครงการ ไม่ใช่รูปแบบมาตรฐานใหม่</td><td><a href="ch6.html#s6-2-6">หัวข้อ 6.2.6</a> · <a href="ch6-hub.html">6.7 CampusService Hub</a></td></tr>
+<tr><td><b>Commit</b></td><td>การยืนยันผลของ Transaction ให้การเปลี่ยนข้อมูลทั้งชุดมีผลร่วมกัน งานที่ต้องเกิดหลังบันทึกสำเร็จ เช่น ส่งอีเมล จึงทำหลัง commit</td><td><a href="ch8.html#s8-3-6">หัวข้อ 8.3.6</a> · <a href="ch8-full-3.html">กรณีศึกษา 8ข (3/3)</a></td></tr>
+<tr><td><b>Communication Path</b><br>ช่องทางสื่อสาร</td><td>เส้นเชื่อมระหว่าง Node ใน Deployment Diagram อาจระบุ protocol ที่ใช้กำกับไว้</td><td><a href="ch8.html#s8-4-5">หัวข้อ 8.4.5</a></td></tr>
+<tr><td><b>Competing Consumers</b></td><td>การเปิด worker หลายตัวรับงานจากคิวเดียวกัน โดยแต่ละเหตุการณ์ถูกตัวใดตัวหนึ่งจองไปทำเพียงครั้งเดียว ไม่ถูกทำซ้ำ</td><td><a href="ch4-event-lab.html">ปฏิบัติการ 4.3 Event-Driven</a></td></tr>
+<tr><td><b>Component</b><br>ส่วนประกอบซอฟต์แวร์</td><td>ส่วนของซอฟต์แวร์ที่มีขอบเขตและความรับผิดชอบชัดเจน แสดงใน Component Diagram พร้อมการพึ่งพาและ Interface ที่ใช้เชื่อมกัน</td><td><a href="ch8.html#s8-4-2">หัวข้อ 8.4.2</a></td></tr>
+<tr><td><b>Component Diagram</b><br>แผนภาพส่วนประกอบ</td><td>แผนภาพที่แสดงส่วนประกอบของซอฟต์แวร์ ความรับผิดชอบ การพึ่งพา (dependency) และสัญญาการเชื่อมต่อระหว่างส่วนประกอบ จึงเหมาะกับ Logical View</td><td><a href="ch8.html#s8-4-2">หัวข้อ 8.4.2</a> · <a href="ch8.html#s8-4-4">หัวข้อ 8.4.4</a></td></tr>
+<tr><td><b>Constraints</b><br>ข้อจำกัดของโครงการ</td><td>เงื่อนไขที่ต้องยอมรับและใช้ตั้งแบบ เช่น งบประมาณ เวลา ทักษะของทีม และเทคโนโลยีที่ต้องใช้ เป็นข้อมูลที่ต้องเตรียมก่อนประเมินหรือเลือกสถาปัตยกรรม</td><td><a href="ch7.html#s7-2-3">หัวข้อ 7.2.3</a> · <a href="ch6.html#s6-2-1">หัวข้อ 6.2.1</a></td></tr>
+<tr><td><b>Correlation ID</b></td><td>รหัสที่ส่งต่อไปกับคำขอข้ามบริการ เพื่อให้ติดตามคำขอเดียวกันได้ตลอดเส้นทาง</td><td><a href="ch6-foodflow.html#s7-2">6.4 FoodFlow ข้อ 7.2</a></td></tr>
+<tr><td><b>Correspondence (ตาราง)</b><br>ตารางความสอดคล้องระหว่างมุมมอง</td><td>ตารางที่ตรวจแนวขวางว่ามุมมองต่าง ๆ ของเอกสารไม่ขัดกันเอง ตามกติกาความสอดคล้อง เช่น ทุกส่วนที่มุมมองขณะทำงานเรียกใช้ต้องพบเจ้าของหน้าที่ในมุมมองโครงสร้าง (คู่กับตาราง Traceability ที่ตรวจแนวตั้ง)</td><td><a href="ch8-full-3.html">กรณีศึกษา 8ข (3/3)</a></td></tr>
+<tr><td><b>Custom Software</b><br>ซอฟต์แวร์เฉพาะงาน</td><td>ซอฟต์แวร์ที่เริ่มจากงานเฉพาะงานหนึ่งแล้วพัฒนาขึ้นให้พอดีกับงานนั้น จุดเด่นคือความตรงกับงาน</td><td><a href="ch0.html#s0-2">หัวข้อ 0.2</a></td></tr>
+</tbody></table></div>
+
+<h2 id="h-dcf287d">หมวดอักษร D</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>คำศัพท์</th><th>ความหมายตามที่ใช้ในรายวิชา</th><th>เรียนที่</th></tr></thead>
+<tbody>
+<tr><td><b>Data Access Layer (DAL)</b><br>ชั้นเข้าถึงข้อมูล</td><td>ชั้นที่เป็นตัวกลางระหว่างส่วนคิดของระบบกับที่เก็บข้อมูล ติดต่อฐานข้อมูลและเขียนคำสั่ง SQL แทนชั้นบน</td><td><a href="ch4.html#s4-1-2">หัวข้อ 4.1.2</a> · <a href="ch2.html#s2-1">หัวข้อ 2.1</a></td></tr>
+<tr><td><b>Data Consistency</b><br>ความสอดคล้องของข้อมูล</td><td>ความท้าทายของ Microservices: เมื่อแต่ละ service มีฐานข้อมูลของตัวเอง การทำ transaction ข้าม service จึงยาก ต้องใช้ Saga Pattern และ Eventual Consistency</td><td><a href="ch4-microservices.html#s4-2-10">หัวข้อ 4.2.10</a></td></tr>
+<tr><td><b>Data Ownership</b><br>ความเป็นเจ้าของข้อมูล</td><td>การกำหนดว่าข้อมูลชุดใดมีบริการใดเป็นเจ้าของ บริการอื่นต้องขอผ่าน API หรือ Event ไม่อ่านตารางของบริการอื่นโดยตรง</td><td><a href="ch6-foodflow.html#s7-1">6.4 FoodFlow ข้อ 7.1</a></td></tr>
+<tr><td><b>Database per Service</b></td><td>หลักที่แต่ละ service มีฐานข้อมูลของตัวเอง เช่น User Service คู่กับ User DB เป็นการนำลักษณะ Decentralized Data มาใช้จริง</td><td><a href="ch4-microservices.html#s4-2-3">หัวข้อ 4.2.3</a></td></tr>
+<tr><td><b>Dead Letter Queue (DLQ)</b></td><td>คิวที่เก็บ Event ที่ประมวลผลไม่สำเร็จ เป็นส่วนเสริมของ Event-Driven ในระบบขนาดใหญ่ ใช้คู่กับการ Retry เพื่อนำงานที่ค้างมาตรวจแก้ภายหลัง</td><td><a href="ch4-event.html#s4-3-3">หัวข้อ 4.3.3</a> · <a href="ch6-smartcampus.html#s6-2">6.5 SmartCampus ข้อ 6.2</a></td></tr>
+<tr><td><b>Decentralized Data</b></td><td>ลักษณะสำคัญข้อที่ 3 ของ Microservices: แต่ละ service สามารถมีฐานข้อมูลของตัวเอง</td><td><a href="ch4-microservices.html#s4-2-1">หัวข้อ 4.2.1</a></td></tr>
+<tr><td><b>Dependency Direction</b><br>ทิศทางการพึ่งพา</td><td>หลักการข้อแรกของ Layered: ชั้นบนเรียกชั้นล่างเท่านั้น ห้ามข้ามชั้น (เช่น Presentation เรียก Database ตรง) และห้ามชั้นล่างย้อนขึ้นไปเรียกชั้นบน</td><td><a href="ch4.html#s4-1-3">หัวข้อ 4.1.3</a></td></tr>
+<tr><td><b>Deployment Diagram</b><br>แผนภาพการติดตั้ง</td><td>แผนภาพที่แสดง 4 สิ่ง คือ Node ที่ใช้ทำงาน สภาพแวดล้อมการรัน Artifact ที่ติดตั้ง และ Communication Path ที่เชื่อมต่อ</td><td><a href="ch8.html#s8-4-5">หัวข้อ 8.4.5</a> · <a href="ch8.html#s8-4-6">หัวข้อ 8.4.6</a></td></tr>
+<tr><td><b>Deployment View</b><br>มุมมองการติดตั้ง</td><td>มุมมองที่ตอบว่าซอฟต์แวร์แต่ละส่วนทำงานอยู่บนเครื่องหรือสภาพแวดล้อมใด และเชื่อมต่อกันอย่างไร ช่วยมองข้อจำกัดด้านการติดตั้งและความพร้อมใช้งาน</td><td><a href="ch8.html#s8-3-4">หัวข้อ 8.3.4</a> · <a href="ch8.html#s8-3-5">หัวข้อ 8.3.5</a></td></tr>
+<tr><td><b>Designing for Change</b><br>การออกแบบเพื่อรองรับการเปลี่ยนแปลง</td><td>แนวคิดด้าน Flexibility ที่ใช้ 4 หลักการ คือ Loose Coupling, Modularity, API-first Design และการออกแบบเพื่อการเติบโต เพื่อให้ระบบเปลี่ยนแปลงได้ง่ายโดยไม่กระทบทั้งระบบ</td><td><a href="ch5.html#s5-4">หัวข้อ 5.4</a></td></tr>
+<tr><td><b>Downtime</b></td><td>ช่วงเวลาที่ระบบใช้งานไม่ได้ ใช้คู่กับค่า Availability เช่น 99.9% เทียบเป็น Downtime ต่อปี</td><td><a href="ch3.html#s3-5">หัวข้อ 3.5</a></td></tr>
+</tbody></table></div>
+
+<h2 id="h-598a106">หมวดอักษร E</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>คำศัพท์</th><th>ความหมายตามที่ใช้ในรายวิชา</th><th>เรียนที่</th></tr></thead>
+<tbody>
+<tr><td><b>Efficiency</b><br>ประสิทธิภาพการใช้ทรัพยากร</td><td>คุณภาพซอฟต์แวร์ด้านการทำงานอย่างมีประสิทธิภาพและใช้ทรัพยากร เช่น CPU และ Memory น้อย</td><td><a href="ch0.html#s0-3">หัวข้อ 0.3</a></td></tr>
+<tr><td><b>Embedded Software</b><br>ซอฟต์แวร์ฝังตัว</td><td>ซอฟต์แวร์ที่พัฒนาเพื่อใช้กับ Hardware และแก้ไขได้ยากกว่าซอฟต์แวร์ประเภทอื่น</td><td><a href="ch0.html#s0-2">หัวข้อ 0.2</a></td></tr>
+<tr><td><b>Environment (ใน Quality Attribute Scenario)</b></td><td>องค์ประกอบที่ 3 ของ Scenario: เหตุการณ์เกิดเมื่อใดหรือในสภาวะใด เช่น ช่วงพักเที่ยง ช่วงพีค</td><td><a href="ch3.html#s3-9">หัวข้อ 3.9</a></td></tr>
+<tr><td><b>Event</b><br>เหตุการณ์</td><td>ข้อมูลที่บอกว่ามีบางอย่างเกิดขึ้นแล้ว เช่น OrderCreated ควรมีชื่อที่สื่อความ ข้อมูลเท่าที่จำเป็น และเวลาที่เกิด</td><td><a href="ch4-event.html#s4-3-2-1">หัวข้อ 4.3.2.1</a> · <a href="ch4-event.html#s4-3-5-1">หัวข้อ 4.3.5.1</a></td></tr>
+<tr><td><b>Event Broker / Message Broker</b><br>ตัวกลางส่งต่อเหตุการณ์</td><td>ช่องทางกลางที่รับ Event จาก Producer จัดเก็บชั่วคราว แล้วส่งต่อให้ Consumer ทำให้ Producer กับ Consumer ไม่ต้องรู้จักกันโดยตรง ตัวอย่างเช่น Kafka และ RabbitMQ</td><td><a href="ch4-event.html#s4-3-2-4">หัวข้อ 4.3.2.4</a></td></tr>
+<tr><td><b>Event Consumer</b><br>ผู้รับเหตุการณ์</td><td>ระบบหรือโมดูลที่รับ Event ไปประมวลผลตามหน้าที่ของตน เช่น ระบบคลังสินค้ารับ OrderCreated ไปตัดสต็อก</td><td><a href="ch4-event.html#s4-3-2-3">หัวข้อ 4.3.2.3</a> · <a href="ch4-event.html#s4-3-5-3">หัวข้อ 4.3.5.3</a></td></tr>
+<tr><td><b>Event Producer</b><br>ผู้สร้างเหตุการณ์</td><td>ระบบหรือโมดูลที่เป็นต้นกำเนิด Event มีหน้าที่ตรวจจับว่าเหตุการณ์เกิดขึ้น สร้าง Event แล้วส่งเข้า Broker โดยไม่ต้องรู้ว่าใครจะรับ</td><td><a href="ch4-event.html#s4-3-2-2">หัวข้อ 4.3.2.2</a> · <a href="ch4-event.html#s4-3-5-2">หัวข้อ 4.3.5.2</a></td></tr>
+<tr><td><b>Event Store</b></td><td>ส่วนเสริมของ Event-Driven ในระบบขนาดใหญ่ ใช้เก็บเหตุการณ์ย้อนหลัง</td><td><a href="ch4-event.html#s4-3-3">หัวข้อ 4.3.3</a></td></tr>
+<tr><td><b>Event-Driven Architecture (EDA)</b><br>สถาปัตยกรรมขับเคลื่อนด้วยเหตุการณ์</td><td>รูปแบบสถาปัตยกรรมที่ให้ระบบทำงานโดยอาศัยเหตุการณ์เป็นตัวขับเคลื่อน เปลี่ยนจากการเรียกหากันตรง ๆ มาเป็นการประกาศว่ามีอะไรเกิดขึ้น แล้วให้ส่วนที่สนใจตอบสนองเอง</td><td><a href="ch4-event.html#s4-3-1">หัวข้อ 4.3.1</a> · <a href="ch6-smartcampus.html">กรณีศึกษา 6.5 SmartCampus Alert</a></td></tr>
+<tr><td><b>Eventual Consistency</b><br>ความสอดคล้องในท้ายที่สุด</td><td>การยอมให้ข้อมูลบางส่วนยังไม่ตรงกันชั่วขณะ แล้วตรงกันในเวลาต่อมา เป็นผลที่ตามมาของการสื่อสารแบบไม่รอคำตอบและการแยกฐานข้อมูล</td><td><a href="ch4-microservices.html#s4-2-10">หัวข้อ 4.2.10</a> · <a href="ch6-hub.html">6.7 CampusService Hub</a> · <a href="ch4-event-lab.html">ปฏิบัติการ 4.3 Event-Driven</a></td></tr>
+<tr><td><b>Evolutionary Architecture</b><br>สถาปัตยกรรมที่เติบโตตามหลักฐาน</td><td>การมองสถาปัตยกรรมว่าปรับต่อยอดได้เมื่อเงื่อนไขเปลี่ยน เช่น แบ่งเป็น Phase A และ Phase B และแยกหรือเพิ่มเฉพาะส่วนที่มีหลักฐานความจำเป็น ไม่รื้อทั้งระบบ</td><td><a href="ch6.html#s6-2-6">หัวข้อ 6.2.6</a></td></tr>
+</tbody></table></div>
+
+<h2 id="h-ec8d4b7">หมวดอักษร F</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>คำศัพท์</th><th>ความหมายตามที่ใช้ในรายวิชา</th><th>เรียนที่</th></tr></thead>
+<tbody>
+<tr><td><b>Failover</b><br>การสลับไปใช้ระบบสำรอง</td><td>เทคนิคที่สลับไปใช้ระบบสำรองเมื่อระบบหลักล้มเหลว ทำได้ก็ต่อเมื่อมีของสำรองเตรียมไว้ก่อน เช่น Database Replica</td><td><a href="ch5.html#s5-3">หัวข้อ 5.3</a></td></tr>
+<tr><td><b>Fault Isolation</b><br>การจำกัดความเสียหาย</td><td>เมื่อ service ล่มตัวเดียว ระบบไม่ล่มทั้งหมด ส่วนที่ไม่เกี่ยวข้องยังทำงานได้ เป็นข้อดีสำคัญของ Microservices</td><td><a href="ch4-microservices-lab.html">ปฏิบัติการ 4.2 Microservices</a></td></tr>
+<tr><td><b>Fault Tolerance</b><br>ความทนต่อความผิดพลาด</td><td>ความสามารถของระบบในการทำงานต่อได้แม้บางส่วนจะเสีย เช่น Server ตัวหนึ่งล่มแต่ยังมีตัวอื่นให้บริการ</td><td><a href="ch5.html#s5-2">หัวข้อ 5.2</a></td></tr>
+<tr><td><b>Functional Requirements (FR)</b><br>ความต้องการเชิงหน้าที่</td><td>สิ่งที่ระบบต้องทำได้ ตอบคำถามว่าระบบ "ทำอะไรได้บ้าง" เช่น สั่งอาหาร ชำระเงิน</td><td><a href="ch3.html#s3-1-1">หัวข้อ 3.1.1</a></td></tr>
+<tr><td><b>Future Growth</b><br>การออกแบบเพื่อการเติบโต</td><td>หลักการที่ 4 ของ Designing for Change: ออกแบบให้แยกส่วนชัดเจนและเชื่อมกันแบบหลวมตั้งแต่แรก เพื่อให้ระบบโตจาก 1 Server ไปสู่ Load Balancer หลาย Web Server แยก Service และ Database Cluster ได้ง่าย</td><td><a href="ch5.html#s5-4">หัวข้อ 5.4</a></td></tr>
+</tbody></table></div>
+
+<h2 id="h-cf618ae">หมวดอักษร G</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>คำศัพท์</th><th>ความหมายตามที่ใช้ในรายวิชา</th><th>เรียนที่</th></tr></thead>
+<tbody>
+<tr><td><b>Generic (Package) Software</b><br>ซอฟต์แวร์สำเร็จรูป</td><td>ซอฟต์แวร์ที่ผู้พัฒนาทำขึ้นเพื่อขายเชิงพาณิชย์ ผู้ใช้ซื้อไปใช้ได้เลยโดยไม่ต้องพัฒนาเอง</td><td><a href="ch0.html#s0-2">หัวข้อ 0.2</a></td></tr>
+<tr><td><b>Graceful Degradation</b><br>การลดระดับบริการอย่างนุ่มนวล</td><td>เมื่อข้อมูลหรือบริการบางส่วนใช้ไม่ได้ ระบบยังให้บริการต่อด้วยคุณภาพที่ลดลง เช่น แสดงรหัสลูกค้าแทนชื่อ แทนที่จะหยุดให้บริการทั้งหมด</td><td><a href="ch4-microservices-lab.html">ปฏิบัติการ 4.2 Microservices</a> · <a href="ch5.html#s5-2">หัวข้อ 5.2</a></td></tr>
+</tbody></table></div>
+
+<h2 id="h-842b5fd">หมวดอักษร H</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>คำศัพท์</th><th>ความหมายตามที่ใช้ในรายวิชา</th><th>เรียนที่</th></tr></thead>
+<tbody>
+<tr><td><b>Health check</b><br>การตรวจสุขภาพระบบ</td><td>การตรวจเป็นระยะว่าเครื่องหรือบริการยังทำงานปกติ เมื่อ health check ล้มเหลวจะเป็นสัญญาณให้ระบบ failover</td><td><a href="ch3.html#s3-10">หัวข้อ 3.10</a></td></tr>
+<tr><td><b>High Cohesion</b><br>ความสอดคล้องภายในสูง</td><td>หลักการที่ให้สิ่งที่อยู่ภายในโมดูลเดียวกันทำงานไปในทิศทางเดียวกันและเกี่ยวข้องกันจริง ตรงข้ามกับ Low Cohesion ที่โมดูลเดียวทำหลายเรื่องปนกัน</td><td><a href="ch2.html#s2-3">หัวข้อ 2.3</a></td></tr>
+<tr><td><b>Horizontal Scaling (Scale Out)</b><br>การขยายแนวนอน</td><td>การเพิ่มจำนวนเครื่อง Server แทนการอัปเกรดเครื่องเดิม โดยใช้ Load Balancer กระจายผู้ใช้ ขยายได้มากและช่วยให้ทนต่อการล่มของเครื่องใดเครื่องหนึ่ง แต่ซับซ้อนกว่า</td><td><a href="ch5.html#s5-1">หัวข้อ 5.1</a></td></tr>
+<tr><td><b>HTTPS</b></td><td>การเชื่อมต่อเว็บแบบเข้ารหัส ช่วยป้องกันข้อมูลระหว่างส่ง มักกำกับบนเส้นเชื่อมในมุมมองการติดตั้ง</td><td><a href="ch8-case.html">กรณีศึกษา 8ก</a></td></tr>
+</tbody></table></div>
+
+<h2 id="h-7b13156">หมวดอักษร I</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>คำศัพท์</th><th>ความหมายตามที่ใช้ในรายวิชา</th><th>เรียนที่</th></tr></thead>
+<tbody>
+<tr><td><b>Idempotency</b></td><td>หลักที่ว่าทำซ้ำต้องไม่เกิดผลซ้ำ คำขอหรือ Event เดียวกันที่ถูกส่งหรือประมวลผลซ้ำต้องให้ผลเหมือนทำครั้งเดียว เช่น ไม่เกิดคำร้อง 2 ใบจากการกดส่ง 2 ครั้ง</td><td><a href="ch6.html#s6-2-3">หัวข้อ 6.2.3</a> · <a href="ch4-event-lab.html">ปฏิบัติการ 4.3 Event-Driven</a> · <a href="ch6-smartcampus.html#s6-2">6.5 SmartCampus ข้อ 6.2</a></td></tr>
+<tr><td><b>Independent Deployment</b><br>การ deploy แยกกัน</td><td>ลักษณะสำคัญของ Microservices: deploy service หนึ่งได้โดยไม่ต้องหยุดระบบทั้งหมด</td><td><a href="ch4-microservices.html#s4-2-1">หัวข้อ 4.2.1</a> · <a href="ch4-microservices-lab.html">ปฏิบัติการ 4.2 Microservices</a></td></tr>
+<tr><td><b>Interface</b><br>ส่วนเชื่อมต่อ</td><td>สัญญาว่าส่วนหนึ่งเปิดความสามารถใดให้ส่วนอื่นใช้ ระบุข้อมูลที่ต้องส่ง ผลลัพธ์ และเงื่อนไขที่ปฏิเสธ (dependency บอกว่าใครใช้ใคร ส่วน Interface บอกว่าใช้ได้อย่างไร)</td><td><a href="ch8.html#s8-4-3">หัวข้อ 8.4.3</a></td></tr>
+</tbody></table></div>
+
+<h2 id="h-79e2ccd">หมวดอักษร L</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>คำศัพท์</th><th>ความหมายตามที่ใช้ในรายวิชา</th><th>เรียนที่</th></tr></thead>
+<tbody>
+<tr><td><b>Layered Architecture</b><br>สถาปัตยกรรมแบบชั้น</td><td>การแบ่งระบบเป็นชั้น ๆ แต่ละชั้นมีหน้าที่ชัดเจนและสื่อสารกันตามลำดับ โครงสร้างพื้นฐานที่นิยมคือ 4 ชั้น: Presentation, Business Logic, Data Access และ Database</td><td><a href="ch4.html#s4-1-1">หัวข้อ 4.1.1</a> · <a href="ch4-layered-lab.html">ปฏิบัติการ 4.1 Layered</a> · <a href="ch6-roombook.html">กรณีศึกษา 6.3 RoomBook</a></td></tr>
+<tr><td><b>Lease</b></td><td>สิทธิ์ทำงานชั่วคราวที่หมดอายุได้ เพื่อให้ Worker ตัวอื่นรับงานต่อได้เมื่อ Worker ที่ถืองานอยู่ล่ม</td><td><a href="ch8-full-3.html">กรณีศึกษา 8ข (3/3)</a></td></tr>
+<tr><td><b>Legend</b><br>คำอธิบายสัญลักษณ์</td><td>คำอธิบายความหมายของกล่อง เส้น สี และสัญลักษณ์ในแผนภาพ ภาพสถาปัตยกรรมที่ดีควรมี legend กำกับเสมอ</td><td><a href="ch8.html#s8-4-9">หัวข้อ 8.4.9</a></td></tr>
+<tr><td><b>Lifeline</b><br>เส้นชีวิต</td><td>เส้นแนวตั้งใต้กล่องแต่ละใบใน Sequence Diagram อ่านจากบนลงล่าง ยิ่งอยู่ต่ำยิ่งเกิดทีหลัง</td><td><a href="ch8.html#s8-4-8">หัวข้อ 8.4.8</a></td></tr>
+<tr><td><b>Load Balancer</b><br>ตัวกระจายโหลด</td><td>ตัวช่วยกระจายคำขอไปยังหลาย instance หรือหลายเครื่อง เป็นหัวใจของ Horizontal Scaling</td><td><a href="ch4-microservices.html#s4-2-3">หัวข้อ 4.2.3</a> · <a href="ch5.html#s5-1">หัวข้อ 5.1</a></td></tr>
+<tr><td><b>Logical View</b><br>มุมมองตามหน้าที่</td><td>มุมมองที่แสดงว่าระบบแบ่งหน้าที่เป็นส่วนใด แต่ละส่วนรับผิดชอบอะไร และใครใช้ใคร มักวาดด้วย Component Diagram</td><td><a href="ch8.html#s8-3-2">หัวข้อ 8.3.2</a> · <a href="ch8.html#s8-3-3">หัวข้อ 8.3.3</a></td></tr>
+<tr><td><b>Loose Coupling</b><br>การเชื่อมต่อแบบหลวม</td><td>การออกแบบให้ส่วนต่าง ๆ พึ่งพากันให้น้อย รู้จักกันเท่าที่จำเป็นและคุยกันผ่าน Interface หรือ API มาตรฐาน เปลี่ยนส่วนหนึ่งแล้วไม่กระทบส่วนอื่นเป็นโดมิโน</td><td><a href="ch2.html#s2-2-2">หัวข้อ 2.2.2</a> · <a href="ch5.html#s5-4">หัวข้อ 5.4</a></td></tr>
+<tr><td><b>Low Cohesion</b><br>ความสอดคล้องภายในต่ำ</td><td>โมดูลหรือคลาสเดียวทำหลายเรื่องที่ไม่เกี่ยวกัน ทำให้แก้ไขยากและกระทบกันง่าย วิธีแก้คือแยกให้ถูกและรวมให้ถูก</td><td><a href="ch2.html#s2-3">หัวข้อ 2.3</a></td></tr>
+</tbody></table></div>
+
+<h2 id="h-add044d">หมวดอักษร M</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>คำศัพท์</th><th>ความหมายตามที่ใช้ในรายวิชา</th><th>เรียนที่</th></tr></thead>
+<tbody>
+<tr><td><b>Maintainability</b><br>การดูแลรักษาและแก้ไขระบบ</td><td>ความง่ายในการแก้ไข ปรับปรุง และพัฒนาระบบในอนาคต</td><td><a href="ch3.html#s3-7">หัวข้อ 3.7</a> · <a href="ch0.html#s0-3">หัวข้อ 0.3</a></td></tr>
+<tr><td><b>Microservices Architecture</b></td><td>การแยกระบบออกเป็นบริการย่อยขนาดเล็กที่ทำงานเฉพาะด้าน deploy แยกกันได้ มีฐานข้อมูลของตัวเอง และติดต่อกันผ่าน API แลกกับความซับซ้อนด้านเครือข่าย ข้อมูล และการดูแล</td><td><a href="ch4-microservices.html#s4-2-1">หัวข้อ 4.2.1</a> · <a href="ch4-microservices-lab.html">ปฏิบัติการ 4.2 Microservices</a> · <a href="ch6-foodflow.html">กรณีศึกษา 6.4 FoodFlow</a></td></tr>
+<tr><td><b>Modifiability</b><br>ความง่ายในการเปลี่ยนแปลง</td><td>เกณฑ์ประเมินที่ใช้คู่กับ Maintainability ถามว่าเปลี่ยนกฎหนึ่งเรื่องต้องแก้กี่จุด และทดสอบแยกได้หรือไม่</td><td><a href="ch7.html#s7-3">หัวข้อ 7.3</a></td></tr>
+<tr><td><b>Modular Monolith</b></td><td>ระบบที่ deploy เป็นหน่วยเดียว แต่ภายในแบ่งโมดูลตามความรับผิดชอบอย่างชัดเจน</td><td><a href="ch6.html#s6-2-3">หัวข้อ 6.2.3</a> · <a href="ch6-hub.html">6.7 CampusService Hub</a></td></tr>
+<tr><td><b>Modularity</b><br>การออกแบบเป็นโมดูล</td><td>การแบ่งระบบเป็นชิ้นส่วน (โมดูล) ที่มีหน้าที่และขอบเขตชัดเจน แต่ละชิ้นพัฒนา ทดสอบ และเปลี่ยนแทนกันได้</td><td><a href="ch2.html#s2-2-1">หัวข้อ 2.2.1</a> · <a href="ch5.html#s5-4">หัวข้อ 5.4</a></td></tr>
+<tr><td><b>Monolithic Architecture</b></td><td>ระบบที่สร้างเป็น application เดียว ทุกโมดูลอยู่ในก้อนเดียวกันและ deploy พร้อมกัน เริ่มต้นง่ายแต่ขยายและแก้ไขแยกส่วนได้ยากเมื่อระบบโต</td><td><a href="ch4-microservices.html#s4-2-8">หัวข้อ 4.2.8</a> · <a href="ch2.html#s2-4">หัวข้อ 2.4</a></td></tr>
+<tr><td><b>MVC (Model–View–Controller)</b></td><td>รูปแบบการแยกส่วนที่มีรากมาจากหลัก Separation of Concerns เช่นเดียวกับ Layered และ Microservices</td><td><a href="ch2.html#s2-1">หัวข้อ 2.1</a> · <a href="resources.html">ภาคผนวก ข</a></td></tr>
+<tr><td><b>MVP (Minimum Viable Product)</b><br>รุ่นแรกของระบบ</td><td>ขอบเขตของระบบรุ่นแรกที่ทำเฉพาะสิ่งที่จำเป็น ใช้กำหนดเป้าหมายและขอบเขตในกรณีศึกษาบทที่ 6</td><td><a href="ch6-roombook.html#s1-2">6.3 RoomBook ข้อ 1.2</a> · <a href="ch6-smartcampus.html#s1-4">6.5 SmartCampus ข้อ 1.4</a></td></tr>
+</tbody></table></div>
+
+<h2 id="h-deb6f63">หมวดอักษร N</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>คำศัพท์</th><th>ความหมายตามที่ใช้ในรายวิชา</th><th>เรียนที่</th></tr></thead>
+<tbody>
+<tr><td><b>Node</b></td><td>ทรัพยากรคำนวณหรือสภาพแวดล้อมที่ซอฟต์แวร์ทำงานอยู่ เช่น เครื่องเซิร์ฟเวอร์ แสดงเป็นกล่องใน Deployment Diagram</td><td><a href="ch8.html#s8-4-5">หัวข้อ 8.4.5</a></td></tr>
+<tr><td><b>Non-Functional Requirements (NFR)</b><br>ความต้องการที่ไม่ใช่หน้าที่</td><td>ความต้องการด้านคุณภาพ ตอบคำถามว่าระบบต้องทำงาน "ดีแค่ไหน" เช่น เร็ว ปลอดภัย รองรับผู้ใช้จำนวนมาก ควรเขียนให้วัดได้</td><td><a href="ch3.html#s3-1-2">หัวข้อ 3.1.2</a></td></tr>
+</tbody></table></div>
+
+<h2 id="h-6dfe9da">หมวดอักษร P</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>คำศัพท์</th><th>ความหมายตามที่ใช้ในรายวิชา</th><th>เรียนที่</th></tr></thead>
+<tbody>
+<tr><td><b>Performance</b><br>ประสิทธิภาพการทำงาน</td><td>ความเร็วและประสิทธิภาพในการตอบสนองของระบบ เช่น เวลาตอบสนองต่อคำขอ</td><td><a href="ch3.html#s3-4">หัวข้อ 3.4</a></td></tr>
+<tr><td><b>Presentation Layer</b><br>ชั้นแสดงผล (UI Layer)</td><td>ชั้นบนสุดที่รับผิดชอบการแสดงผลและรับคำสั่งจากผู้ใช้ ไม่ควรรู้ว่าราคาถูกคำนวณอย่างไรหรือข้อมูลถูกบันทึกที่ใด</td><td><a href="ch4.html#s4-1-2">หัวข้อ 4.1.2</a> · <a href="ch2.html#s2-1">หัวข้อ 2.1</a></td></tr>
+<tr><td><b>Process View</b><br>มุมมองการทำงาน</td><td>มุมมองที่แสดงสิ่งที่เกิดขึ้นขณะระบบทำงานจริง ใครติดต่อใคร ตามลำดับใด รวมถึงงานพร้อมกันและเส้นทางผิดปกติ เช่น เวลาชน บันทึกไม่สำเร็จ</td><td><a href="ch8.html#s8-3-6">หัวข้อ 8.3.6</a> · <a href="ch8.html#s8-3-8">หัวข้อ 8.3.8</a></td></tr>
+<tr><td><b>Prototype</b><br>ต้นแบบ</td><td>ต้นแบบของส่วนที่เสี่ยงหรือไม่แน่นอนสูง สร้างเพื่อตรวจข้ออ้างเชิงสถาปัตยกรรมก่อนตัดสินใจขั้นสุดท้าย</td><td><a href="ch6.html#s6-2-5">หัวข้อ 6.2.5</a></td></tr>
+</tbody></table></div>
+
+<h2 id="h-cae1e69">หมวดอักษร Q</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>คำศัพท์</th><th>ความหมายตามที่ใช้ในรายวิชา</th><th>เรียนที่</th></tr></thead>
+<tbody>
+<tr><td><b>Quality Attribute Scenario</b><br>สถานการณ์คุณภาพ</td><td>แม่แบบ 6 องค์ประกอบสำหรับเขียนความต้องการด้านคุณภาพให้วัดได้: Source, Stimulus, Environment, Artifact, Response และ Response Measure (ใคร ทำอะไร ตอนไหน กระทบอะไร ระบบตอบอย่างไร วัดผลอย่างไร)</td><td><a href="ch3.html#s3-9">หัวข้อ 3.9</a> · <a href="ch3.html#s3-10">หัวข้อ 3.10</a></td></tr>
+<tr><td><b>Quality Attributes</b><br>คุณลักษณะด้านคุณภาพ</td><td>คุณลักษณะที่บอกว่าระบบทำงานได้ดีเพียงใด เช่น Performance, Scalability, Availability, Security และ Maintainability สถาปัตยกรรมเป็นตัวกำหนดคุณภาพเหล่านี้</td><td><a href="ch3.html#s3-2">หัวข้อ 3.2</a> · <a href="ch1.html#s1-5">หัวข้อ 1.5</a></td></tr>
+</tbody></table></div>
+
+<h2 id="h-acb5383">หมวดอักษร R</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>คำศัพท์</th><th>ความหมายตามที่ใช้ในรายวิชา</th><th>เรียนที่</th></tr></thead>
+<tbody>
+<tr><td><b>Real time Software</b><br>ซอฟต์แวร์แบบเวลาจริง</td><td>ซอฟต์แวร์ที่ต้องตอบสนองทันทีเมื่อมีงานเข้ามา หัวใจคือเวลาในการตอบสนอง ตรงข้ามกับ (Batch) Data processing software</td><td><a href="ch0.html#s0-2">หัวข้อ 0.2</a></td></tr>
+<tr><td><b>Reliability</b><br>ความน่าเชื่อถือ</td><td>คุณภาพที่ผู้ใช้เชื่อถือได้ว่าระบบทำงานถูกต้องและสม่ำเสมอ</td><td><a href="ch0.html#s0-3">หัวข้อ 0.3</a> · <a href="ch1.html#s1-5">หัวข้อ 1.5</a></td></tr>
+<tr><td><b>Replica / Replication</b><br>สำเนาข้อมูล</td><td>การทำสำเนาฐานข้อมูลไว้อีกชุดให้ข้อมูลตรงกัน เมื่อฐานข้อมูลหลักล่มจึงมี Replica ทำงานแทนได้ Replica คือของสำรอง ส่วน Failover คือการสลับไปใช้</td><td><a href="ch5.html#s5-2">หัวข้อ 5.2</a> · <a href="ch5.html#s5-3">หัวข้อ 5.3</a></td></tr>
+<tr><td><b>Request-Response Model</b></td><td>รูปแบบที่ระบบหนึ่งส่งคำขอไปยังอีกระบบแล้วรอคำตอบ ต่างจาก Event-Driven ที่ประกาศเหตุการณ์แล้วไม่ต้องรอ</td><td><a href="ch4-event.html#s4-3-8">หัวข้อ 4.3.8</a></td></tr>
+<tr><td><b>Resilience</b><br>ความยืดหยุ่นในการฟื้นตัว</td><td>ไม่ได้หมายความว่าระบบจะไม่ล่ม แต่หมายถึงถ้าล่มต้องฟื้นตัวได้เร็วและไม่กระทบทั้งระบบ เช่น service ล่มแล้ว restart อัตโนมัติ</td><td><a href="ch5.html#s5-2">หัวข้อ 5.2</a></td></tr>
+<tr><td><b>Response / Response Measure</b><br>การตอบสนอง / ตัววัดการตอบสนอง</td><td>องค์ประกอบที่ 5 และ 6 ของ Scenario: ระบบทำอะไรตอบกลับ และวัดผลเป็นตัวเลขใด ต้องดีแค่ไหน</td><td><a href="ch3.html#s3-9">หัวข้อ 3.9</a></td></tr>
+<tr><td><b>REST API</b></td><td>รูปแบบการออกแบบ API ที่ใช้ HTTP จัดการข้อมูล ทั้งดู เพิ่ม แก้ไข และลบ ผ่านคำสั่ง GET, POST, PUT, DELETE และมักรับส่งข้อมูลเป็น JSON</td><td><a href="ch4-microservices.html#s4-2-5">หัวข้อ 4.2.5</a></td></tr>
+<tr><td><b>Retry</b><br>การลองใหม่</td><td>การให้ระบบลองเรียกใหม่เมื่อเกิดปัญหาชั่วคราว เช่น network ช้า แทนการรายงานความล้มเหลวทันที ควรจำกัดจำนวนครั้ง (มักลอง 2–3 ครั้ง) เพราะลองมากเกินไปทำให้ระบบช้าหรือ overload</td><td><a href="ch5.html#s5-3">หัวข้อ 5.3</a> · <a href="ch4-event-lab.html">ปฏิบัติการ 4.3 Event-Driven</a></td></tr>
+<tr><td><b>Retry With Backoff</b><br>การลองใหม่แบบเว้นระยะ</td><td>การลองใหม่โดยเว้นระยะห่างเพิ่มขึ้นในแต่ละครั้ง</td><td><a href="ch6-foodflow.html#s7-2">6.4 FoodFlow ข้อ 7.2</a> · <a href="ch6-smartcampus.html#s6-2">6.5 SmartCampus ข้อ 6.2</a></td></tr>
+<tr><td><b>Reusability</b><br>การนำกลับมาใช้ซ้ำ</td><td>คุณภาพที่นำบางส่วนของซอฟต์แวร์ไปใช้กับโครงการอื่นได้</td><td><a href="ch0.html#s0-3">หัวข้อ 0.3</a></td></tr>
+<tr><td><b>Rollback</b><br>การยกเลิกผล</td><td>การยกเลิกการเปลี่ยนแปลงทั้งชุดให้กลับสู่สภาพก่อนหน้า เช่น ยกเลิกข้อมูลทั้งชุดเมื่อบันทึกไม่สำเร็จ หรือแผนถอยกลับระหว่าง Migration</td><td><a href="ch8-case.html">กรณีศึกษา 8ก</a> · <a href="ch6-foodflow.html#s6-2">6.4 FoodFlow ข้อ 6.2</a></td></tr>
+<tr><td><b>RPO และ RTO</b></td><td>RPO คือช่วงข้อมูลที่ยอมสูญเสียได้ (ยอมเสียข้อมูลย้อนหลังได้นานเท่าใด) ส่วน RTO คือเวลาที่ต้องกลับมาให้บริการได้</td><td><a href="ch8-full-1.html">กรณีศึกษา 8ข (1/3)</a> · <a href="ch8-full-3.html">กรณีศึกษา 8ข (3/3)</a></td></tr>
+<tr><td><b>Runbook</b><br>คู่มือปฏิบัติการ</td><td>เอกสารขั้นตอนที่ผู้ดูแลใช้เมื่อเกิดเหตุ เช่น ฐานข้อมูลเสีย ตั้งแต่ประกาศเหตุ กู้คืน จนถึงคืนบริการและปิดเหตุ</td><td><a href="ch8-full-3.html">กรณีศึกษา 8ข (3/3)</a></td></tr>
+</tbody></table></div>
+
+<h2 id="h-ef8357c">หมวดอักษร S</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>คำศัพท์</th><th>ความหมายตามที่ใช้ในรายวิชา</th><th>เรียนที่</th></tr></thead>
+<tbody>
+<tr><td><b>Saga Pattern</b></td><td>การจัดการงานที่ข้ามหลายบริการเป็นลำดับขั้น แทนการใช้ Transaction เดียวครอบทุกบริการ และมีขั้นตอนชดเชยเมื่อบางขั้นล้มเหลว</td><td><a href="ch6-foodflow.html#s8-3">6.4 FoodFlow ข้อ 8.3</a> · <a href="ch4-microservices.html#s4-2-10">หัวข้อ 4.2.10</a></td></tr>
+<tr><td><b>Scalability</b><br>ความสามารถในการขยายระบบ</td><td>ความสามารถของระบบในการรองรับผู้ใช้หรือปริมาณงานที่เพิ่มขึ้น โดยไม่ทำให้ระบบช้าหรือล่ม ทำได้ทั้ง Vertical และ Horizontal Scaling</td><td><a href="ch3.html#s3-3">หัวข้อ 3.3</a> · <a href="ch5.html#s5-1">หัวข้อ 5.1</a></td></tr>
+<tr><td><b>Scenario-based Evaluation</b><br>การประเมินด้วยสถานการณ์จำลอง</td><td>การเปลี่ยนเกณฑ์กว้าง ๆ เช่น "เร็ว" หรือ "ปลอดภัย" ให้ตรวจได้ ด้วยสถานการณ์ 4 ส่วน: เหตุการณ์ เงื่อนไข การตอบสนองที่ต้องการ และเกณฑ์ตรวจสอบ</td><td><a href="ch7.html#s7-4">หัวข้อ 7.4</a></td></tr>
+<tr><td><b>SDLC (Software Development Life Cycle)</b><br>วงจรการพัฒนาระบบ</td><td>วงจรการพัฒนาซอฟต์แวร์ให้มีคุณภาพ 7 ขั้น: Planning, Systems analysis, Systems design, Construction, Testing, Implementation และ Maintenance การออกแบบสถาปัตยกรรมอยู่ในขั้น Systems design</td><td><a href="ch0.html#s0-4">หัวข้อ 0.4</a> · <a href="ch0.html#s0-4-10">หัวข้อ 0.4.10</a></td></tr>
+<tr><td><b>Security</b><br>ความปลอดภัย</td><td>การปกป้องข้อมูลและระบบจากการเข้าถึงที่ไม่ได้รับอนุญาต เช่น ตรวจตัวตนและสิทธิ์ จำกัดอัตราการเรียก และบันทึก audit log</td><td><a href="ch3.html#s3-6">หัวข้อ 3.6</a></td></tr>
+<tr><td><b>Separation of Concerns (SoC)</b><br>การแยกความรับผิดชอบ</td><td>แยกระบบเป็นส่วน ๆ ให้แต่ละส่วนโฟกัสงานของตัวเอง เช่น แสดงผล ประมวลผลธุรกิจ และจัดการข้อมูล เป็นแนวคิดเริ่มต้นของ Layered, MVC และ Microservices</td><td><a href="ch2.html#s2-1">หัวข้อ 2.1</a> · <a href="ch4.html#s4-1-3">หัวข้อ 4.1.3</a></td></tr>
+<tr><td><b>Sequence Diagram</b><br>แผนภาพลำดับการโต้ตอบ</td><td>แผนภาพที่ใช้แสดง Process View โดยเรียงข้อความระหว่างส่วนต่าง ๆ ตามเวลาจากบนลงล่าง</td><td><a href="ch8.html#s8-4-8">หัวข้อ 8.4.8</a></td></tr>
+<tr><td><b>Service Boundary</b><br>ขอบเขตบริการ</td><td>ขอบเขตความรับผิดชอบของบริการ ควรแบ่งตามธุรกิจ ไม่ใช่ตามเทคนิค</td><td><a href="ch6-foodflow.html#s7-1">6.4 FoodFlow ข้อ 7.1</a> · <a href="ch6-foodflow.html#s6-1">6.4 FoodFlow ข้อ 6.1</a></td></tr>
+<tr><td><b>Service Discovery</b></td><td>องค์ประกอบของ Microservices ที่บอกว่า service แต่ละตัวอยู่ที่ใด (IP และ port) เครื่องมือเช่น Eureka, Consul และ Kubernetes Service</td><td><a href="ch4-microservices.html#s4-2-3">หัวข้อ 4.2.3</a></td></tr>
+<tr><td><b>Single Point of Failure</b><br>จุดล้มเหลวจุดเดียว</td><td>ส่วนที่ถ้าล่มเพียงจุดเดียวทั้งระบบจะใช้งานไม่ได้ เช่น Database ก้อนเดียวของระบบ</td><td><a href="ch5.html#s5-5">หัวข้อ 5.5</a></td></tr>
+<tr><td><b>Software</b><br>ซอฟต์แวร์</td><td>โปรแกรมสำหรับคอมพิวเตอร์หรืออุปกรณ์ใกล้เคียงคอมพิวเตอร์ จับต้องไม่ได้ (intangible) และทำซ้ำได้ง่าย (easy to reproduce)</td><td><a href="ch0.html#s0-1">หัวข้อ 0.1</a></td></tr>
+<tr><td><b>Software Architecture</b><br>สถาปัตยกรรมซอฟต์แวร์</td><td>โครงสร้างระดับสูงของระบบซอฟต์แวร์ ที่อธิบายว่าระบบประกอบด้วยส่วนใด แต่ละส่วนทำหน้าที่อะไร เชื่อมโยงและสื่อสารกันอย่างไร และเหตุผลของการตัดสินใจออกแบบ</td><td><a href="ch1.html#s1-1">หัวข้อ 1.1</a> · <a href="ch6.html#s6-1">หัวข้อ 6.1</a></td></tr>
+<tr><td><b>Software Design</b><br>การออกแบบซอฟต์แวร์ระดับรายละเอียด</td><td>การออกแบบภายในแต่ละส่วน เช่น Class มี Method อะไร ใช้ Design Pattern ใด ต่างจาก Architecture ที่ตัดสินใจเรื่องโครงสร้างหลักทั้งระบบซึ่งเปลี่ยนยากและมีผลกระทบสูง</td><td><a href="ch1.html#s1-3">หัวข้อ 1.3</a></td></tr>
+<tr><td><b>Software Engineering</b><br>วิศวกรรมซอฟต์แวร์</td><td>กระบวนการทางวิศวกรรมสำหรับพัฒนาระบบซอฟต์แวร์ให้มีคุณภาพ เสร็จตามเวลา และอยู่ในงบประมาณ</td><td><a href="ch0.html#s0-5">หัวข้อ 0.5</a></td></tr>
+<tr><td><b>Software Quality</b><br>ซอฟต์แวร์ที่มีคุณภาพ</td><td>คุณลักษณะ 5 ด้านของซอฟต์แวร์ที่ดี คือ Usability, Efficiency, Reliability, Maintainability และ Reusability</td><td><a href="ch0.html#s0-3">หัวข้อ 0.3</a></td></tr>
+<tr><td><b>Source / Stimulus</b><br>แหล่งที่มา / ตัวกระตุ้น</td><td>องค์ประกอบที่ 1 และ 2 ของ Scenario: ใครหรืออะไรเป็นต้นเหตุ และเกิดเหตุการณ์อะไร</td><td><a href="ch3.html#s3-9">หัวข้อ 3.9</a></td></tr>
+<tr><td><b>Stakeholders</b><br>ผู้มีส่วนได้ส่วนเสีย</td><td>บุคคลหรือกลุ่มที่เกี่ยวข้องหรือได้รับผลจากระบบ เช่น ผู้ใช้ ผู้บริหาร นักพัฒนา ผู้ดูแลระบบ แต่ละกลุ่มมี Concerns ต่างกัน และต้องนำเสนอสถาปัตยกรรมด้วยภาษาที่แต่ละกลุ่มเข้าใจ</td><td><a href="ch1.html#s1-4">หัวข้อ 1.4</a> · <a href="ch8-present.html#s8-5-1">หัวข้อ 8.5.1</a></td></tr>
+<tr><td><b>Strangler (Migration)</b><br>การย้ายระบบทีละส่วน</td><td>แนวทางย้ายจากระบบเดิมไปสู่บริการใหม่ทีละส่วน โดยเริ่มจากส่วนที่พึ่งพาธุรกรรมหลักน้อยก่อน แล้วจึงแยกส่วนธุรกรรมหลักพร้อมทดสอบ Contract</td><td><a href="ch6-foodflow.html#s6-2">6.4 FoodFlow ข้อ 6.2</a></td></tr>
+<tr><td><b>Synchronous Communication</b><br>การสื่อสารแบบรอคำตอบ</td><td>service เรียก API ของอีก service โดยตรงแล้วรอผล ใช้เมื่อต้องได้ผลทันที แต่ถ้าปลายทางช้าหรือล่ม ผู้เรียกก็ได้รับผลกระทบ</td><td><a href="ch4-microservices.html#s4-2-9">หัวข้อ 4.2.9</a></td></tr>
+</tbody></table></div>
+
+<h2 id="h-ffd591a">หมวดอักษร T</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>คำศัพท์</th><th>ความหมายตามที่ใช้ในรายวิชา</th><th>เรียนที่</th></tr></thead>
+<tbody>
+<tr><td><b>Technical Debt</b><br>หนี้ทางเทคนิค</td><td>สิ่งที่ยอมทำแบบยังไม่สมบูรณ์ไว้ก่อนและต้องกลับมาแก้ภายหลัง ควรบันทึกพร้อมเจ้าของ เงื่อนไขปิด และสถานะ</td><td><a href="ch8-full-3.html">กรณีศึกษา 8ข (3/3)</a></td></tr>
+<tr><td><b>Temporal Decoupling</b><br>การไม่ผูกกันด้านเวลา</td><td>ผู้ประกาศเหตุการณ์ไม่ต้องรอผู้รับ แม้ worker หยุดทำงาน หน้าเว็บก็ยังใช้งานได้ตามปกติ แล้วงานที่ค้างจะถูกทำภายหลัง</td><td><a href="ch4-event-lab.html">ปฏิบัติการ 4.3 Event-Driven</a></td></tr>
+<tr><td><b>Tight Coupling</b><br>การผูกติดกันแน่น</td><td>ส่วนต่าง ๆ พึ่งพากันมาก แก้จุดเดียวกระทบหลายจุดเหมือนโดมิโน ตรงข้ามกับ Loose Coupling</td><td><a href="ch2.html#s2-2-2">หัวข้อ 2.2.2</a> · <a href="ch1.html#s1-5">หัวข้อ 1.5</a></td></tr>
+<tr><td><b>Time-to-market</b></td><td>ความเร็วในการทำระบบให้เสร็จและออกใช้งาน เป็นหนึ่งในคุณสมบัติที่มักต้องแลกกับคุณสมบัติอื่นใน Trade-off</td><td><a href="ch2.html#s2-4">หัวข้อ 2.4</a></td></tr>
+<tr><td><b>Timeout</b></td><td>ระยะเวลารอสูงสุดก่อนเลิกรอคำตอบจากบริการปลายทาง</td><td><a href="ch6-foodflow.html#s7-2">6.4 FoodFlow ข้อ 7.2</a></td></tr>
+<tr><td><b>Traceability</b><br>การตรวจสอบย้อนกลับ</td><td>การตรวจแนวตั้งจากข้อกำหนดแต่ละข้อลงไปถึงส่วนของแบบและหลักฐานการทดสอบที่รองรับ เพื่อให้แน่ใจว่าไม่มีข้อกำหนดใดตกหล่น</td><td><a href="ch8-full-3.html">กรณีศึกษา 8ข (3/3)</a> · <a href="ch8-present.html#s8-6-3">หัวข้อ 8.6.3</a></td></tr>
+<tr><td><b>Trade-off</b><br>ข้อแลกเปลี่ยน</td><td>การตัดสินใจที่ช่วยให้บางด้านดีขึ้น แต่เพิ่มต้นทุน ภาระ หรือข้อจำกัดในด้านอื่น ไม่มีสถาปัตยกรรมใดดีที่สุดทุกด้าน จึงต้องเลือกและให้เหตุผล</td><td><a href="ch2.html#s2-4">หัวข้อ 2.4</a> · <a href="ch7.html#s7-6">หัวข้อ 7.6</a> · <a href="ch6.html#s6-2-4">หัวข้อ 6.2.4</a></td></tr>
+<tr><td><b>Transaction</b><br>ธุรกรรม</td><td>การบันทึกหลายอย่างให้สำเร็จพร้อมกันหรือยกเลิกพร้อมกัน เช่น สร้างรายการจองและตรวจเวลาทับซ้อนในกรอบเดียวกัน แล้วจึง commit</td><td><a href="ch8.html#s8-3-7">หัวข้อ 8.3.7</a> · <a href="ch8-case.html">กรณีศึกษา 8ก</a></td></tr>
+<tr><td><b>Transactional Outbox</b></td><td>การบันทึกข้อความที่ต้องส่งไว้ใน Transaction เดียวกับข้อมูลหลัก แล้วให้งานเบื้องหลังส่งต่อภายหลัง ป้องกันกรณีบันทึกข้อมูลสำเร็จแต่ประกาศเหตุการณ์ล้มเหลวจนเหตุการณ์หายไป</td><td><a href="ch6.html#s6-2-3">หัวข้อ 6.2.3</a> · <a href="ch4-event-lab.html">ปฏิบัติการ 4.3 Event-Driven</a> · <a href="ch6-smartcampus.html#s6-2">6.5 SmartCampus ข้อ 6.2</a></td></tr>
+</tbody></table></div>
+
+<h2 id="h-b7e1cf0">หมวดอักษร U</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>คำศัพท์</th><th>ความหมายตามที่ใช้ในรายวิชา</th><th>เรียนที่</th></tr></thead>
+<tbody>
+<tr><td><b>Usability</b><br>ความง่ายในการใช้งาน</td><td>คุณภาพที่ผู้ใช้ใช้งานได้ง่ายและเรียนรู้การใช้งานได้เร็ว</td><td><a href="ch0.html#s0-3">หัวข้อ 0.3</a></td></tr>
+</tbody></table></div>
+
+<h2 id="h-fd619d4">หมวดอักษร V</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>คำศัพท์</th><th>ความหมายตามที่ใช้ในรายวิชา</th><th>เรียนที่</th></tr></thead>
+<tbody>
+<tr><td><b>Vertical Scaling (Scale Up)</b><br>การขยายแนวตั้ง</td><td>การเพิ่มทรัพยากรให้เครื่องเดิม เช่น เพิ่ม RAM จาก 8GB เป็น 32GB ทำได้ง่ายและเร็ว แต่มีขีดจำกัดและยังเป็นเครื่องเดียว</td><td><a href="ch5.html#s5-1">หัวข้อ 5.1</a></td></tr>
+<tr><td><b>Viewpoint</b><br>แนวทางการสร้างมุมมอง</td><td>กติกาที่กำหนดว่ามุมมองหนึ่งตอบข้อกังวลใดและใช้รูปแบบใด ส่วน View คือมุมมองที่สร้างตามกติกานั้น</td><td><a href="ch8.html#s8-3-1">หัวข้อ 8.3.1</a> · <a href="ch8-full-3.html">กรณีศึกษา 8ข (3/3)</a></td></tr>
+</tbody></table></div>
+<h2 id="h-9a0fcb1">สรุปและทบทวน: คู่คำที่มักสับสน</h2>
+<div class="box key"><span class="box-title">📌 ประเด็นสำคัญ</span><ul>
+<li><b>Functional กับ Non-Functional Requirements</b>: FR บอกว่าระบบ "ทำอะไรได้" ส่วน NFR บอกว่าต้องทำ "ได้ดีแค่ไหน" และควรเขียนให้วัดได้ด้วย Quality Attribute Scenario</li>
+<li><b>Vertical กับ Horizontal Scaling</b>: เพิ่มทรัพยากรให้เครื่องเดิม กับเพิ่มจำนวนเครื่องแล้วใช้ Load Balancer กระจายงาน</li>
+<li><b>Fault Tolerance กับ Resilience</b>: ทำงานต่อได้แม้บางส่วนเสีย กับล่มแล้วฟื้นตัวได้เร็วโดยไม่กระทบทั้งระบบ</li>
+<li><b>Loose Coupling กับ High Cohesion</b>: ระหว่างโมดูลควรพึ่งพากันน้อย ส่วนภายในโมดูลควรเกี่ยวข้องกันและทำงานไปทางเดียวกัน</li>
+<li><b>View กับ Viewpoint</b>: มุมมองที่สร้างขึ้นจริง กับกติกาที่ใช้สร้างมุมมองนั้น</li>
+</ul></div>
+
+<details class="quiz"><summary>คำถามทบทวน 1: Retry, Circuit Breaker และ Failover ต่างกันอย่างไร</summary><p>แนวคำตอบ: Retry ลองเรียกใหม่เมื่อเกิดปัญหาชั่วคราว เช่น network ช้า Circuit Breaker หยุดเรียก service ที่ fail บ่อยทันทีเพื่อไม่ให้ความเสียหายลาม ส่วน Failover สลับไปใช้ระบบสำรองที่เตรียมไว้เมื่อระบบหลักล้มเหลว (<a href="ch5.html#s5-3">หัวข้อ 5.3</a>)</p></details>
+<details class="quiz"><summary>คำถามทบทวน 2: Architectural Fit กับ Architectural Gap ใช้ทำอะไรในการเลือกสถาปัตยกรรม</summary><p>แนวคำตอบ: Fit คือความเหมาะสมของแนวทางกับข้อกำหนดและข้อจำกัด ส่วน Gap คือช่องว่างระหว่างสิ่งที่ระบบต้องการกับสิ่งที่แนวทางปัจจุบันรองรับได้ การตรวจทั้งสองอย่างช่วยบอกว่าควรใช้รูปแบบเดิม หรือต้องออกแบบเพิ่มเฉพาะส่วนที่เป็น Gap (<a href="ch6.html#s6-2-3">หัวข้อ 6.2.3</a>)</p></details>
+<details class="quiz"><summary>คำถามทบทวน 3: ทำไม Idempotency จึงจำเป็นในระบบ Event-Driven</summary><p>แนวคำตอบ: เพราะเหตุการณ์อาจถูกส่งหรือประมวลผลซ้ำ เช่น จากการ Retry ถ้า Consumer ไม่ Idempotent ผลทางธุรกิจจะเกิดซ้ำ เช่น ตัดสต็อกสองครั้ง หลัก Idempotency ทำให้ทำซ้ำแล้วไม่เกิดผลซ้ำ (<a href="ch4-event-lab.html">ปฏิบัติการ 4.3 Event-Driven</a>)</p></details>
+<details class="quiz"><summary>คำถามทบทวน 4: ADR ต่างจากแผนภาพสถาปัตยกรรมอย่างไร</summary><p>แนวคำตอบ: แผนภาพแสดงว่าระบบมีโครงสร้างอย่างไร ส่วน ADR บันทึกว่าทำไมจึงตัดสินใจเช่นนั้น พร้อมบริบท ทางเลือก ผลที่ตามมา วิธีพิสูจน์ และเงื่อนไขที่ต้องกลับมาทบทวน (<a href="ch6.html#s6-2-7">หัวข้อ 6.2.7</a>)</p></details>
+
+<div class="box bridge"><span class="box-title">➡️ ต่อไป: กลับไปทบทวนตามเส้นทางการเรียนรู้</span>หน้านี้เป็นหน้าสุดท้ายของเว็บไซต์ ใช้อภิธานศัพท์คู่กับ<a href="toc.html">สารบัญละเอียด</a>เพื่อหาหัวข้อที่ต้องการทบทวน หรือกลับไปที่<a href="index.html">หน้าแรก</a>เพื่อเรียนต่อตามเส้นทางตั้งแต่บทที่ 0</div>
+<p class="sources">ที่มา: เรียบเรียงจากเนื้อหาบทที่ 0 ถึง 8 กรณีศึกษา และภาคผนวกของรายวิชา 819710 สถาปัตยกรรมซอฟต์แวร์</p>
+
+</article></main>
+</body>
+</html>

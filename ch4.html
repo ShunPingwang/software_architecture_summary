@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 4 รูปแบบสถาปัตยกรรม · 4.1 Layered Architecture · สถาปัตยกรรมซอฟต์แวร์ 819710</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/toc.js"></script>
+<script src="assets/site.js"></script>
+</head>
+<body>
+<main><article class="content">
+
+<div class="chapter-kicker">บทที่ 4 · รูปแบบสถาปัตยกรรมซอฟต์แวร์ (Architectural Styles &amp; Patterns)</div>
+<h1>4.1 Layered Architecture (สถาปัตยกรรมแบบแบ่งชั้น)</h1>
+<p class="lead">บทที่ 4 พาผู้เรียนรู้จักรูปแบบสถาปัตยกรรมซอฟต์แวร์ 3 แบบ ได้แก่ <b>Layered</b>, <b>Microservices</b> และ <b>Event-Driven</b> โดยทุกแบบมีหน้าทฤษฎีแล้วตามด้วยหน้าปฏิบัติที่ใช้ระบบร้านค้าออนไลน์ <b>CatCare Shop</b> ระบบเดียวกัน หน้านี้เริ่มจากรูปแบบแรกซึ่งเข้าใจง่ายและเหมาะกับผู้เริ่มต้น คือ Layered Architecture: แบ่งระบบเป็นชั้นอย่างไร แต่ละชั้นทำอะไร และโค้ดจริงหน้าตาเป็นอย่างไรเมื่อแบ่งชั้นแล้ว</p>
+
+<div class="box bridge"><span class="box-title">🔗 เชื่อมจากหน้าก่อน</span>
+<p><a href="ch3.html">บทที่ 3</a> ทำให้รู้ว่าระบบที่ดีต้องมีคุณภาพด้านใดบ้าง (Quality Attributes) คำถามถัดมาคือ "จะจัดโครงสร้างระบบแบบไหน จึงจะได้คุณภาพเหล่านั้น" บทที่ 4 ตอบด้วยรูปแบบสถาปัตยกรรม 3 แบบที่ใช้กันแพร่หลาย</p>
+<p>รูปแบบแรกในหน้านี้นำหลักการจาก <a href="ch2.html">บทที่ 2</a> มาใช้ตรง ๆ 2 ข้อ คือ Separation of Concerns (แยกความรับผิดชอบ) และ Modularity (แบ่งระบบเป็นส่วนที่แก้ไขแยกกันได้) ผู้เรียนจะได้เห็นว่าหลักการทั้งสองกลายเป็นโฟลเดอร์และไฟล์โค้ดจริงได้อย่างไร</p></div>
+
+<div class="box objectives"><span class="box-title">🎯 เมื่อจบหน้านี้ ผู้เรียนจะสามารถ</span>
+<ul>
+<li>อธิบายความหมายของ Layered Architecture และแนวคิดหลัก 3 ข้อได้</li>
+<li>บอกหน้าที่และยกตัวอย่างงานของ 4 ชั้นพื้นฐาน: Presentation, Business Logic, Data Access (DAL) และ Database ได้</li>
+<li>อธิบายหลักการสำคัญ 3 ข้อ: Dependency Direction, Separation of Concerns และ Modularity พร้อมบอกได้ว่าการเรียกแบบใดเป็นข้อห้าม</li>
+<li>ระบุข้อดี ข้อจำกัด และประเภทระบบที่เหมาะและไม่เหมาะกับ Layered Architecture ได้</li>
+<li>อ่านโค้ด PHP ของระบบ Web Counter และระบบสั่งซื้อสินค้าออนไลน์ แล้วบอกได้ว่าแต่ละไฟล์อยู่ชั้นใด ทำหน้าที่อะไร และเรียกกันตามลำดับอย่างไร</li>
+<li>เปรียบเทียบโค้ดที่แยกชั้นกับโค้ดที่ไม่แยกชั้น และชี้ปัญหาของแบบไม่แยกชั้นได้</li>
+</ul></div>
+
+<div class="box key"><span class="box-title">🗺️ แผนที่บทที่ 4</span>
+<p>บทที่ 4 แบ่งเป็น 7 หน้า อ่านเรียงตามลำดับนี้ รูปแบบละ 2 หน้า (ทฤษฎีแล้วลงมือปฏิบัติ) และปิดท้ายด้วยหน้าเปรียบเทียบ</p>
+<ol>
+<li><a href="ch4.html">4.1 Layered Architecture</a> (หน้านี้): ทฤษฎีและตัวอย่างโค้ดขนาดเล็ก 2 ระบบ</li>
+<li><a href="ch4-layered-lab.html">กรณีศึกษา CatCare Shop แบบ Layered</a>: โค้ด 4 ชั้นของระบบจริง</li>
+<li><a href="ch4-microservices.html">4.2 Microservices</a></li>
+<li><a href="ch4-microservices-lab.html">ปฏิบัติการ Microservices</a></li>
+<li><a href="ch4-event.html">4.3 Event-Driven</a></li>
+<li><a href="ch4-event-lab.html">ปฏิบัติการ Event-Driven</a></li>
+<li><a href="ch4-compare.html">4.4 เปรียบเทียบและสรุปบท</a></li>
+</ol></div>
+
+<h2 id="s4-1-1">4.1.1 แนวคิดและความหมายของ Layered Architecture</h2>
+<div class="box key"><span class="box-title">📌 ความหมาย</span>
+<p><b>Layered Architecture (สถาปัตยกรรมแบบเลเยอร์ หรือแบบแบ่งชั้น)</b> คือรูปแบบสถาปัตยกรรมที่แบ่งระบบออกเป็น <b>"ชั้น (Layers)"</b> โดยแต่ละชั้นมีหน้าที่เฉพาะของตนเอง และสื่อสารกันแบบมีลำดับขั้น คือ <b>ชั้นบนเรียกชั้นล่าง</b></p></div>
+<p>ในนิยามนี้มีคำสำคัญ 3 คำที่ควรจับให้ได้ก่อนอ่านต่อ</p>
+<ul>
+<li><b>แบ่งเป็นชั้น:</b> ระบบไม่ได้เป็นโค้ดก้อนเดียว แต่ถูกจัดเป็นกลุ่มที่วางซ้อนกันเหมือนชั้นของตึก</li>
+<li><b>หน้าที่เฉพาะของตนเอง:</b> แต่ละชั้นรับผิดชอบงานประเภทเดียว ไม่ทำงานแทนชั้นอื่น</li>
+<li><b>มีลำดับขั้น (บนเรียกล่าง):</b> การเรียกใช้ไหลจากชั้นบนลงไปชั้นล่างเท่านั้น ไม่กระโดดข้ามและไม่ย้อนขึ้น</li>
+</ul>
+<h3 id="h-f1db124">แนวคิดหลัก 3 ข้อของการแบ่งชั้น</h3>
+<p>เหตุผลที่ต้องแบ่งระบบเป็นชั้นสรุปได้เป็นแนวคิดหลัก 3 ข้อ</p>
+<ol>
+<li><b>แยกความรับผิดชอบ (Separation of Concerns)</b> งานแต่ละประเภทอยู่ในที่ของตัวเอง เช่น งานแสดงผลอยู่ที่หนึ่ง งานคำนวณอยู่อีกที่หนึ่ง</li>
+<li><b>ลดความซับซ้อน</b> เมื่ออ่านหรือแก้ชั้นใด ก็สนใจเฉพาะเรื่องของชั้นนั้น ไม่ต้องเข้าใจทั้งระบบพร้อมกัน</li>
+<li><b>ทำให้ระบบดูแลง่าย แก้ไขง่าย และขยายง่าย</b> เพราะรู้ว่างานแต่ละเรื่องต้องไปแก้ที่ชั้นไหน</li>
+</ol>
+
+<h2 id="s4-1-2">4.1.2 โครงสร้างและหลักการ: โครงสร้างพื้นฐาน 4 ชั้น</h2>
+<p>ระบบแบบ Layered แบ่งได้หลายแบบ แต่โครงสร้างพื้นฐานที่ <b>นิยมมากที่สุดคือ 4 ชั้น</b> เรียงจากชั้นที่อยู่ใกล้ผู้ใช้ที่สุดลงไปถึงชั้นที่เก็บข้อมูล</p>
+<div class="flow"><span>1. Presentation Layer</span><b>→</b><span>2. Business Logic Layer</span><b>→</b><span>3. Data Access Layer</span><b>→</b><span>4. Database Layer</span></div>
+<p>หัวข้อย่อยต่อไปนี้อธิบายทีละชั้นว่า "มีหน้าที่อะไร" และ "ตัวอย่างงานในชั้นนั้นคืออะไร"</p>
+
+<h3 id="h-5a6a053">ชั้นที่ 1: Presentation Layer (UI Layer)</h3>
+<p>ชั้นบนสุด เป็นส่วนที่ผู้ใช้มองเห็นและโต้ตอบด้วยโดยตรง</p>
+<div class="grid-2">
+<div class="box"><span class="box-title">หน้าที่</span>
+<ul>
+<li>แสดงผลข้อมูลให้ผู้ใช้</li>
+<li>รับข้อมูลจากผู้ใช้</li>
+<li>ไม่ควรมี Business Logic ซับซ้อน</li>
+</ul></div>
+<div class="box"><span class="box-title">ตัวอย่าง</span>
+<ul>
+<li>หน้าเว็บ</li>
+<li>ฟอร์มสมัครสมาชิก</li>
+<li>ปุ่มกดต่าง ๆ</li>
+</ul></div>
+</div>
+<p>ข้อสุดท้ายของหน้าที่เป็นข้อห้ามที่สำคัญ: หน้าจอมีไว้ "แสดง" และ "รับ" เท่านั้น ส่วนการคิด การคำนวณ และการตัดสินใจตามกฎของระบบเป็นงานของชั้นถัดลงไป</p>
+
+<h3 id="h-40c9967">ชั้นที่ 2: Business Logic Layer (Application Layer)</h3>
+<p>ชั้นที่เป็นส่วนคิดของระบบ รับคำขอจากชั้น Presentation แล้วประมวลผลตามกฎ</p>
+<div class="grid-2">
+<div class="box"><span class="box-title">หน้าที่</span>
+<ul>
+<li>ประมวลผลตามกฎทางธุรกิจ (Business Rules)</li>
+<li>คำนวณ</li>
+<li>ตรวจสอบเงื่อนไข</li>
+</ul></div>
+<div class="box"><span class="box-title">ตัวอย่าง</span>
+<ul>
+<li>คำนวณราคารวม</li>
+<li>ตรวจสอบสิทธิ์ผู้ใช้</li>
+<li>ตรวจสอบ stock</li>
+</ul></div>
+</div>
+<p><b>Business Rules (กฎทางธุรกิจ)</b> คือข้อกำหนดว่าระบบต้องคิดหรือตัดสินใจอย่างไร ในตัวอย่างของหน้านี้จะพบกฎ 2 ข้อ คือ "เพิ่มจำนวนผู้เข้าชม 1 ทุกครั้งที่เข้าหน้าเว็บ" และ "ราคาพร้อม VAT เท่ากับราคาคูณ 1.07"</p>
+
+<h3 id="h-4947dd8">ชั้นที่ 3: Data Access Layer (DAL)</h3>
+<p>ชั้นที่ทำหน้าที่เป็นตัวกลางระหว่างส่วนคิดของระบบกับที่เก็บข้อมูล ชั้น Business ไม่ต้องรู้ว่าข้อมูลถูกดึงมาด้วยคำสั่งอะไร เพียงขอข้อมูลผ่านชั้นนี้</p>
+<div class="box"><span class="box-title">หน้าที่</span>
+<ul>
+<li>ติดต่อฐานข้อมูล</li>
+<li>เขียน SQL</li>
+<li>แปลงข้อมูลจาก DB → Object (แปลงข้อมูลที่ได้จากฐานข้อมูลให้อยู่ในรูปที่โปรแกรมนำไปใช้ต่อได้)</li>
+</ul></div>
+<p>ในตัวอย่างของหน้านี้ ชั้นนี้คือไฟล์ <code>CounterRepository.php</code> (อ่านและเขียนไฟล์ข้อความ) และ <code>productrepo.php</code> (ส่งคำสั่ง SQL ไปยังฐานข้อมูล)</p>
+
+<h3 id="h-bc6e62f">ชั้นที่ 4: Database Layer</h3>
+<p>ชั้นล่างสุด เป็นที่อยู่ของข้อมูลจริง</p>
+<div class="box"><span class="box-title">หน้าที่</span>
+<ul>
+<li>จัดเก็บข้อมูลจริง</li>
+<li>ตาราง, Index, Constraint (โครงสร้างที่ใช้เก็บข้อมูล เร่งการค้นหา และบังคับความถูกต้องของข้อมูล)</li>
+</ul></div>
+<p>ในตัวอย่างของหน้านี้ ชั้นนี้คือไฟล์ <code>counter.txt</code> ของระบบ Web Counter และฐานข้อมูล MySQL ของระบบสั่งซื้อสินค้าออนไลน์</p>
+
+<h3 id="h-610957a">สรุป 4 ชั้นในตารางเดียว</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>ชั้น</th><th>ชื่อเรียกอีกแบบ</th><th>หน้าที่</th><th>ตัวอย่าง</th></tr></thead>
+<tbody>
+<tr><td><b>1. Presentation Layer</b></td><td>UI Layer</td><td>แสดงผลข้อมูลให้ผู้ใช้ รับข้อมูลจากผู้ใช้ และไม่ควรมี Business Logic ซับซ้อน</td><td>หน้าเว็บ ฟอร์มสมัครสมาชิก ปุ่มกดต่าง ๆ</td></tr>
+<tr><td><b>2. Business Logic Layer</b></td><td>Application Layer</td><td>ประมวลผลตามกฎทางธุรกิจ (Business Rules) คำนวณ ตรวจสอบเงื่อนไข</td><td>คำนวณราคารวม ตรวจสอบสิทธิ์ผู้ใช้ ตรวจสอบ stock</td></tr>
+<tr><td><b>3. Data Access Layer</b></td><td>DAL</td><td>ติดต่อฐานข้อมูล เขียน SQL แปลงข้อมูลจาก DB → Object</td><td>ไฟล์ Repository ในตัวอย่างของหน้านี้</td></tr>
+<tr><td><b>4. Database Layer</b></td><td>(ในระบบ Web Counter เรียกว่า Storage Layer)</td><td>จัดเก็บข้อมูลจริง ตาราง, Index, Constraint</td><td>ไฟล์ counter.txt และฐานข้อมูล MySQL ในตัวอย่างของหน้านี้</td></tr>
+</tbody></table></div>
+
+<h2 id="s4-1-3">4.1.3 หลักการสำคัญของ Layered Architecture</h2>
+<p>การมีโฟลเดอร์ 4 โฟลเดอร์ยังไม่ทำให้ระบบเป็น Layered Architecture สิ่งที่ทำให้เป็นคือการถือหลักการ 3 ข้อต่อไปนี้อย่างเคร่งครัด</p>
+
+<h3 id="h-1cb9228">หลักการที่ 1: Dependency Direction (ทิศทางการพึ่งพา)</h3>
+<div class="box key"><span class="box-title">📌 กฎ</span><b>Layer บนเรียก Layer ล่างเท่านั้น</b></div>
+<div class="flow"><span>Presentation</span><b>→</b><span>Business</span><b>→</b><span>Data</span><b>→</b><span>Database</span></div>
+<p>ลูกศรแต่ละช่วงหมายถึง "เรียกใช้" ชั้นทางซ้ายรู้จักและเรียกชั้นทางขวาที่อยู่ถัดไปได้ จากกฎนี้จึงได้ข้อห้าม 2 ข้อ</p>
+<div class="box bad"><span class="box-title">❌ ข้อห้าม 2 ข้อ</span>
+<ul>
+<li><b>ห้าม Presentation เรียก Database โดยตรง</b> (ห้ามข้ามชั้น) หน้าจอต้องขอข้อมูลผ่าน Business และ Data ตามลำดับ</li>
+<li><b>ห้าม Data เรียก UI</b> (ห้ามย้อนขึ้น) ชั้นล่างไม่เรียกชั้นบน</li>
+</ul></div>
+<p>ข้อมูลผลลัพธ์ย้อนกลับขึ้นมาหาชั้นบนได้ตามปกติ แต่เป็นการ "ส่งค่ากลับ" ให้ผู้ที่เรียก ไม่ใช่ชั้นล่างเป็นฝ่ายเริ่มเรียกชั้นบน ตัวอย่างทั้งสองระบบในหน้านี้จะแสดงลำดับการเรียกลงและการส่งค่ากลับให้เห็นทีละขั้น</p>
+
+<h3 id="h-ded29fe">หลักการที่ 2: Separation of Concerns (SoC)</h3>
+<div class="box key"><span class="box-title">📌 กฎ</span>แต่ละ Layer ต้องมี <b>"หน้าที่เดียวชัดเจน"</b></div>
+<p>วิธีตรวจง่าย ๆ ว่าโค้ดชิ้นหนึ่งควรอยู่ชั้นใด คือถามว่าโค้ดนั้นกำลังตอบคำถามข้อไหนในตารางนี้</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Layer</th><th>คำถามที่ตอบ</th></tr></thead>
+<tbody>
+<tr><td>UI</td><td>ผู้ใช้เห็นอะไร</td></tr>
+<tr><td>Business</td><td>ระบบคิดอะไร</td></tr>
+<tr><td>Data</td><td>ระบบดึงข้อมูลอย่างไร</td></tr>
+<tr><td>DB</td><td>ข้อมูลเก็บที่ไหน</td></tr>
+</tbody></table></div>
+<p>ตัวอย่างการใช้ตาราง: บรรทัดที่เขียน HTML ตอบคำถาม "ผู้ใช้เห็นอะไร" จึงอยู่ชั้น UI บรรทัดที่คูณราคาด้วย 1.07 ตอบคำถาม "ระบบคิดอะไร" จึงอยู่ชั้น Business ส่วนบรรทัดที่เขียนคำสั่ง <code>SELECT</code> ตอบคำถาม "ระบบดึงข้อมูลอย่างไร" จึงอยู่ชั้น Data</p>
+
+<h3 id="h-b21dea1">หลักการที่ 3: Modularity</h3>
+<div class="box key"><span class="box-title">📌 ผลที่ได้</span>
+<ul>
+<li>สามารถแก้ไข Business Logic โดยไม่กระทบ UI</li>
+<li>สามารถเปลี่ยนฐานข้อมูลโดยไม่กระทบ UI</li>
+</ul></div>
+<p>เมื่อสองหลักการแรกถูกรักษาไว้ แต่ละชั้นจะกลายเป็นชิ้นส่วนที่แก้หรือเปลี่ยนแยกกันได้ ตัวอย่าง Web Counter ในหัวข้อ 4.1.7 แสดงให้เห็นทั้งสองกรณี: ถ้าเปลี่ยนกฎการนับ แก้เฉพาะชั้น Business และถ้าเปลี่ยนที่เก็บข้อมูลจาก text file เป็น database หน้าจอก็ไม่ต้องแก้</p>
+
+<details class="quiz"><summary>ลองคิด: หน้าเว็บหนึ่งเขียนคำสั่ง SQL ดึงข้อมูลจากฐานข้อมูลไว้ในไฟล์หน้าจอเอง ผิดหลักการข้อใด</summary>
+<p>ผิด <b>Dependency Direction</b> เพราะเป็นการให้ Presentation เรียก Database โดยตรง ซึ่งเป็นข้อห้ามข้อแรก และผิด <b>Separation of Concerns</b> ด้วย เพราะไฟล์หน้าจอตอบทั้งคำถาม "ผู้ใช้เห็นอะไร" และ "ระบบดึงข้อมูลอย่างไร" พร้อมกัน จึงไม่มีหน้าที่เดียวชัดเจน ผลที่ตามมาคือเสีย Modularity: เปลี่ยนฐานข้อมูลเมื่อใดก็ต้องแก้ไฟล์หน้าจอ</p></details>
+
+<h2 id="s4-1-4">4.1.4 ข้อดีของ Layered Architecture</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>ข้อดี</th><th>อธิบาย</th></tr></thead>
+<tbody>
+<tr><td>เข้าใจง่าย</td><td>โครงสร้างชัดเจน</td></tr>
+<tr><td>เหมาะกับผู้เริ่มต้น</td><td>ใช้สอนในมหาวิทยาลัยได้ดี</td></tr>
+<tr><td>ดูแลรักษาง่าย</td><td>แยกหน้าที่ชัดเจน</td></tr>
+<tr><td>ทดสอบง่าย</td><td>ทดสอบแต่ละ Layer ได้</td></tr>
+</tbody></table></div>
+<p>ข้อดีทั้ง 4 ข้อมาจากหลักการในหัวข้อ 4.1.3 โดยตรง: เมื่อแต่ละชั้นมีหน้าที่เดียว ผู้อ่านโค้ดจึงรู้ว่าต้องเปิดไฟล์ใดเมื่อจะแก้เรื่องใด และเมื่อชั้นแยกจากกัน ก็ตรวจสอบการทำงานของชั้นใดชั้นหนึ่งได้โดยไม่ต้องรันทั้งระบบ</p>
+
+<h2 id="s4-1-5">4.1.5 ข้อจำกัดของ Layered Architecture</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>ข้อจำกัด</th><th>อธิบาย</th></tr></thead>
+<tbody>
+<tr><td>อาจช้า</td><td>ต้องผ่านหลาย Layer</td></tr>
+<tr><td>ไม่เหมาะกับระบบ Real-time สูงมาก</td><td><em>ข้อสังเกต:</em> สัมพันธ์กับข้อแรก เพราะทุกคำขอต้องผ่านหลาย Layer ก่อนจะได้คำตอบ</td></tr>
+<tr><td>อาจเกิด Over-Engineering</td><td>ระบบเล็ก ๆ อาจไม่จำเป็นต้องแยกเยอะ</td></tr>
+</tbody></table></div>
+<div class="box warn"><span class="box-title">⚠️ ข้อควรระวัง</span>
+<b>Over-Engineering</b> คือการออกแบบให้ซับซ้อนเกินความจำเป็นของงาน การแบ่งชั้นมีต้นทุนเสมอ คือมีไฟล์มากขึ้นและคำขอหนึ่งครั้งต้องเดินทางผ่านหลายชั้น จึงควรชั่งน้ำหนักกับขนาดและอายุการใช้งานของระบบ ตัวอย่าง Web Counter ในหัวข้อ 4.1.7 เป็นระบบเล็กมากที่ตั้งใจแบ่งชั้นเพื่อการเรียนรู้ ให้เห็นว่าการแบ่งชั้นทำอย่างไรและได้อะไรกลับมา</div>
+
+<h2 id="s4-1-6">4.1.6 กรณีใช้งานที่เหมาะสม</h2>
+<div class="grid-2">
+<div class="box key"><span class="box-title">✅ เหมาะกับ</span>
+<ul>
+<li>ระบบ Web Application ทั่วไป</li>
+<li>ระบบจัดการข้อมูล (CRUD)</li>
+<li>ระบบ ERP</li>
+<li>ระบบนักศึกษา</li>
+<li>ระบบร้านค้าออนไลน์</li>
+</ul></div>
+<div class="box warn"><span class="box-title">⛔ ไม่เหมาะกับ</span>
+<ul>
+<li>ระบบ Streaming</li>
+<li>High-performance Microservices</li>
+<li>Event-driven system ขนาดใหญ่</li>
+</ul></div>
+</div>
+<p>ระบบในกลุ่ม "เหมาะกับ" มีลักษณะร่วมกันคือรับคำขอจากหน้าจอ ประมวลผลตามกฎ แล้วอ่านหรือเขียนข้อมูล ซึ่งตรงกับเส้นทาง Presentation → Business → Data → Database พอดี (CRUD หมายถึงงานสร้าง อ่าน แก้ไข และลบข้อมูล) ส่วนระบบในกลุ่ม "ไม่เหมาะกับ" จะได้พบรูปแบบที่ตรงกับงานมากกว่าใน <a href="ch4-microservices.html">4.2 Microservices</a> และ <a href="ch4-event.html">4.3 Event-Driven</a></p>
+
+<h2 id="s4-1-7">4.1.7 ตัวอย่างที่ 1: ระบบนับจำนวนผู้เข้าชมเว็บ (Web Counter) แบบ Layered</h2>
+<p>ตัวอย่างระบบ Web Application แบบ Layered ระบบแรกเป็นกรณีศึกษาขนาดเล็กที่สุดเท่าที่จะเป็นได้: ระบบนับจำนวนผู้เข้าชมเว็บ หรือ <b>Web Counter</b> ระบบนี้มีกฎเพียงข้อเดียวและมีข้อมูลเพียงตัวเลขเดียว จึงมองเห็นทั้ง 4 ชั้นได้ครบโดยไม่มีรายละเอียดอื่นมารบกวน</p>
+
+<h3 id="h-9ef6ca7">วัตถุประสงค์ของกรณีศึกษา Web Counter</h3>
+<div class="box case"><span class="box-title">🧩 กรณีศึกษา: การใช้ Layered Architecture กับระบบนับจำนวนผู้เข้าชมเว็บ (Web Counter)</span>
+<p>ให้นักศึกษาเข้าใจว่า แม้เป็น <b>"ระบบเล็กมาก"</b> เช่น Web Counter ก็สามารถออกแบบให้เป็น <b>Layered Architecture</b> ได้ และช่วยให้</p>
+<ul>
+<li>โค้ดเป็นระเบียบ</li>
+<li>แก้ไขง่าย</li>
+<li>เปลี่ยนวิธีเก็บข้อมูลในอนาคตได้ (เช่น เปลี่ยนจาก text file → database)</li>
+</ul></div>
+
+<h3 id="h-c61793b">ภาพรวมระบบและโครงสร้างโฟลเดอร์ของ Web Counter</h3>
+<p>สิ่งที่ระบบทำมีเพียง 3 จังหวะ</p>
+<div class="flow"><span>ผู้ใช้เปิดหน้าเว็บ</span><b>→</b><span>ระบบเพิ่มจำนวนผู้เข้าชม</span><b>→</b><span>แสดงจำนวนล่าสุด</span></div>
+<p>โครงสร้าง Layered Architecture ของ Web Counter สะท้อนออกมาเป็นโครงสร้างโฟลเดอร์ของระบบ: 1 โฟลเดอร์ต่อ 1 ชั้น และในแต่ละโฟลเดอร์มีไฟล์เดียว</p>
+<div class="code-title">โครงสร้างโฟลเดอร์ของระบบ</div>
+<pre><code>web_counter/
+    presentation/
+        index.php
+    business/
+        CounterService.php
+    data/
+        CounterRepository.php
+    storage/
+        counter.txt
+</code></pre>
+<div class="table-wrap"><table>
+<thead><tr><th>โฟลเดอร์</th><th>ไฟล์</th><th>ชั้น</th><th>งานของชั้นในระบบนี้</th></tr></thead>
+<tbody>
+<tr><td><code>presentation/</code></td><td><code>index.php</code></td><td>ชั้นนำเสนอ (Presentation)</td><td>แสดงผลจำนวนผู้เข้าชม</td></tr>
+<tr><td><code>business/</code></td><td><code>CounterService.php</code></td><td>ชั้นธุรกิจ (Business)</td><td>เพิ่มจำนวนผู้เข้าชม</td></tr>
+<tr><td><code>data/</code></td><td><code>CounterRepository.php</code></td><td>ชั้นจัดการข้อมูล (Data Access)</td><td>อ่าน/เขียนไฟล์</td></tr>
+<tr><td><code>storage/</code></td><td><code>counter.txt</code></td><td>ชั้นเก็บข้อมูล (File Storage)</td><td>เก็บจำนวนผู้เข้าชมจริง</td></tr>
+</tbody></table></div>
+
+<h3 id="h-cc398bf">ภาพรวมการทำงานของระบบ Web Counter</h3>
+<figure><img src="images/ch4l-webcounter-layers.jpg" alt="แผนภาพโครงสร้าง Layered Architecture ของระบบนับจำนวนผู้เข้าชมเว็บ (Web Counter) เป็นกล่อง 4 ชั้นเรียงจากบนลงล่าง: ชั้นนำเสนอ (Presentation) แสดงผลจำนวนผู้เข้าชม ไฟล์ index.php, ชั้นธุรกิจ (Business) เพิ่มจำนวนผู้เข้าชม ไฟล์ CounterService.php, ชั้นจัดการข้อมูล (Data Access) อ่าน/เขียนไฟล์ ไฟล์ CounterRepository.php และชั้นเก็บข้อมูล (File Storage) เก็บจำนวนผู้เข้าชมจริง ไฟล์ counter.txt มีลูกศรชี้ลงระหว่างชั้นกำกับว่า เรียกใช้งาน ส่งข้อมูล และเชื่อมต่อไฟล์ข้อมูล" width="1024" height="1273" loading="lazy" style="width:520px;height:auto">
+<figcaption>โครงสร้าง Layered Architecture ของระบบ Web Counter สังเกตว่าลูกศรทุกเส้นชี้ลงทางเดียว (เรียกใช้งาน → ส่งข้อมูล → เชื่อมต่อไฟล์ข้อมูล) ตรงกับหลัก Dependency Direction และแต่ละชั้นมีไฟล์ของตัวเองเพียงไฟล์เดียว</figcaption></figure>
+<p>อ่านแผนภาพจากบนลงล่างได้ดังนี้</p>
+<ol>
+<li><b>ชั้นนำเสนอ (Presentation)</b> คือ <code>index.php</code> แสดงผลจำนวนผู้เข้าชม และ <b>เรียกใช้งาน</b> ชั้นธุรกิจ</li>
+<li><b>ชั้นธุรกิจ (Business)</b> คือ <code>CounterService.php</code> เพิ่มจำนวนผู้เข้าชม และ <b>ส่งข้อมูล</b> ต่อให้ชั้นจัดการข้อมูล</li>
+<li><b>ชั้นจัดการข้อมูล (Data Access)</b> คือ <code>CounterRepository.php</code> อ่าน/เขียนไฟล์ และ <b>เชื่อมต่อไฟล์ข้อมูล</b></li>
+<li><b>ชั้นเก็บข้อมูล (File Storage)</b> คือ <code>counter.txt</code> เก็บจำนวนผู้เข้าชมจริง</li>
+</ol>
+<p>ต่อไปเป็นโค้ดของแต่ละชั้น เรียงจากชั้นบนลงชั้นล่างตามลำดับการเรียก</p>
+
+<h3 id="h-221976e">Layer 1: Presentation Layer (presentation/index.php)</h3>
+<div class="code-title">presentation/index.php</div>
+<pre><code>&lt;?php
+require_once __DIR__ . "/../business/CounterService.php";
+
+$service = new CounterService();
+// เพิ่มจำนวนผู้เข้าชม
+$count = $service-&gt;increaseCounter();
+?&gt;
+&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+&lt;head&gt;
+    &lt;meta charset="utf-8"&gt;
+    &lt;title&gt;Web Counter&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;h2&gt;ระบบนับจำนวนผู้เข้าชมเว็บไซต์&lt;/h2&gt;
+&lt;p&gt;จำนวนผู้เข้าชมทั้งหมด:&lt;/p&gt;
+&lt;h1&gt;&lt;?= $count ?&gt;&lt;/h1&gt;
+
+&lt;/body&gt;
+&lt;/html&gt;
+</code></pre>
+<p><b>อ่านโค้ดทีละส่วน:</b> บรรทัด <code>require_once</code> โหลดไฟล์ของชั้น Business เข้ามา (<code>__DIR__</code> คือโฟลเดอร์ของไฟล์ปัจจุบัน จึงชี้ออกจาก <code>presentation/</code> ไปยัง <code>business/</code>) จากนั้นสร้าง <code>CounterService</code> แล้วเรียก <code>increaseCounter()</code> เพียงครั้งเดียว ได้ตัวเลขกลับมาเก็บใน <code>$count</code> ส่วนที่เหลือทั้งหมดเป็น HTML ที่นำ <code>$count</code> ไปแสดงด้วย <code>&lt;?= $count ?&gt;</code></p>
+<div class="grid-2">
+<div class="box"><span class="box-title">หน้าที่</span>
+<ul>
+<li>เรียกใช้ <code>CounterService</code></li>
+<li>แสดงจำนวนผู้เข้าชม</li>
+</ul></div>
+<div class="box key"><span class="box-title">📌 จุดสำคัญ</span>
+<ul>
+<li>ไม่มี <code>file_get_contents</code></li>
+<li>ไม่มี <code>file_put_contents</code></li>
+<li>ไม่มี logic เพิ่มเลข</li>
+</ul></div>
+</div>
+<p>จุดสำคัญทั้ง 3 ข้อคือสิ่งที่ "ไม่มี" ในไฟล์นี้: หน้าจอไม่รู้ว่าตัวเลขเก็บอยู่ในไฟล์ ไม่รู้ว่าไฟล์ชื่ออะไร และไม่รู้ว่ากฎการนับคืออะไร รู้เพียงว่าขอตัวเลขล่าสุดได้จาก <code>CounterService</code></p>
+
+<h3 id="h-8fd66fa">Layer 2: Business Layer (business/CounterService.php)</h3>
+<div class="code-title">business/CounterService.php</div>
+<pre><code>&lt;?php
+require_once __DIR__ . "/../data/CounterRepository.php";
+
+class CounterService {
+    private $repo;
+
+    public function __construct() {
+        $this-&gt;repo = new CounterRepository();
+    }
+
+    public function increaseCounter() {
+        $current = $this-&gt;repo-&gt;getCount();
+        // Business Rule: เพิ่ม 1 ทุกครั้งที่เข้าหน้าเว็บ
+        $newCount = $current + 1;
+        $this-&gt;repo-&gt;saveCount($newCount);
+        return $newCount;
+    }
+}
+?&gt;
+</code></pre>
+<p><b>อ่านโค้ดทีละส่วน:</b> คลาส <code>CounterService</code> โหลดไฟล์ของชั้น Data และสร้าง <code>CounterRepository</code> เก็บไว้ใน <code>$repo</code> ตั้งแต่ตอนถูกสร้าง (<code>__construct</code>) เมธอด <code>increaseCounter()</code> ทำ 4 อย่างเรียงกัน: ขอค่าปัจจุบันจาก Repository, ใช้กฎธุรกิจ <code>$newCount = $current + 1</code>, สั่ง Repository บันทึกค่าใหม่ แล้วส่งค่าใหม่กลับให้ผู้ที่เรียก</p>
+<div class="grid-2">
+<div class="box"><span class="box-title">หน้าที่</span>
+<ul>
+<li>เพิ่มค่า 1</li>
+<li>ควบคุมกฎการทำงาน</li>
+</ul></div>
+<div class="box key"><span class="box-title">📌 จุดสำคัญ</span>
+<ul>
+<li>Logic อยู่ที่นี่</li>
+<li>ถ้าจะเปลี่ยนกฎ เช่น นับเฉพาะ IP ไม่ซ้ำ → แก้ที่นี่</li>
+</ul></div>
+</div>
+<p>สังเกตว่าชั้นนี้ไม่มี HTML และไม่มีคำสั่งอ่านเขียนไฟล์ มีเพียงการตัดสินใจว่า "ค่าใหม่ต้องเป็นเท่าไร" นี่คือความหมายของหลัก Modularity ในหัวข้อ 4.1.3: เมื่อกฎการนับเปลี่ยน ไฟล์ที่ต้องแก้มีไฟล์เดียวคือไฟล์นี้ หน้าจอ <code>index.php</code> ไม่ต้องแตะ</p>
+
+<h3 id="h-e60f504">Layer 3: Data Access Layer (data/CounterRepository.php)</h3>
+<div class="code-title">data/CounterRepository.php</div>
+<pre><code>&lt;?php
+class CounterRepository {
+
+    private $file;
+
+    public function __construct() {
+        $this-&gt;file = __DIR__ . "/../storage/counter.txt";
+    }
+
+    public function getCount() {
+        if (!file_exists($this-&gt;file)) {
+            file_put_contents($this-&gt;file, "0");
+        }
+        $data = file_get_contents($this-&gt;file);
+        return (int)$data;
+    }
+
+    public function saveCount($count) {
+        file_put_contents($this-&gt;file, $count);
+    }
+}
+?&gt;
+</code></pre>
+<p><b>อ่านโค้ดทีละส่วน:</b> คลาส <code>CounterRepository</code> เป็นที่เดียวในระบบที่รู้ตำแหน่งของไฟล์ข้อมูล (<code>storage/counter.txt</code>) เมธอด <code>getCount()</code> ตรวจก่อนว่ามีไฟล์หรือยัง ถ้ายังไม่มีก็สร้างไฟล์พร้อมค่า <code>"0"</code> จากนั้นอ่านเนื้อหาไฟล์แล้วแปลงเป็นจำนวนเต็มด้วย <code>(int)</code> ก่อนส่งกลับ ส่วน <code>saveCount($count)</code> เขียนค่าที่ได้รับลงไฟล์</p>
+<div class="grid-2">
+<div class="box"><span class="box-title">หน้าที่</span>
+<ul>
+<li>อ่าน/เขียนไฟล์ text</li>
+<li>ติดต่อ storage</li>
+</ul></div>
+<div class="box key"><span class="box-title">📌 จุดสำคัญ</span>
+<ul>
+<li>การอ่านไฟล์อยู่ใน Data Layer เท่านั้น</li>
+<li>UI ไม่ควรเรียก <code>file_get_contents</code> โดยตรง</li>
+</ul></div>
+</div>
+<p>ชั้นนี้ไม่มีการบวกเลขและไม่มี HTML มีเพียงคำตอบของคำถาม "ระบบดึงข้อมูลอย่างไร" ถ้าวันหนึ่งเปลี่ยนจาก text file เป็น database สิ่งที่ต้องเขียนใหม่คือภายในของ <code>getCount()</code> และ <code>saveCount()</code> โดยที่ชั้น Business ยังเรียกสองเมธอดนี้ด้วยชื่อเดิมได้</p>
+
+<h3 id="h-69c4079">Layer 4: Storage Layer (storage/counter.txt)</h3>
+<p>ชั้นล่างสุดของ Web Counter ไม่ใช่โค้ด แต่เป็นไฟล์ข้อความ <code>storage/counter.txt</code> ที่เก็บตัวเลขเพียงตัวเดียว เริ่มต้นใส่ค่า</p>
+<div class="code-title">storage/counter.txt</div>
+<pre><code>0
+</code></pre>
+<div class="box key"><span class="box-title">📌 สาระสำคัญ</span>ไฟล์นี้คือ <b>"ฐานข้อมูลแบบง่ายที่สุด"</b> ทำหน้าที่เดียวกับ Database Layer ในโครงสร้าง 4 ชั้น คือจัดเก็บข้อมูลจริง ชั้นที่ 4 จึงไม่จำเป็นต้องเป็นระบบฐานข้อมูลเสมอไป ขอเพียงเป็นที่เก็บข้อมูลที่ชั้น Data Access เป็นผู้ติดต่อ</div>
+
+<h3 id="h-fe5df2c">ลำดับการทำงานของระบบ Web Counter 7 ขั้น</h3>
+<p>เมื่อผู้ใช้เปิดหน้าเว็บ 1 ครั้ง ทั้ง 4 ชั้นทำงานต่อกันตามลำดับนี้</p>
+<ol class="steps">
+<li>ผู้ใช้เปิด <code>index.php</code></li>
+<li><code>index.php</code> เรียก <code>CounterService</code></li>
+<li>Service เรียก Repository</li>
+<li>Repository อ่านไฟล์</li>
+<li>Service เพิ่มค่า</li>
+<li>Repository เขียนไฟล์</li>
+<li>ส่งค่ากลับไปแสดงผล</li>
+</ol>
+<p>ขั้นที่ 1 ถึง 4 เป็นการเรียก "ลง" ทีละชั้น ขั้นที่ 5 และ 6 คือ Business ใช้กฎแล้วสั่งบันทึกผ่าน Data และขั้นที่ 7 คือค่าที่ถูกส่ง "กลับ" ขึ้นไปยังหน้าจอ ไม่มีขั้นใดที่หน้าจอแตะไฟล์โดยตรง และไม่มีขั้นใดที่ Repository เรียกหน้าจอ</p>
+<div class="box case"><span class="box-title">🧩 ลองไล่โค้ดด้วยตัวเอง: สมมติว่าใน counter.txt มีค่า 41</span>
+<div class="table-wrap compact"><table>
+<thead><tr><th>ขั้น</th><th>ชั้นที่ทำงาน</th><th>บรรทัดโค้ด</th><th>ผลที่เกิด</th></tr></thead>
+<tbody>
+<tr><td style="white-space:nowrap">1 และ 2</td><td>Presentation</td><td style="white-space:nowrap"><code>$count = $service-&gt;increaseCounter();</code></td><td>หน้าจอขอตัวเลขล่าสุดจาก Service</td></tr>
+<tr><td style="white-space:nowrap">3 และ 4</td><td>Business → Data</td><td style="white-space:nowrap"><code>$current = $this-&gt;repo-&gt;getCount();</code></td><td>Repository อ่านไฟล์ได้ "41" แปลงเป็นจำนวนเต็ม 41 ส่งให้ Service</td></tr>
+<tr><td>5</td><td>Business</td><td><code>$newCount = $current + 1;</code></td><td>ใช้กฎธุรกิจ ได้ 42</td></tr>
+<tr><td>6</td><td>Business → Data</td><td style="white-space:nowrap"><code>$this-&gt;repo-&gt;saveCount($newCount);</code></td><td>Repository เขียน 42 ลง <code>counter.txt</code></td></tr>
+<tr><td>7</td><td>Business → Presentation</td><td><code>return $newCount;</code> แล้ว <code>&lt;?= $count ?&gt;</code></td><td>หน้าเว็บแสดงเลข 42</td></tr>
+</tbody></table></div>
+<p>ถ้าเป็นการเปิดครั้งแรกและยังไม่มีไฟล์ <code>getCount()</code> จะสร้างไฟล์ที่มีค่า 0 ก่อน หน้าเว็บจึงแสดงเลข 1</p></div>
+
+<h3 id="h-53bd5e2">ตัวอย่างผิด: Web Counter แบบไม่แยก Layer</h3>
+<p>เพื่อให้เห็นคุณค่าของการแบ่งชั้น ลองดูระบบเดียวกันเมื่อเขียนรวมทุกอย่างไว้ในไฟล์เดียว ผลลัพธ์บนหน้าจอเหมือนกัน แต่โครงสร้างต่างกันมาก</p>
+<div class="box bad"><span class="box-title">❌ ถ้าเขียนแบบไม่แยก Layer (ตัวอย่างผิด)</span>
+<pre><code>&lt;?php
+$file = "counter.txt";
+
+if (!file_exists($file)) {
+    file_put_contents($file, 0);
+}
+
+$count = file_get_contents($file);
+$count++;
+file_put_contents($file, $count);
+echo "จำนวนผู้เข้าชม: " . $count;
+?&gt;
+</code></pre>
+<p><b>ปัญหา</b></p>
+<ul>
+<li>UI + Business + Data ปนกัน</li>
+<li>ถ้าจะเปลี่ยนไปใช้ Database → ต้องแก้ไฟล์เดียวกันหมด</li>
+<li>ทดสอบ Business แยกไม่ได้</li>
+</ul></div>
+<p>ลองจับคู่แต่ละบรรทัดของตัวอย่างผิดกับชั้นที่ควรอยู่ จะเห็นว่าโค้ดเพียง 8 บรรทัดนี้ทำงานของ 3 ชั้นปนกัน</p>
+<div class="table-wrap"><table>
+<thead><tr><th>บรรทัดในตัวอย่างผิด</th><th>เป็นงานของชั้น</th><th>ในแบบ Layered อยู่ที่</th></tr></thead>
+<tbody>
+<tr><td><code>$file = "counter.txt";</code>, <code>file_exists</code>, <code>file_get_contents</code>, <code>file_put_contents</code></td><td>Data</td><td><code>CounterRepository.php</code></td></tr>
+<tr><td><code>$count++;</code></td><td>Business</td><td><code>CounterService.php</code> (<code>$newCount = $current + 1;</code>)</td></tr>
+<tr><td><code>echo "จำนวนผู้เข้าชม: " . $count;</code></td><td>UI</td><td><code>index.php</code></td></tr>
+</tbody></table></div>
+<details class="quiz"><summary>ลองคิด: ถ้าต้องเปลี่ยนกฎเป็น "นับเฉพาะ IP ไม่ซ้ำ" และเปลี่ยนที่เก็บจาก text file เป็น database ในแบบ Layered ต้องแก้ไฟล์ใดบ้าง</summary>
+<p>กฎการนับเป็น Logic จึงแก้ที่ <code>business/CounterService.php</code> ส่วนวิธีเก็บข้อมูลเป็นงานของ Data Layer จึงแก้ที่ <code>data/CounterRepository.php</code> (และเปลี่ยนที่เก็บในชั้น Storage) โดยที่ <code>presentation/index.php</code> ไม่ต้องแก้ เพราะยังเรียก <code>increaseCounter()</code> แล้วแสดงตัวเลขเหมือนเดิม ต่างจากตัวอย่างผิดที่การเปลี่ยนทั้งสองเรื่องต้องแก้ไฟล์เดียวกันทั้งหมด</p></details>
+
+<h2 id="s4-1-8">4.1.8 ตัวอย่างที่ 2: ระบบสั่งซื้อสินค้าออนไลน์ (แสดงรายการสินค้าพร้อมราคารวม VAT)</h2>
+<p>กรณีศึกษาที่สองขยับเข้าใกล้ระบบจริงขึ้นอีกขั้น: <b>ระบบสั่งซื้อสินค้าออนไลน์</b> ที่เก็บข้อมูลในฐานข้อมูล MySQL ส่วนที่นำมาศึกษาคือหน้า "รายการสินค้า" ซึ่งดึงสินค้าทั้งหมดมาแสดงชื่อ ราคา และราคาพร้อม VAT โครงสร้าง 4 ชั้นยังเหมือน Web Counter ทุกประการ ต่างกันเพียงชั้นล่างสุดเปลี่ยนจากไฟล์ข้อความเป็นฐานข้อมูล</p>
+
+<h3 id="h-2d4f7b9">ปัญหาตั้งต้น: ถ้าเขียน SQL ไว้ในหน้า index.php เลย</h3>
+<p>สมมติว่าเขียนทุกอย่างไว้ในไฟล์ <code>index.php</code> ไฟล์เดียว ทั้งการเชื่อมต่อฐานข้อมูล คำสั่ง SQL การคำนวณ VAT และ HTML เหมือนตัวอย่างผิดของ Web Counter ระบบแสดงผลได้เหมือนกัน แต่เป็นระบบที่ไม่แยก Layer และมีปัญหา 4 ข้อ</p>
+<div class="box bad"><span class="box-title">❌ ถ้าเขียน SQL ในหน้า index.php เลย</span>
+<ul>
+<li><b>แก้ไขยาก</b> เพราะทุกเรื่องปนอยู่ในไฟล์เดียว แก้เรื่องหนึ่งเสี่ยงกระทบอีกเรื่องหนึ่ง</li>
+<li><b>ซ้ำซ้อน</b> เพราะหน้าอื่นที่ต้องใช้ข้อมูลสินค้าหรือกฎ VAT เดียวกันต้องเขียนโค้ดเดิมซ้ำอีก</li>
+<li><b>ทดสอบยาก</b> เพราะแยกทดสอบเฉพาะส่วนคำนวณออกจากหน้าจอและฐานข้อมูลไม่ได้</li>
+<li><b>เปลี่ยน DB ลำบาก</b> เพราะคำสั่งที่ผูกกับฐานข้อมูลกระจายอยู่ในไฟล์หน้าจอ</li>
+</ul></div>
+<p>ตัวอย่างนี้จึงสร้างระบบเดียวกันแบบแยกชั้นทีละขั้น (Step by Step) เพื่อดูว่าปัญหาทั้ง 4 ข้อหายไปอย่างไร</p>
+
+<h3 id="h-033c2dc">โครงสร้างโฟลเดอร์ของระบบสั่งซื้อสินค้าออนไลน์</h3>
+<div class="code-title">โครงสร้าง</div>
+<pre><code>/project
+    /presentation
+        index.php
+    /business
+        productservice.php
+    /data
+        productrepo.php
+    /config
+        db.php
+</code></pre>
+<p>โฟลเดอร์ <code>presentation</code>, <code>business</code> และ <code>data</code> คือ 3 ชั้นบนเหมือนใน Web Counter ส่วนโฟลเดอร์ <code>config</code> เก็บไฟล์ <code>db.php</code> ซึ่งเป็นการตั้งค่าการเชื่อมต่อฐานข้อมูล ระบบนี้ไม่มีโฟลเดอร์ <code>storage</code> เพราะข้อมูลจริงอยู่ในฐานข้อมูล MySQL ซึ่งอยู่นอกโฟลเดอร์โค้ด</p>
+<p>ตัวอย่างโค้ด PHP พื้นฐานต่อไปนี้เขียนเรียงจากล่างขึ้นบน (กลับด้านกับ Web Counter ที่อ่านจากบนลงล่าง) เพราะเวลาลงมือสร้างจริง ชั้นบนต้องมีชั้นล่างให้เรียกก่อน</p>
+<div class="flow"><span>Step 1: config/db.php</span><b>→</b><span>Step 2: Data Access</span><b>→</b><span>Step 3: Business</span><b>→</b><span>Step 4: Presentation</span></div>
+
+<h3 id="step-1">Step 1: Database Connection (config/db.php)</h3>
+<div class="code-title">config/db.php</div>
+<pre><code>&lt;?php
+class Database {
+    public static function connect() {
+        return new mysqli("localhost", "root", "", "shop");
+    }
+}
+?&gt;
+</code></pre>
+<div class="box"><span class="box-title">อธิบาย</span>
+<ul>
+<li>สร้างคลาส <code>Database</code></li>
+<li>ใช้ <code>static</code> เพื่อเรียกใช้ได้เลย</li>
+<li>คืนค่า connection</li>
+</ul></div>
+<p><b>ขยายความ:</b> เมธอดที่ประกาศเป็น <code>static</code> เรียกผ่านชื่อคลาสได้ทันทีในรูป <code>Database::connect()</code> โดยไม่ต้องสร้างออบเจกต์ด้วย <code>new</code> ก่อน ค่าที่คืนกลับคือการเชื่อมต่อ (connection) แบบ <code>mysqli</code> ซึ่งค่า 4 ตัวในวงเล็บคือ เครื่องที่ตั้งฐานข้อมูล (<code>"localhost"</code>) ชื่อผู้ใช้ (<code>"root"</code>) รหัสผ่าน (ในตัวอย่างเป็นค่าว่าง <code>""</code>) และชื่อฐานข้อมูล (<code>"shop"</code>) การรวมค่าเหล่านี้ไว้ที่ไฟล์เดียวทำให้เมื่อย้ายฐานข้อมูลหรือเปลี่ยนรหัสผ่าน ก็แก้ที่นี่ที่เดียว</p>
+
+<h3 id="step-2">Step 2: Data Access Layer (data/productrepo.php)</h3>
+<div class="code-title">data/productrepo.php</div>
+<pre><code>&lt;?php
+require_once "../config/db.php";
+
+class ProductRepository {
+    public function getAllProducts() {
+        $conn = Database::connect();
+        $sql = "SELECT * FROM products";
+        $result = $conn-&gt;query($sql);
+        return $result;
+    }
+}
+?&gt;
+</code></pre>
+<div class="box"><span class="box-title">หน้าที่</span>
+<ul>
+<li>ติดต่อฐานข้อมูล</li>
+<li>ดึงข้อมูลสินค้า</li>
+</ul></div>
+<p><b>อ่านโค้ดทีละส่วน:</b> คลาส <code>ProductRepository</code> โหลด <code>config/db.php</code> แล้วขอ connection ด้วย <code>Database::connect()</code> จากนั้นเขียนคำสั่ง SQL <code>SELECT * FROM products</code> (ดึงทุกแถวทุกคอลัมน์จากตาราง <code>products</code>) ส่งไปทำงานด้วย <code>$conn-&gt;query($sql)</code> แล้วคืนผลลัพธ์ให้ผู้ที่เรียก นี่คือไฟล์เดียวในระบบที่มีคำสั่ง SQL ตรงกับหน้าที่ของ DAL ในหัวข้อ 4.1.2 (ติดต่อฐานข้อมูล และเขียน SQL) และไม่มีทั้งการคำนวณราคาและ HTML</p>
+
+<h3 id="step-3">Step 3: Business Layer (business/productservice.php)</h3>
+<div class="code-title">business/productservice.php</div>
+<pre><code>&lt;?php
+require_once "../data/ProductRepository.php";
+
+class ProductService {
+    public function getProductsWithVAT() {
+        $repo = new ProductRepository();
+        $products = $repo-&gt;getAllProducts();
+        $data = [];
+        while($row = $products-&gt;fetch_assoc()) {
+            $row['price_with_vat'] = $row['price'] * 1.07;
+            $data[] = $row;
+        }
+        return $data;
+    }
+}
+?&gt;
+</code></pre>
+<div class="box"><span class="box-title">หน้าที่</span>
+<ul>
+<li>คำนวณ VAT</li>
+<li>เพิ่ม business rule</li>
+</ul></div>
+<p><b>อ่านโค้ดทีละส่วน:</b> เมธอด <code>getProductsWithVAT()</code> สร้าง <code>ProductRepository</code> แล้วขอรายการสินค้าทั้งหมด จากนั้นวนอ่านทีละแถวด้วย <code>fetch_assoc()</code> (ได้สินค้า 1 รายการเป็นอาร์เรย์ที่ใช้ชื่อคอลัมน์เป็นคีย์ เช่น <code>$row['price']</code>) ในแต่ละรอบใช้กฎธุรกิจ <code>$row['price_with_vat'] = $row['price'] * 1.07;</code> คือเพิ่มช่องข้อมูลใหม่ชื่อ <code>price_with_vat</code> ที่มีค่าเท่ากับราคาคูณ 1.07 (ราคาบวก VAT 7%) แล้วเก็บแถวนั้นลงอาร์เรย์ <code>$data</code> เมื่อครบทุกแถวจึงคืน <code>$data</code> ทั้งชุด</p>
+<div class="box case"><span class="box-title">🧩 ตัวอย่างการคำนวณ</span>ถ้าสินค้ารายการหนึ่งมี <code>price</code> เท่ากับ 100 บาท กฎธุรกิจจะให้ <code>price_with_vat</code> = 100 × 1.07 = 107 บาท ชั้น Business ส่งกลับทั้งค่าเดิม (<code>name</code>, <code>price</code>) และค่าที่คำนวณเพิ่ม (<code>price_with_vat</code>) ให้หน้าจอนำไปแสดง</div>
+<p>ชั้นนี้ใช้ <code>return</code> ส่งข้อมูลกลับ ไม่มี <code>echo</code> และไม่มี HTML กฎ VAT จึงอยู่ที่บรรทัดเดียวในไฟล์เดียว ถ้าอัตราเปลี่ยนหรือมีกฎใหม่เพิ่ม ก็แก้ที่ชั้นนี้โดยไม่กระทบหน้าจอและคำสั่ง SQL</p>
+
+<h3 id="step-4">Step 4: Presentation Layer (presentation/index.php ของระบบสั่งซื้อสินค้า)</h3>
+<div class="code-title">presentation/index.php</div>
+<pre><code>&lt;?php
+require_once "../business/ProductService.php";
+
+$service = new ProductService();
+$products = $service-&gt;getProductsWithVAT();
+?&gt;
+&lt;h2&gt;รายการสินค้า&lt;/h2&gt;
+&lt;?php foreach($products as $p): ?&gt;
+    &lt;p&gt;
+        &lt;?= $p['name']; ?&gt; &lt;br&gt;
+        ราคา: &lt;?= $p['price']; ?&gt; บาท &lt;br&gt;
+        ราคาพร้อม VAT: &lt;?= $p['price_with_vat']; ?&gt; บาท
+    &lt;/p&gt;
+&lt;?php endforeach; ?&gt;
+</code></pre>
+<p><b>อ่านโค้ดทีละส่วน:</b> หน้าจอโหลดไฟล์ของชั้น Business สร้าง <code>ProductService</code> แล้วเรียก <code>getProductsWithVAT()</code> ครั้งเดียว ได้อาร์เรย์สินค้ามาเก็บใน <code>$products</code> ส่วนที่เหลือเป็นการแสดงผลล้วน ๆ: หัวข้อ "รายการสินค้า" แล้ววน <code>foreach</code> แสดงสินค้าทีละรายการ รายการละ 3 บรรทัด คือชื่อ (<code>name</code>) ราคา (<code>price</code>) และราคาพร้อม VAT (<code>price_with_vat</code>)</p>
+<div class="box key"><span class="box-title">📌 จุดสำคัญ</span>ในไฟล์หน้าจอ <b>ไม่มีคำสั่ง SQL ไม่มีการเชื่อมต่อฐานข้อมูล และไม่มีตัวเลข 1.07</b> หน้าจอเรียกเฉพาะชั้น Business ที่อยู่ถัดลงไป ตรงกับข้อห้าม "ห้าม Presentation เรียก Database โดยตรง" และหน้าจอเพียงนำค่า <code>price_with_vat</code> ที่ชั้น Business คิดมาให้แล้วไปแสดง</div>
+<div class="box warn"><span class="box-title">⚠️ ข้อควรระวังเมื่อนำโค้ดไปทดลองรัน</span>
+<ul>
+<li>ชื่อไฟล์ในโครงสร้างโฟลเดอร์คือ <code>productrepo.php</code> และ <code>productservice.php</code> แต่คำสั่ง <code>require_once</code> ในโค้ดอ้างถึง <code>"../data/ProductRepository.php"</code> และ <code>"../business/ProductService.php"</code> (ตั้งตามชื่อคลาส) เมื่อทดลองจริงต้องทำให้ชื่อไฟล์กับคำสั่ง <code>require_once</code> ตรงกัน โดยเลือกแก้ฝั่งใดฝั่งหนึ่ง</li>
+<li>จากโค้ดจะเห็นว่าระบบต้องมีฐานข้อมูล MySQL ชื่อ <code>shop</code> และตาราง <code>products</code> ที่มีอย่างน้อยคอลัมน์ <code>name</code> และ <code>price</code></li>
+</ul></div>
+
+<h3 id="h-588fbc8">วิเคราะห์โครงสร้าง: ไฟล์ใดอยู่ Layer ใด</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Layer</th><th>ไฟล์/DB</th></tr></thead>
+<tbody>
+<tr><td>Presentation</td><td>index.php</td></tr>
+<tr><td>Business</td><td>productservice</td></tr>
+<tr><td>Data</td><td>productrepo</td></tr>
+<tr><td>DB</td><td>MySQL</td></tr>
+</tbody></table></div>
+<p>ไฟล์ <code>config/db.php</code> ไม่ได้เป็นชั้นของตัวเอง แต่เป็นตัวเชื่อมที่ชั้น Data ใช้เปิดการติดต่อไปยังชั้น DB เมื่อนำตารางนี้ไปเทียบกับตาราง "คำถามที่ตอบ" ในหัวข้อ 4.1.3 จะได้ว่า <code>index.php</code> ตอบว่าผู้ใช้เห็นอะไร (รายการสินค้า 3 บรรทัดต่อรายการ) <code>productservice</code> ตอบว่าระบบคิดอะไร (ราคาพร้อม VAT) <code>productrepo</code> ตอบว่าระบบดึงข้อมูลอย่างไร (<code>SELECT * FROM products</code>) และ MySQL ตอบว่าข้อมูลเก็บที่ไหน (ตาราง <code>products</code> ในฐานข้อมูล <code>shop</code>)</p>
+
+<h2 id="s4-1-9">4.1.9 ภาพรวมการทำงานของระบบสั่งซื้อสินค้าออนไลน์</h2>
+<p>เมื่อมีครบทั้ง 4 ชั้นแล้ว มองระบบทั้งหมดเป็นภาพเดียวได้ดังนี้</p>
+<figure><img src="images/ch4l-shop-layers.jpg" alt="แผนภาพโครงสร้างสถาปัตยกรรมแบบ Layered ของระบบสั่งซื้อสินค้าออนไลน์ เป็นกล่อง 4 ชั้นเรียงจากบนลงล่าง: ชั้นนำเสนอ (Presentation) แสดงผลและรับข้อมูลผู้ใช้ ไฟล์ index.php และ create.php, ชั้นธุรกิจ (Business) ตรวจสอบข้อมูล ไฟล์ productservice.php, ชั้นจัดการข้อมูล (Data Access) จัดการ SQL ไฟล์ productrepo.php และชั้นฐานข้อมูล (Database) เก็บข้อมูลจริง ตารางสินค้า (products) มีลูกศรชี้ลงระหว่างชั้นกำกับว่า เรียกใช้งาน ส่งข้อมูล และเชื่อมต่อฐานข้อมูล" width="1024" height="1233" loading="lazy" style="width:520px;height:auto">
+<figcaption>โครงสร้างสถาปัตยกรรมแบบ Layered ของระบบสั่งซื้อสินค้าออนไลน์ เทียบกับภาพของ Web Counter จะเห็นว่า 3 ชั้นบนเหมือนเดิม ต่างกันที่ชั้นล่างสุดเปลี่ยนจากไฟล์ข้อความเป็นฐานข้อมูล</figcaption></figure>
+<div class="table-wrap"><table>
+<thead><tr><th>ชั้นในแผนภาพ</th><th>งานของชั้น</th><th>ไฟล์หรือที่เก็บ</th><th>ลูกศรไปชั้นถัดไป</th></tr></thead>
+<tbody>
+<tr><td>ชั้นนำเสนอ (Presentation)</td><td>แสดงผล &amp; รับข้อมูลผู้ใช้</td><td>index.php, create.php</td><td>เรียกใช้งาน</td></tr>
+<tr><td>ชั้นธุรกิจ (Business)</td><td>ตรวจสอบข้อมูล</td><td>productservice.php</td><td>ส่งข้อมูล</td></tr>
+<tr><td>ชั้นจัดการข้อมูล (Data Access)</td><td>จัดการ SQL</td><td>productrepo.php</td><td>เชื่อมต่อฐานข้อมูล</td></tr>
+<tr><td>ชั้นฐานข้อมูล (Database)</td><td>เก็บข้อมูลจริง</td><td>ตารางสินค้า (products)</td><td>(ชั้นล่างสุด)</td></tr>
+</tbody></table></div>
+<p>แผนภาพวาดระบบในมุมกว้างกว่าโค้ด 4 ไฟล์ที่เพิ่งอ่าน: ชั้นนำเสนอมีได้หลายหน้า ในภาพจึงมี <code>create.php</code> อยู่คู่กับ <code>index.php</code> ทำหน้าที่ครบทั้ง "แสดงผล" และ "รับข้อมูลผู้ใช้" และชั้นธุรกิจระบุงาน "ตรวจสอบข้อมูล" ซึ่งเป็นหน้าที่อีกข้อหนึ่งของ Business Logic Layer (ตรวจสอบเงื่อนไข) นอกเหนือจากการคำนวณ VAT ที่เห็นในโค้ด</p>
+
+<h3 id="h-67069c5">ลำดับการทำงานของระบบสั่งซื้อสินค้าออนไลน์ 5 ขั้น</h3>
+<ol class="steps">
+<li>ผู้ใช้เปิดหน้าเว็บ</li>
+<li>Presentation เรียก Business</li>
+<li>Business เรียก Data</li>
+<li>Data ดึงข้อมูลจาก Database</li>
+<li>ส่งข้อมูลย้อนกลับขึ้นมา</li>
+</ol>
+<p>เมื่อจับคู่กับโค้ด: ขั้นที่ 2 คือ <code>index.php</code> เรียก <code>getProductsWithVAT()</code> ขั้นที่ 3 คือ <code>ProductService</code> เรียก <code>getAllProducts()</code> ขั้นที่ 4 คือ <code>ProductRepository</code> ส่งคำสั่ง <code>SELECT * FROM products</code> ไปยัง MySQL และขั้นที่ 5 คือผลลัพธ์เดินทางกลับ: Data คืนรายการสินค้าให้ Business, Business เพิ่ม <code>price_with_vat</code> แล้วคืนให้ Presentation, Presentation แสดงเป็นหน้า "รายการสินค้า"</p>
+
+<h3 id="h-ac7a666">เปรียบเทียบกับระบบที่ไม่แยก Layer</h3>
+<p>กลับไปที่ปัญหาตั้งต้นของตัวอย่างนี้ เมื่อวางสองแนวทางเทียบกันจะได้ข้อสรุปดังนี้</p>
+<div class="grid-2">
+<div class="box bad"><span class="box-title">❌ ถ้าเขียน SQL ในหน้า index.php เลย</span>
+<ul>
+<li>แก้ไขยาก</li>
+<li>ซ้ำซ้อน</li>
+<li>ทดสอบยาก</li>
+<li>เปลี่ยน DB ลำบาก</li>
+</ul></div>
+<div class="box key"><span class="box-title">✅ Layered Architecture ช่วยให้</span>
+<ul>
+<li>โค้ดเป็นระบบ</li>
+<li>ขยายง่าย</li>
+<li>ทำงานเป็นทีมได้ง่าย</li>
+</ul></div>
+</div>
+<p>ข้อ "ทำงานเป็นทีมได้ง่าย" เห็นได้จากโครงสร้างไฟล์: เมื่องานหน้าจอ กฎธุรกิจ และการดึงข้อมูลอยู่คนละไฟล์ สมาชิกทีมก็แบ่งกันรับผิดชอบคนละชั้นและแก้ไฟล์ของตนได้โดยไม่ชนกัน</p>
+
+<h3 id="h-4f05217">เทียบสองตัวอย่าง: Web Counter กับระบบสั่งซื้อสินค้าออนไลน์</h3>
+<p>สองระบบต่างขนาดและต่างที่เก็บข้อมูล แต่ใช้แม่แบบ 4 ชั้นเดียวกัน ตารางนี้ช่วยให้เห็นรูปแบบที่ซ้ำกัน</p>
+<div class="table-wrap"><table>
+<thead><tr><th>ชั้น</th><th>Web Counter</th><th>ระบบสั่งซื้อสินค้าออนไลน์</th></tr></thead>
+<tbody>
+<tr><td>Presentation</td><td><code>presentation/index.php</code>: แสดงจำนวนผู้เข้าชม</td><td><code>presentation/index.php</code>: แสดงรายการสินค้า ราคา และราคาพร้อม VAT</td></tr>
+<tr><td>Business</td><td><code>business/CounterService.php</code>: กฎ "เพิ่ม 1 ทุกครั้งที่เข้าหน้าเว็บ"</td><td><code>business/productservice.php</code>: กฎ "ราคาพร้อม VAT = ราคา × 1.07"</td></tr>
+<tr><td>Data Access</td><td><code>data/CounterRepository.php</code>: อ่าน/เขียนไฟล์ text</td><td><code>data/productrepo.php</code>: <code>SELECT * FROM products</code> (เชื่อมต่อผ่าน <code>config/db.php</code>)</td></tr>
+<tr><td>Database / Storage</td><td><code>storage/counter.txt</code>: "ฐานข้อมูลแบบง่ายที่สุด"</td><td>MySQL: ฐานข้อมูล <code>shop</code> ตาราง <code>products</code></td></tr>
+</tbody></table></div>
+
+<h2 id="h-1d1193a">สรุปและทบทวน 4.1</h2>
+<div class="box key"><span class="box-title">📌 ประเด็นสำคัญ</span>
+<p><b>Layered Architecture คือ การแบ่งระบบออกเป็นชั้น ๆ โดยแต่ละชั้นมีหน้าที่ชัดเจน และสื่อสารกันตามลำดับ</b> เป็นรูปแบบที่</p>
+<ul>
+<li>เหมาะกับการสอนระดับปริญญาตรี</li>
+<li>เข้าใจง่าย</li>
+<li>ใช้จริงในองค์กรจำนวนมาก</li>
+</ul>
+<p>สิ่งที่ควรจำได้จากหน้านี้</p>
+<ul>
+<li><b>แนวคิดหลัก 3 ข้อ:</b> แยกความรับผิดชอบ (Separation of Concerns) ลดความซับซ้อน และทำให้ระบบดูแลง่าย แก้ไขง่าย ขยายง่าย</li>
+<li><b>โครงสร้างพื้นฐาน 4 ชั้น:</b> Presentation (UI) แสดงผลและรับข้อมูล, Business Logic (Application) ประมวลผลตามกฎทางธุรกิจ, Data Access (DAL) ติดต่อฐานข้อมูลและเขียน SQL, Database จัดเก็บข้อมูลจริง</li>
+<li><b>หลักการ 3 ข้อ:</b> Dependency Direction (Layer บนเรียก Layer ล่างเท่านั้น ห้าม Presentation เรียก Database โดยตรง ห้าม Data เรียก UI), Separation of Concerns (แต่ละ Layer มีหน้าที่เดียวชัดเจน) และ Modularity (แก้ Business Logic หรือเปลี่ยนฐานข้อมูลโดยไม่กระทบ UI)</li>
+<li><b>ข้อดี:</b> เข้าใจง่าย เหมาะกับผู้เริ่มต้น ดูแลรักษาง่าย ทดสอบง่าย <b>ข้อจำกัด:</b> อาจช้า ไม่เหมาะกับระบบ Real-time สูงมาก และอาจเกิด Over-Engineering</li>
+<li><b>เหมาะกับ</b> Web Application ทั่วไป ระบบ CRUD, ERP, ระบบนักศึกษา และร้านค้าออนไลน์ <b>ไม่เหมาะกับ</b> ระบบ Streaming, High-performance Microservices และ Event-driven system ขนาดใหญ่</li>
+<li><b>จากโค้ดตัวอย่าง:</b> หน้าจอไม่อ่านไฟล์และไม่เขียน SQL เอง กฎธุรกิจอยู่ในชั้น Business ที่เดียว และการติดต่อที่เก็บข้อมูลอยู่ในชั้น Data ที่เดียว</li>
+</ul></div>
+
+<details class="quiz"><summary>คำถามทบทวน 1: Layered Architecture คืออะไร และแนวคิดหลัก 3 ข้อมีอะไรบ้าง</summary>
+<p>คือรูปแบบสถาปัตยกรรมที่แบ่งระบบออกเป็นชั้น (Layers) แต่ละชั้นมีหน้าที่เฉพาะของตนเอง และสื่อสารกันแบบมีลำดับขั้น (บนเรียกล่าง) แนวคิดหลักคือ แยกความรับผิดชอบ (Separation of Concerns) ลดความซับซ้อน และทำให้ระบบดูแลง่าย แก้ไขง่าย และขยายง่าย</p></details>
+<details class="quiz"><summary>คำถามทบทวน 2: งานต่อไปนี้ควรอยู่ชั้นใด: (ก) ฟอร์มสมัครสมาชิก (ข) ตรวจสอบ stock (ค) เขียน SQL (ง) ตาราง Index และ Constraint</summary>
+<p>(ก) Presentation Layer เพราะเป็นส่วนรับข้อมูลจากผู้ใช้ (ข) Business Logic Layer เพราะเป็นการตรวจสอบเงื่อนไขตามกฎทางธุรกิจ (ค) Data Access Layer เพราะเป็นชั้นที่ติดต่อฐานข้อมูลและเขียน SQL (ง) Database Layer เพราะเป็นชั้นที่จัดเก็บข้อมูลจริง</p></details>
+<details class="quiz"><summary>คำถามทบทวน 3: หลัก Dependency Direction กำหนดอะไร และมีข้อห้ามใดบ้าง</summary>
+<p>กำหนดว่า Layer บนเรียก Layer ล่างเท่านั้น ตามทิศทาง Presentation → Business → Data → Database ข้อห้ามคือ ห้าม Presentation เรียก Database โดยตรง และห้าม Data เรียก UI</p></details>
+<details class="quiz"><summary>คำถามทบทวน 4: ในระบบ Web Counter ไฟล์ index.php มีจุดสำคัญคือ "ไม่มี" อะไร 3 อย่าง และเพราะเหตุใด</summary>
+<p>ไม่มี <code>file_get_contents</code> ไม่มี <code>file_put_contents</code> และไม่มี logic เพิ่มเลข เพราะการอ่านและเขียนไฟล์เป็นงานของ Data Layer (<code>CounterRepository.php</code>) เท่านั้น และกฎเพิ่ม 1 เป็น Logic ของ Business Layer (<code>CounterService.php</code>) หน้าที่ของ <code>index.php</code> มีเพียงเรียกใช้ <code>CounterService</code> และแสดงจำนวนผู้เข้าชม</p></details>
+<details class="quiz"><summary>คำถามทบทวน 5: เรียงลำดับการทำงาน 7 ขั้นของ Web Counter ตั้งแต่ผู้ใช้เปิดหน้าเว็บจนเห็นตัวเลข</summary>
+<p>1) ผู้ใช้เปิด <code>index.php</code> 2) <code>index.php</code> เรียก <code>CounterService</code> 3) Service เรียก Repository 4) Repository อ่านไฟล์ 5) Service เพิ่มค่า 6) Repository เขียนไฟล์ 7) ส่งค่ากลับไปแสดงผล</p></details>
+<details class="quiz"><summary>คำถามทบทวน 6: ในระบบสั่งซื้อสินค้าออนไลน์ ถ้าเขียน SQL ไว้ในหน้า index.php เลยจะเกิดปัญหาอะไร และเมื่อแยกชั้นแล้ว กฎ VAT กับคำสั่ง SQL อยู่ที่ไฟล์ใด</summary>
+<p>ปัญหาคือ แก้ไขยาก ซ้ำซ้อน ทดสอบยาก และเปลี่ยน DB ลำบาก เมื่อแยกชั้น กฎ VAT (<code>$row['price'] * 1.07</code>) อยู่ในชั้น Business คือ <code>business/productservice.php</code> ส่วนคำสั่ง SQL (<code>SELECT * FROM products</code>) อยู่ในชั้น Data คือ <code>data/productrepo.php</code> ซึ่งเชื่อมต่อฐานข้อมูลผ่าน <code>config/db.php</code> ผลคือโค้ดเป็นระบบ ขยายง่าย และทำงานเป็นทีมได้ง่าย</p></details>
+
+<div class="box bridge"><span class="box-title">➡️ ต่อไป: กรณีศึกษา CatCare Shop แบบ Layered</span>ตัวอย่างสองระบบในหน้านี้เล็กพอให้เห็นแก่นของการแบ่งชั้น หน้าถัดไปนำแม่แบบ 4 ชั้นเดียวกันไปใช้กับร้านค้าออนไลน์ CatCare Shop ซึ่งมีกฎธุรกิจหลายข้อและเชื่อมต่อฐานข้อมูลจริง ผู้เรียนจะได้อ่านโค้ดจริงครบทั้ง 4 ชั้น เทียบกับโค้ดแบบไม่แบ่งชั้น และลงมือทดลองแก้กฎด้วยตนเอง <a href="ch4-layered-lab.html">ไปหน้าถัดไป</a></div>
+<p class="sources">ที่มา: เรียบเรียงจาก <a class="orig" href="../ch4/%E0%B8%9A%E0%B8%97%E0%B8%97%E0%B8%B5%E0%B9%88%204%20%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B9%81%E0%B8%9A%E0%B8%9A%E0%B8%AA%E0%B8%96%E0%B8%B2%E0%B8%9B%E0%B8%B1%E0%B8%95%E0%B8%A2%E0%B8%81%E0%B8%A3%E0%B8%A3%E0%B8%A1%E0%B8%8B%E0%B8%AD%E0%B8%9F%E0%B8%95%E0%B9%8C%E0%B9%81%E0%B8%A7%E0%B8%A3%E0%B9%8C%20%28Architectural%20Styles%20%26%20Patterns%29%20%281%29.pdf" target="_blank" rel="noopener" title="เปิดไฟล์ต้นฉบับ"><code>ch4/บทที่ 4 รูปแบบสถาปัตยกรรมซอฟต์แวร์ (Architectural Styles &amp; Patterns) (1).pdf</code></a></p>
+
+</article></main>
+</body>
+</html>

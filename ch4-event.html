@@ -1,0 +1,724 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.3 Event-Driven Architecture · สถาปัตยกรรมซอฟต์แวร์ 819710</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/toc.js"></script>
+<script src="assets/site.js"></script>
+</head>
+<body>
+<main><article class="content">
+
+<div class="chapter-kicker">บทที่ 4 · รูปแบบสถาปัตยกรรมซอฟต์แวร์</div>
+<h1>4.3 Event-Driven Architecture (EDA)</h1>
+<p class="lead">ถ้าไม่อยากให้ระบบต้องเรียกหากันตรง ๆ แล้วยืนรอคำตอบทุกครั้ง เราจะออกแบบให้ระบบทำงานร่วมกันได้อย่างไร หน้านี้พาไปรู้จักรูปแบบที่ใช้ "เหตุการณ์" เป็นตัวขับเคลื่อน ตั้งแต่ความหมาย องค์ประกอบ โครงสร้าง กระบวนการทำงาน ไปจนถึงการเปรียบเทียบกับ Request-Response และหลักในการตัดสินใจว่าเมื่อไรควรใช้</p>
+
+<div class="box bridge"><span class="box-title">🔗 เชื่อมจากหน้าก่อน</span>ในหัวข้อ 4.2 และ<a href="ch4-microservices-lab.html">ปฏิบัติการ Microservices</a> เราแยกระบบ CatCare Shop ออกเป็นบริการย่อยที่คุยกันผ่าน API ซึ่งเป็นการ "ส่งคำขอแล้วรอคำตอบ" เมื่อบริการมีจำนวนมากขึ้น การเรียกหากันตรง ๆ แบบนี้ทำให้บริการต้องรู้จักกันและต้องรอกัน หน้านี้จึงเสนออีกวิธีหนึ่ง คือให้บริการ "ประกาศเหตุการณ์" ออกไป แล้วให้ผู้ที่สนใจมารับไปทำงานเอง</div>
+
+<div class="box objectives"><span class="box-title">🎯 เมื่อจบหน้านี้ ผู้เรียนจะสามารถ</span>
+<ul>
+<li>อธิบายความหมายและแนวคิดสำคัญของ Event-Driven Architecture ด้วยภาษาของตนเอง</li>
+<li>ระบุองค์ประกอบของ EDA ได้ครบ ได้แก่ Event, Event Producer, Event Consumer, Event Broker / Message Broker และ Channel / Topic / Queue พร้อมยกตัวอย่าง</li>
+<li>อธิบายโครงสร้างแบบพื้นฐาน 3 ชั้น ส่วนเสริมในระบบขนาดใหญ่ และกระบวนการทำงาน 6 ขั้นตอนของ EDA</li>
+<li>อธิบาย Asynchronous Communication พร้อมข้อดีและข้อควรระวัง</li>
+<li>ยกตัวอย่าง Use Case ที่เหมาะกับ EDA และเปรียบเทียบ EDA กับ Request-Response Model ได้</li>
+<li>บอกข้อดี ข้อจำกัด และตัดสินใจได้ว่าระบบแบบใดควรใช้หรือไม่จำเป็นต้องใช้ EDA</li>
+</ul></div>
+
+<h2 id="s4-3-1">4.3.1 Event-Driven Architecture คืออะไร</h2>
+<div class="box key"><span class="box-title">📌 ความหมาย</span><b>Event-Driven Architecture (EDA)</b> คือรูปแบบสถาปัตยกรรมซอฟต์แวร์ที่ออกแบบให้ระบบทำงานโดยอาศัย <b>"เหตุการณ์" หรือ Event</b> เป็นตัวกระตุ้นการทำงานของส่วนต่าง ๆ ในระบบ</div>
+<p>พูดแบบง่าย ๆ คือ EDA เปลี่ยนวิธีคิดเรื่องการทำงานร่วมกันของระบบ จากการเรียกหากันตรง ๆ ตลอดเวลา มาเป็นการประกาศเหตุการณ์แล้วให้ผู้สนใจมารับไปทำเอง</p>
+<div class="grid-2">
+<div class="box"><span class="box-title">แนวคิดเดิม: เรียกหากันตรง ๆ</span>"A ต้องส่งคำขอไปหา B แล้วรอคำตอบจาก B" ระบบต้องเรียกหากันตรง ๆ ตลอดเวลา</div>
+<div class="box key"><span class="box-title">แนวคิดของ EDA: ประกาศเหตุการณ์</span>"เมื่อมีเหตุการณ์บางอย่างเกิดขึ้น ระบบจะประกาศเหตุการณ์นั้นออกมา แล้วระบบอื่นที่สนใจก็เข้ามารับไปประมวลผลเอง"</div>
+</div>
+
+<h3 id="h-bcef15c">ตัวอย่างแรก: ร้านค้าออนไลน์กับเหตุการณ์ OrderCreated</h3>
+<div class="box case"><span class="box-title">🧩 กรณีตัวอย่าง: การสั่งซื้อ 1 ครั้งในระบบร้านค้าออนไลน์</span>
+<ol>
+<li>ลูกค้ากดสั่งซื้อสินค้า</li>
+<li>ระบบสร้างเหตุการณ์ชื่อ <code>OrderCreated</code></li>
+<li>ระบบคลังสินค้าได้รับเหตุการณ์นี้แล้วเตรียมตัดสต็อก</li>
+<li>ระบบชำระเงินได้รับเหตุการณ์นี้แล้วเตรียมตรวจสอบการชำระ</li>
+<li>ระบบแจ้งเตือนได้รับเหตุการณ์นี้แล้วส่งอีเมลหรือ SMS</li>
+</ol>
+<p>จะเห็นว่า "การสั่งซื้อ 1 ครั้ง" ทำให้เกิดการทำงานต่อเนื่องหลายส่วน โดยไม่จำเป็นต้องให้ระบบหนึ่งเรียกอีกระบบหนึ่งแบบผูกติดกันตลอดเวลา</p></div>
+<p>สังเกตว่าในข้อ 3 ถึง 5 ทั้งสามระบบรับ<b>เหตุการณ์เดียวกัน</b> แต่นำไปทำงานคนละอย่างตามหน้าที่ของตน ตัวอย่างนี้จะกลับมาอีกหลายครั้งตลอดหน้านี้ เพราะใช้อธิบายได้ทั้งองค์ประกอบ โครงสร้าง และกระบวนการทำงานของ EDA</p>
+
+<h3 id="h-8dece72">แนวคิดสำคัญ 4 ข้อของ EDA</h3>
+<ul>
+<li>ระบบต่าง ๆ ควร<b>เชื่อมต่อกันแบบหลวม (Loose Coupling)</b></li>
+<li>การสื่อสารไม่จำเป็นต้องตอบกลับทันที</li>
+<li>ระบบสามารถตอบสนองต่อเหตุการณ์ได้อย่างยืดหยุ่น</li>
+<li>เหมาะกับระบบที่มีหลายบริการ หลายโมดูล หรือมีปริมาณงานจำนวนมาก</li>
+</ul>
+<p>แนวคิดข้อแรกคือ Loose Coupling เป็นหลักการเดียวกับที่เรียนใน<a href="ch2.html">บทที่ 2</a> ส่วนข้อที่สองคือเรื่อง Asynchronous Communication ซึ่งจะขยายความในหัวข้อ 4.3.6</p>
+
+<h3 id="h-76ead34">มอง EDA จากชีวิตประจำวัน: การประกาศเสียงตามสาย</h3>
+<div class="box analogy"><span class="box-title">💡 เปรียบเทียบให้เห็นภาพ: เสียงตามสายในมหาวิทยาลัย</span>
+<p>ลองนึกถึง "การประกาศเสียงตามสาย" ในมหาวิทยาลัย</p>
+<ul>
+<li>ฝ่ายประชาสัมพันธ์ประกาศว่า "วันนี้ห้อง A เปลี่ยนเป็นห้อง B"</li>
+<li>นักศึกษาได้ยินแล้วไปห้องใหม่</li>
+<li>อาจารย์ได้ยินแล้วไปสอนที่ห้องใหม่</li>
+<li>เจ้าหน้าที่ได้ยินแล้วไปติดป้าย</li>
+</ul>
+<p>ฝ่ายประชาสัมพันธ์ไม่ได้โทรแจ้งทีละคน แต่ประกาศ "เหตุการณ์" ออกไป แล้วผู้ที่เกี่ยวข้องก็ดำเนินการของตนเอง</p>
+<p><b>EDA ก็ทำงานคล้ายกัน คือมีผู้ประกาศเหตุการณ์ และมีผู้รับเหตุการณ์หลายคน</b></p></div>
+<p>เมื่อเทียบกับคำศัพท์ที่จะเรียนในหัวข้อถัดไป ฝ่ายประชาสัมพันธ์คือผู้ประกาศเหตุการณ์ (Producer) ข้อความ "ห้อง A เปลี่ยนเป็นห้อง B" คือเหตุการณ์ (Event) ระบบเสียงตามสายคือช่องทางกลาง ส่วนนักศึกษา อาจารย์ และเจ้าหน้าที่คือผู้รับเหตุการณ์ (Consumer) ที่ต่างคนต่างทำหน้าที่ของตน</p>
+
+<h2 id="s4-3-2">4.3.2 องค์ประกอบของ Event-Driven Architecture</h2>
+<p>โดยทั่วไป EDA ประกอบด้วยส่วนสำคัญ 5 ส่วน ตารางนี้ให้ภาพรวมก่อน แล้วหัวข้อย่อย 4.3.2.1 ถึง 4.3.2.5 จะอธิบายทีละส่วนพร้อมตัวอย่างครบทุกรายการ</p>
+<div class="table-wrap"><table>
+<thead><tr><th>องค์ประกอบ</th><th>คืออะไร</th><th>ตัวอย่าง</th></tr></thead>
+<tbody>
+<tr><td><b>Event</b></td><td>ข้อมูลที่บอกว่า "มีบางอย่างเกิดขึ้นแล้ว"</td><td><code>OrderCreated</code></td></tr>
+<tr><td><b>Event Producer</b></td><td>ส่วนที่สร้างหรือส่ง Event ออกมาเมื่อมีเหตุการณ์เกิดขึ้น</td><td>ระบบขายสินค้า สร้าง <code>OrderCreated</code></td></tr>
+<tr><td><b>Event Consumer</b></td><td>ส่วนที่รับ Event ไปประมวลผล</td><td>ระบบคลังสินค้า รับไปหักสต็อก</td></tr>
+<tr><td><b>Event Broker / Message Broker</b></td><td>ช่องทางกลางที่ใช้รับและกระจาย Event ระหว่าง Producer และ Consumer</td><td>Kafka, RabbitMQ</td></tr>
+<tr><td><b>Channel / Topic / Queue</b></td><td>กลไกในการจัดหมวดหมู่หรือเก็บ Event</td><td>Topic: orders</td></tr>
+</tbody></table></div>
+
+<h3 id="s4-3-2-1">4.3.2.1 Event: ข้อมูลที่บอกว่ามีบางอย่างเกิดขึ้นแล้ว</h3>
+<p><b>Event</b> คือข้อมูลที่บอกว่า "มีบางอย่างเกิดขึ้นแล้ว" ตัวอย่าง Event เช่น</p>
+<div class="table-wrap"><table>
+<thead><tr><th>ชื่อ Event</th><th>ความหมาย</th></tr></thead>
+<tbody>
+<tr><td><code>UserRegistered</code></td><td>มีผู้ใช้สมัครสมาชิกแล้ว</td></tr>
+<tr><td><code>OrderCreated</code></td><td>มีคำสั่งซื้อถูกสร้างแล้ว</td></tr>
+<tr><td><code>PaymentCompleted</code></td><td>การชำระเงินเสร็จแล้ว</td></tr>
+<tr><td><code>ItemShipped</code></td><td>สินค้าถูกจัดส่งแล้ว</td></tr>
+</tbody></table></div>
+<div class="box key"><span class="box-title">📌 Event เล่าสิ่งที่เกิดขึ้นแล้ว ไม่ใช่คำสั่ง</span>Event มักจะบอก "สิ่งที่เกิดขึ้นในอดีตอันใกล้" เช่น ไม่ใช่ "สร้างคำสั่งซื้อเดี๋ยวนี้" แต่เป็น "คำสั่งซื้อถูกสร้างแล้ว" สังเกตจากชื่อ Event ทั้ง 4 ตัวในตารางที่ลงท้ายด้วยกริยารูปอดีตทั้งหมด (Registered, Created, Completed, Shipped)</div>
+
+<h3 id="s4-3-2-2">4.3.2.2 Event Producer: ผู้สร้างและส่ง Event</h3>
+<p><b>Event Producer</b> คือส่วนที่สร้างหรือส่ง Event ออกมาเมื่อมีเหตุการณ์เกิดขึ้น ตัวอย่างเช่น</p>
+<ul>
+<li>ระบบสมัครสมาชิก สร้าง <code>UserRegistered</code></li>
+<li>ระบบขายสินค้า สร้าง <code>OrderCreated</code></li>
+<li>ระบบการเงิน สร้าง <code>PaymentCompleted</code></li>
+</ul>
+<p>Producer มีหน้าที่หลัก 3 อย่าง คือ</p>
+<ol class="steps">
+<li><b>ตรวจพบเหตุการณ์</b></li>
+<li><b>สร้างข้อมูล Event</b></li>
+<li><b>ส่ง Event ไปยังช่องทางกลาง</b></li>
+</ol>
+
+<h3 id="s4-3-2-3">4.3.2.3 Event Consumer: ผู้รับ Event ไปประมวลผล</h3>
+<p><b>Event Consumer</b> คือส่วนที่รับ Event ไปประมวลผล ตัวอย่างเช่น เมื่อเกิด <code>OrderCreated</code></p>
+<ul>
+<li>ระบบคลังสินค้าเป็น Consumer เพื่อหักสต็อก</li>
+<li>ระบบแจ้งเตือนเป็น Consumer เพื่อส่งข้อความ</li>
+<li>ระบบวิเคราะห์ข้อมูลเป็น Consumer เพื่อเก็บสถิติ</li>
+</ul>
+<p>Consumer ไม่จำเป็นต้องมีเพียงตัวเดียว <b>1 Event อาจมี Consumer หลายตัวได้</b></p>
+
+<h3 id="s4-3-2-4">4.3.2.4 Event Broker / Message Broker: ช่องทางกลาง</h3>
+<p><b>Event Broker</b> หรือ <b>Message Broker</b> คือช่องทางกลางที่ใช้รับและกระจาย Event ระหว่าง Producer และ Consumer</p>
+<div class="grid-2">
+<div class="box"><span class="box-title">ตัวอย่างเทคโนโลยีที่มักใช้</span>
+<ul>
+<li>Kafka</li>
+<li>RabbitMQ</li>
+<li>AWS EventBridge</li>
+<li>Azure Event Grid</li>
+<li>Google Pub/Sub</li>
+</ul></div>
+<div class="box key"><span class="box-title">หน้าที่ของ Broker</span>
+<ul>
+<li>รับ Event จาก Producer</li>
+<li>จัดเก็บชั่วคราว</li>
+<li>ส่งต่อให้ Consumer</li>
+<li>ช่วยให้ Producer กับ Consumer ไม่ต้องรู้จักกันโดยตรง</li>
+</ul></div>
+</div>
+<p>หน้าที่ข้อสุดท้ายคือสิ่งที่ทำให้ EDA เชื่อมต่อกันแบบหลวมได้จริง เพราะ Producer รู้จักเพียง Broker และ Consumer ก็รู้จักเพียง Broker เช่นกัน</p>
+
+<h3 id="s4-3-2-5">4.3.2.5 Channel / Topic / Queue: กลไกจัดหมวดหมู่และเก็บ Event</h3>
+<p><b>Channel / Topic / Queue</b> เป็นกลไกในการจัดหมวดหมู่หรือเก็บ Event โดยสองแบบที่ต้องแยกให้ออกคือ Queue และ Topic</p>
+<div class="table-wrap"><table>
+<thead><tr><th>กลไก</th><th>เหมาะกับงานแบบใด</th><th>ตัวอย่าง</th></tr></thead>
+<tbody>
+<tr><td><b>Queue</b></td><td>งานที่ต้องการให้ผู้รับมารับงานไปทำทีละรายการ</td><td>Queue: email-notification-queue</td></tr>
+<tr><td><b>Topic</b></td><td>การกระจาย Event ไปยังผู้รับหลายตัว</td><td>Topic: orders<br>Topic: payments</td></tr>
+</tbody></table></div>
+
+<details class="quiz"><summary>ลองคิด: ในตัวอย่างร้านค้าออนไลน์ของหัวข้อ 4.3.1 อะไรคือ Event และส่วนใดเป็น Consumer</summary><p>แนวคำตอบ: Event คือ <code>OrderCreated</code> ซึ่งบอกว่ามีคำสั่งซื้อถูกสร้างแล้ว ส่วน Consumer คือระบบคลังสินค้า (เตรียมตัดสต็อก) ระบบชำระเงิน (เตรียมตรวจสอบการชำระ) และระบบแจ้งเตือน (ส่งอีเมลหรือ SMS) ทั้งสามรับ Event เดียวกันไปทำงานคนละอย่าง ส่วนที่สร้าง Event นี้ขึ้นมาคือ Producer ซึ่งตามตัวอย่างในหัวข้อ 4.3.2.2 ได้แก่ระบบขายสินค้า</p></details>
+
+<h2 id="s4-3-3">4.3.3 โครงสร้างของ Event-Driven Architecture</h2>
+<p>เมื่อนำองค์ประกอบทั้งหมดมาวางต่อกัน ภาพรวมของโครงสร้าง EDA อธิบายได้ดังภาพต่อไปนี้</p>
+<figure><img src="images/ch4ev-structure-basic.jpg" alt="แผนภาพโครงสร้าง EDA: Producer ส่ง Event เข้า Event Broker / Message Queue / Topic แล้ว Broker กระจายต่อไปยัง Consumer 1, Consumer 2 และ Consumer 3" width="1379" height="920" loading="lazy">
+<figcaption>โครงสร้างภาพรวมของ EDA: Event ไหลจากซ้ายไปขวาผ่าน Broker เสมอ สังเกตว่าไม่มีลูกศรเส้นใดลากจาก Producer ไปหา Consumer โดยตรง</figcaption></figure>
+<p>ภาพนี้อ่านได้ 3 ประเด็นตามคำอธิบายใต้ภาพ</p>
+<ul>
+<li><b>Producer sends Event:</b> Producer (Sends Event) เป็นผู้ส่ง Event ออกมา</li>
+<li><b>Event Broker routes to Consumers:</b> Event Broker / Message Queue / Topic ที่อยู่ตรงกลาง เป็นผู้กระจาย Event ไปยัง Consumer</li>
+<li><b>Multiple Consumers can receive the same Event:</b> Consumer หลายตัว (ในภาพคือ Consumer 1, Consumer 2 และ Consumer 3) รับ Event เดียวกันได้</li>
+</ul>
+
+<h3 id="h-949ab59">โครงสร้างในระบบจริง: การสั่งซื้อสินค้าและ Consumer 3 บริการ</h3>
+<p>ในระบบจริง โครงสร้างเดียวกันนี้อาจมีหน้าตาดังภาพถัดไป ซึ่งเป็นตัวอย่างร้านค้าออนไลน์จากหัวข้อ 4.3.1 นั่นเอง</p>
+<figure><img src="images/ch4ev-structure-order.jpg" alt="แผนภาพระบบจริง: ลูกค้าสั่งซื้อ ระบบสร้าง Event ชื่อ OrderCreated ส่งเข้า Event Broker แล้วกระจายไปยัง Inventory Service, Payment Service และ Notification Service" width="1024" height="1195" loading="lazy" style="width:min(100%,560px)">
+<figcaption>อ่านจากบนลงล่าง: เหตุการณ์เกิดขึ้น สร้าง Event ส่งเข้า Broker แล้ว Broker กระจายให้ Consumer ทั้ง 3 บริการที่ทำงานคนละหน้าที่</figcaption></figure>
+<div class="table-wrap"><table>
+<thead><tr><th>ลำดับในภาพ</th><th>ข้อความในภาพ</th><th>ความหมาย</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Event Occurs: Customer Places Order</td><td>มีเหตุการณ์เกิดขึ้น คือลูกค้าสั่งซื้อสินค้า</td></tr>
+<tr><td>2</td><td>Create Event "OrderCreated"</td><td>ระบบสร้าง Event ชื่อ <code>OrderCreated</code></td></tr>
+<tr><td>3</td><td>Send Event to Event Broker (Event Broker / Message Queue / Topic)</td><td>ส่ง Event ไปยังช่องทางกลาง</td></tr>
+<tr><td>4</td><td>Inventory Service (Consumer): Update Stock</td><td>บริการคลังสินค้ารับ Event แล้วปรับปรุงสต็อก</td></tr>
+<tr><td>4</td><td>Payment Service (Consumer): Verify Payment</td><td>บริการชำระเงินรับ Event แล้วตรวจสอบการชำระเงิน</td></tr>
+<tr><td>4</td><td>Notification Service (Consumer): Send Email / SMS</td><td>บริการแจ้งเตือนรับ Event แล้วส่งอีเมลหรือ SMS</td></tr>
+</tbody></table></div>
+
+<h3 id="h-2c6e242">จุดเด่น 3 ข้อของโครงสร้างนี้</h3>
+<ol>
+<li><b>Producer ไม่ต้องรู้รายละเอียดของ Consumer</b><br>ระบบ Order Service ไม่จำเป็นต้องรู้ว่ามีใครจะรับ Event ไปใช้บ้าง</li>
+<li><b>เพิ่ม Consumer ใหม่ได้ง่าย</b><br>ถ้าวันหนึ่งอยากเพิ่มระบบ Analytics ก็เพียงให้ระบบนั้นมารับ Event เดิม</li>
+<li><b>ลดการพึ่งพากันโดยตรง</b><br>ระบบต่าง ๆ ไม่ต้องเรียก API หากันทุกครั้ง</li>
+</ol>
+
+<h3 id="h-c5086b7">โครงสร้างแบบพื้นฐาน: 3 ชั้นหลัก</h3>
+<p>EDA แบบพื้นฐานมักมี 3 ชั้นหลัก เรียงตามทางเดินของ Event</p>
+<div class="flow"><span>ชั้นที่ 1: Event Producer</span><b>→</b><span>ชั้นที่ 2: Event Channel หรือ Broker</span><b>→</b><span>ชั้นที่ 3: Event Consumer</span></div>
+<div class="table-wrap"><table>
+<thead><tr><th>ชั้น</th><th>ชื่อ</th><th>บทบาท</th></tr></thead>
+<tbody>
+<tr><td>ชั้นที่ 1</td><td><b>Event Producer</b></td><td>เป็นต้นทางของเหตุการณ์</td></tr>
+<tr><td>ชั้นที่ 2</td><td><b>Event Channel หรือ Broker</b></td><td>เป็นตัวกลางในการรับและส่งต่อ Event</td></tr>
+<tr><td>ชั้นที่ 3</td><td><b>Event Consumer</b></td><td>เป็นปลายทางที่นำ Event ไปใช้</td></tr>
+</tbody></table></div>
+
+<h3 id="h-e000ec6">โครงสร้างแบบขยาย: ส่วนเสริมในระบบขนาดใหญ่</h3>
+<p>ในระบบขนาดใหญ่ อาจมีส่วนเพิ่มจาก 3 ชั้นหลัก เช่น</p>
+<div class="table-wrap"><table>
+<thead><tr><th>ส่วนเสริม</th><th>มีไว้สำหรับ</th></tr></thead>
+<tbody>
+<tr><td><b>Event Store</b></td><td>เก็บเหตุการณ์ย้อนหลัง</td></tr>
+<tr><td><b>Monitoring</b></td><td>ติดตามว่า Event ถูกส่งสำเร็จหรือไม่</td></tr>
+<tr><td><b>Retry Mechanism</b></td><td>ส่งซ้ำเมื่อเกิดข้อผิดพลาด</td></tr>
+<tr><td><b>Dead Letter Queue</b></td><td>เก็บ Event ที่ประมวลผลไม่สำเร็จ</td></tr>
+</tbody></table></div>
+<p>ส่วนเสริมทั้ง 4 อย่างนี้มีไว้รับมือกับคำถามว่า "ถ้า Event ส่งไม่ถึงหรือประมวลผลไม่สำเร็จ จะรู้และแก้ไขได้อย่างไร" ซึ่งจะพบอีกครั้งในข้อจำกัดของ EDA (หัวข้อ 4.3.10) และในภาพระบบ CatCare Shop (หัวข้อ 4.3.15)</p>
+
+<h2 id="s4-3-4">4.3.4 กระบวนการของ Event-Driven Architecture</h2>
+<p>โครงสร้างบอกว่า "มีอะไรอยู่ตรงไหน" ส่วนกระบวนการบอกว่า "อะไรเกิดก่อนเกิดหลัง" กระบวนการทำงานของ EDA มักเป็นลำดับ 6 ขั้นตอนดังนี้ โดยใช้ตัวอย่างการสั่งซื้อสินค้าเรื่องเดิมตลอดทั้ง 6 ขั้น</p>
+<div class="flow"><span>1 มีเหตุการณ์เกิดขึ้น</span><b>→</b><span>2 Producer สร้าง Event</span><b>→</b><span>3 ส่ง Event ไปยัง Broker</span><b>→</b><span>4 Consumer รับ Event</span><b>→</b><span>5 Consumer ประมวลผล</span><b>→</b><span>6 อาจเกิด Event ใหม่</span></div>
+
+<h3 id="h-74788f2">ขั้นตอนที่ 1: มีเหตุการณ์เกิดขึ้นในระบบ</h3>
+<p>ตัวอย่างเช่น ลูกค้ากดปุ่ม "สั่งซื้อสินค้า"</p>
+
+<h3 id="h-9160173">ขั้นตอนที่ 2: Producer สร้าง Event</h3>
+<p>ระบบคำสั่งซื้อสร้าง Event เช่น</p>
+<div class="code-title">ตัวอย่างข้อมูล Event: OrderCreated</div>
+<pre><code>{
+  "eventName": "OrderCreated",
+  "orderId": "ORD1001",
+  "customerId": "C001",
+  "totalAmount": 2500,
+  "timestamp": "2026-03-13T10:15:00"
+}</code></pre>
+<p>Event นี้เขียนในรูปแบบ JSON และอ่านได้ทีละบรรทัดดังนี้</p>
+<div class="table-wrap"><table>
+<thead><tr><th>ฟิลด์</th><th>ค่าในตัวอย่าง</th><th>บอกอะไร</th></tr></thead>
+<tbody>
+<tr><td><code>eventName</code></td><td>"OrderCreated"</td><td>ชื่อของเหตุการณ์ คือมีคำสั่งซื้อถูกสร้างแล้ว</td></tr>
+<tr><td><code>orderId</code></td><td>"ORD1001"</td><td>รหัสคำสั่งซื้อที่ถูกสร้าง</td></tr>
+<tr><td><code>customerId</code></td><td>"C001"</td><td>รหัสลูกค้าผู้สั่งซื้อ (ผู้เกี่ยวข้อง)</td></tr>
+<tr><td><code>totalAmount</code></td><td>2500</td><td>ยอดรวมของคำสั่งซื้อ (รายละเอียดที่จำเป็น)</td></tr>
+<tr><td><code>timestamp</code></td><td>"2026-03-13T10:15:00"</td><td>เวลาที่เหตุการณ์เกิด คือวันที่ 13 มีนาคม 2026 เวลา 10:15:00</td></tr>
+</tbody></table></div>
+
+<h3 id="h-cb897d5">ขั้นตอนที่ 3: ส่ง Event ไปยัง Broker</h3>
+<p>Producer ส่ง Event ไปยัง queue หรือ topic กลาง</p>
+
+<h3 id="h-d53893f">ขั้นตอนที่ 4: Consumer รับ Event</h3>
+<p>Consumer ที่ subscribe (สมัครรับ) ไว้จะได้รับ Event นี้ ตัวอย่างเช่น</p>
+<ul>
+<li>Inventory Service รับ Event เพื่อหักสต็อก</li>
+<li>Notification Service รับ Event เพื่อส่งอีเมล</li>
+<li>Analytics Service รับ Event เพื่อบันทึกยอดขาย</li>
+</ul>
+
+<h3 id="h-f036bd8">ขั้นตอนที่ 5: Consumer ประมวลผลตามหน้าที่</h3>
+<p>แต่ละ Consumer ทำงานของตัวเองโดยอิสระ</p>
+
+<h3 id="h-43798c8">ขั้นตอนที่ 6: อาจเกิด Event ใหม่ต่อเนื่อง</h3>
+<p>เมื่อ Payment Service ชำระเงินสำเร็จ อาจปล่อย Event ใหม่ชื่อ <code>PaymentCompleted</code> จากนั้นระบบอื่นก็ทำงานต่อ เช่น</p>
+<ul>
+<li>Shipping Service เตรียมจัดส่ง</li>
+<li>Loyalty Service เพิ่มคะแนนสะสม</li>
+</ul>
+<div class="flow"><span>OrderCreated</span><b>→</b><span>Payment Service ชำระเงินสำเร็จ</span><b>→</b><span>PaymentCompleted</span><b>→</b><span>Shipping Service เตรียมจัดส่ง · Loyalty Service เพิ่มคะแนนสะสม</span></div>
+<div class="box key"><span class="box-title">📌 ห่วงโซ่ของเหตุการณ์</span>จึงเห็นได้ว่า EDA มักทำให้เกิด <b>"ห่วงโซ่ของเหตุการณ์"</b> กล่าวคือ Consumer ของ Event หนึ่ง กลายเป็น Producer ของ Event ถัดไปได้ ในขั้นตอนที่ 6 นี้ Payment Service เป็นทั้งผู้รับเหตุการณ์และผู้ปล่อย <code>PaymentCompleted</code></div>
+
+<details class="quiz"><summary>ลองคิด: ถ้าวันหนึ่งต้องการให้ระบบ Analytics บันทึกยอดขายทุกครั้งที่มีคำสั่งซื้อ ต้องแก้ไขระบบคำสั่งซื้อหรือไม่</summary><p>แนวคำตอบ: ไม่จำเป็น ตามจุดเด่นข้อ 2 ของโครงสร้าง EDA (หัวข้อ 4.3.3) เพียงให้ระบบ Analytics มารับ Event เดิมคือ <code>OrderCreated</code> เท่านั้น เพราะ Producer ไม่ต้องรู้ว่ามีใครจะรับ Event ไปใช้บ้าง</p></details>
+
+<h2 id="s4-3-5">4.3.5 เจาะลึก Event, Producer และ Consumer</h2>
+<p>หัวข้อนี้เป็น<b>แกนกลางของ EDA</b> จึงควรเข้าใจให้ชัด หัวข้อ 4.3.2 แนะนำทั้งสามอย่างไว้แล้วในฐานะองค์ประกอบ หัวข้อนี้ลงรายละเอียดเพิ่มว่า Event ที่ดีเป็นอย่างไร และ Producer กับ Consumer ทำหน้าที่อะไรบ้าง พร้อมตัวอย่างจากระบบมหาวิทยาลัยและระบบ IoT</p>
+
+<h3 id="s4-3-5-1">4.3.5.1 Event คืออะไร และ Event ที่ดีเป็นอย่างไร</h3>
+<p><b>Event</b> คือข้อมูลที่อธิบายว่า "อะไรเกิดขึ้น"</p>
+<div class="grid-2">
+<div class="box key"><span class="box-title">Event ที่ดีควรมีลักษณะดังนี้</span>
+<ul class="checklist">
+<li>มีชื่อชัดเจน</li>
+<li>บอกเหตุการณ์ที่เกิดขึ้นแล้ว</li>
+<li>มีข้อมูลเพียงพอให้ Consumer ใช้งาน</li>
+<li>ไม่มากเกินไปจนหนักระบบ</li>
+</ul></div>
+<div class="box"><span class="box-title">ตัวอย่างข้อมูลใน Event</span>
+<ul>
+<li>รหัสเหตุการณ์</li>
+<li>เวลาที่เกิด</li>
+<li>ผู้เกี่ยวข้อง</li>
+<li>รายละเอียดที่จำเป็น</li>
+</ul></div>
+</div>
+<p>ตัวอย่าง Event ที่ดี ได้แก่ <code>StudentRegistered</code>, <code>InvoiceGenerated</code> และ <code>PaymentFailed</code> ทั้งสามชื่ออ่านแล้วรู้ทันทีว่าเกิดอะไรขึ้นกับสิ่งใด และเป็นเรื่องที่เกิดขึ้นแล้วทั้งสิ้น</p>
+
+<div class="box case"><span class="box-title">🧩 กรณีตัวอย่าง: Event ในระบบมหาวิทยาลัย</span>
+<p>เมื่อมีนักศึกษาลงทะเบียนเรียนสำเร็จ Event อาจเป็น</p>
+<pre><code>{
+  "eventName": "CourseEnrollmentCompleted",
+  "studentId": "65010001",
+  "courseId": "CS301",
+  "semester": "1/2026",
+  "timestamp": "2026-03-13T09:00:00"
+}</code></pre>
+<p>Consumer ที่อาจสนใจ Event นี้ ได้แก่</p>
+<ul>
+<li>ระบบการเงิน</li>
+<li>ระบบตารางเรียน</li>
+<li>ระบบรายงานสถิติ</li>
+</ul></div>
+<p>เมื่อเทียบกับลักษณะของ Event ที่ดี จะเห็นว่า Event นี้มีชื่อชัดเจน (<code>CourseEnrollmentCompleted</code> คือการลงทะเบียนรายวิชาเสร็จสมบูรณ์แล้ว) มีผู้เกี่ยวข้อง (<code>studentId</code> "65010001") มีรายละเอียดที่จำเป็น (<code>courseId</code> "CS301" และ <code>semester</code> "1/2026") และมีเวลาที่เกิด (<code>timestamp</code> "2026-03-13T09:00:00") โดยไม่ได้ใส่ข้อมูลอื่นเกินจำเป็น</p>
+
+<h3 id="s4-3-5-2">4.3.5.2 Producer คืออะไร</h3>
+<p><b>Producer</b> คือระบบหรือโมดูลที่เป็นต้นกำเนิด Event</p>
+<div class="grid-2">
+<div class="box key"><span class="box-title">Producer มีหน้าที่</span>
+<ul>
+<li>ตรวจจับว่าเหตุการณ์เกิดขึ้นแล้ว</li>
+<li>สร้างข้อมูล Event</li>
+<li>ส่งออกไปยัง Broker</li>
+</ul></div>
+<div class="box"><span class="box-title">ตัวอย่าง Producer</span>
+<ul>
+<li>ระบบรับสมัครนักศึกษา</li>
+<li>ระบบลงทะเบียนเรียน</li>
+<li>ระบบขายสินค้า</li>
+<li>ระบบ IoT เซนเซอร์</li>
+</ul></div>
+</div>
+<div class="box case"><span class="box-title">🧩 กรณีตัวอย่าง: เซนเซอร์อุณหภูมิในห้องเซิร์ฟเวอร์</span>เมื่อเครื่องตรวจจับอุณหภูมิในห้องเซิร์ฟเวอร์อ่านค่าได้เกิน 40 องศา Producer อาจส่ง Event ชื่อ <code>HighTemperatureDetected</code></div>
+
+<h3 id="s4-3-5-3">4.3.5.3 Consumer คืออะไร</h3>
+<p><b>Consumer</b> คือระบบที่รอรับ Event และทำงานบางอย่างเมื่อ Event มาถึง Consumer อาจมีหน้าที่ เช่น</p>
+<ul>
+<li>คำนวณ</li>
+<li>บันทึกข้อมูล</li>
+<li>แจ้งเตือน</li>
+<li>เรียกใช้กระบวนการอื่นต่อ</li>
+</ul>
+<div class="box case"><span class="box-title">🧩 กรณีตัวอย่าง (ต่อ): ใครรับ HighTemperatureDetected ไปทำอะไร</span>
+<p>เมื่อเกิด <code>HighTemperatureDetected</code> Consumer อาจมีหลายตัว</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Consumer</th><th>สิ่งที่ทำเมื่อได้รับ Event</th></tr></thead>
+<tbody>
+<tr><td>ระบบแจ้งเตือน</td><td>ส่ง SMS หาเจ้าหน้าที่</td></tr>
+<tr><td>ระบบควบคุม</td><td>เปิดเครื่องปรับอากาศเพิ่ม</td></tr>
+<tr><td>ระบบบันทึกเหตุการณ์</td><td>เก็บ log ลงฐานข้อมูล</td></tr>
+</tbody></table></div></div>
+<div class="box key"><span class="box-title">📌 จุดสำคัญ</span>Consumer ไม่จำเป็นต้องทำงานเหมือนกัน แต่ละตัวรับ Event เดียวกันไปใช้ต่างวัตถุประสงค์ได้</div>
+<p>ตัวอย่างนี้ยังตรงกับหน้าที่ของ Consumer ที่กล่าวไว้ข้างต้นด้วย ระบบแจ้งเตือนทำหน้าที่ "แจ้งเตือน" ระบบบันทึกเหตุการณ์ทำหน้าที่ "บันทึกข้อมูล" ส่วนระบบควบคุมสั่งให้อุปกรณ์อื่นทำงานต่อ คือเปิดเครื่องปรับอากาศเพิ่ม</p>
+
+<h2 id="s4-3-6">4.3.6 Asynchronous Communication: การสื่อสารแบบไม่ต้องรอคำตอบทันที</h2>
+<div class="box key"><span class="box-title">📌 ความหมาย</span><b>Asynchronous Communication</b> คือการสื่อสารแบบไม่ต้องรอคำตอบทันที</div>
+<div class="grid-2">
+<div class="box"><span class="box-title">ระบบแบบดั้งเดิม</span>หาก A ส่งคำขอไป B แล้ว A มักต้อง "รอ" ว่า B จะตอบเมื่อไร</div>
+<div class="box key"><span class="box-title">EDA มักใช้การสื่อสารแบบ asynchronous</span>
+<ul>
+<li>A ส่ง Event ออกไปก่อน</li>
+<li>แล้ว A ทำงานต่อได้เลย</li>
+<li>ส่วน B, C, D จะมารับ Event ไปทำเมื่อพร้อม</li>
+</ul></div>
+</div>
+<div class="box analogy"><span class="box-title">💡 เปรียบเทียบให้เห็นภาพ: เหมือนการส่งอีเมล</span>
+<ul>
+<li>ผู้ส่งส่งอีเมลแล้วไม่ต้องยืนรอหน้ากล่องจดหมาย</li>
+<li>ผู้รับเปิดอ่านเมื่อสะดวก</li>
+</ul>
+นี่คือแนวคิดแบบ asynchronous</div>
+
+<h3 id="h-712cfc3">ข้อดี 4 ข้อของ Asynchronous Communication</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>ข้อดี</th><th>คำอธิบาย</th></tr></thead>
+<tbody>
+<tr><td><b>1. ลดการรอคอย</b></td><td>ระบบต้นทางไม่ต้องรอคำตอบจากทุกระบบปลายทาง</td></tr>
+<tr><td><b>2. รองรับผู้ใช้จำนวนมากได้ดีขึ้น</b></td><td>เมื่อมีคำขอจำนวนมาก ระบบไม่ค้างง่ายเพราะไม่ต้องเชื่อมต่อค้างไว้ตลอด</td></tr>
+<tr><td><b>3. ทนทานต่อความล้มเหลวบางส่วน</b></td><td>ถ้า Consumer ตัวหนึ่งช้า ระบบต้นทางยังทำงานต่อได้</td></tr>
+<tr><td><b>4. ขยายระบบได้ง่าย</b></td><td>เพิ่ม Consumer ใหม่ได้โดยไม่กระทบ Producer มาก</td></tr>
+</tbody></table></div>
+
+<h3 id="h-7356b58">ข้อควรระวังของการสื่อสารแบบ asynchronous</h3>
+<div class="box warn"><span class="box-title">⚠️ ข้อควรระวัง</span>แม้ asynchronous จะมีข้อดีมาก แต่ก็มีความซับซ้อนเพิ่มขึ้น เช่น
+<ul>
+<li>การติดตามลำดับเหตุการณ์ยากขึ้น</li>
+<li>การ debug ซับซ้อนขึ้น</li>
+<li>ข้อมูลอาจยังไม่อัปเดตพร้อมกันทันทีทุกระบบ</li>
+<li>ต้องจัดการเรื่อง retry (การลองทำซ้ำ) และ duplicate event (เหตุการณ์ที่ซ้ำกัน)</li>
+</ul></div>
+
+<h3 id="h-101adec">ตัวอย่าง asynchronous ในระบบอีคอมเมิร์ซ</h3>
+<div class="box case"><span class="box-title">🧩 กรณีตัวอย่าง: เมื่อลูกค้าสั่งซื้อสินค้า</span>
+<ol>
+<li>ระบบ Order รับคำสั่งซื้อทันที</li>
+<li>จากนั้นส่ง Event ออกไป</li>
+<li>ระบบอื่นค่อยทำงานตามหลัง</li>
+</ol>
+<p>ลูกค้าจึงไม่ต้องรอให้ทุกระบบทำงานเสร็จก่อนจึงจะเห็นผลการสั่งซื้อ</p></div>
+
+<h2 id="s4-3-7">4.3.7 Use Case ของ Event-Driven</h2>
+<p><b>EDA ไม่ได้เหมาะกับทุกระบบ แต่เหมาะมากกับบางลักษณะงาน</b> หัวข้อนี้ยกตัวอย่างงาน 5 กลุ่มที่ EDA เหมาะมาก ขณะอ่านให้สังเกตว่าทุกกลุ่มมีลักษณะร่วมกันอย่างไร แล้วเทียบกับข้อสรุปท้ายหัวข้อ</p>
+
+<h3 id="s4-3-7-1">4.3.7.1 ระบบ E-Commerce</h3>
+<p>ตัวอย่าง Use Case ในระบบ E-Commerce ได้แก่</p>
+<ul>
+<li>สั่งซื้อสินค้า</li>
+<li>ชำระเงิน</li>
+<li>ตัดสต็อก</li>
+<li>แจ้งเตือนลูกค้า</li>
+<li>ออกรายงาน</li>
+</ul>
+<p>เหตุการณ์เดียว เช่น <code>OrderCreated</code> สามารถกระจายไปยังหลายระบบได้</p>
+
+<h3 id="s4-3-7-2">4.3.7.2 ระบบแจ้งเตือน</h3>
+<p>เมื่อมีเหตุการณ์บางอย่างเกิดขึ้น เช่น</p>
+<ul>
+<li>มีผู้เข้าสู่ระบบผิดพลาดหลายครั้ง</li>
+<li>สินค้าใกล้หมด</li>
+<li>ระบบมี CPU สูงผิดปกติ</li>
+</ul>
+<p>EDA เหมาะมากเพราะต้องตอบสนองต่อเหตุการณ์อย่างรวดเร็ว</p>
+
+<h3 id="s4-3-7-3">4.3.7.3 ระบบ IoT</h3>
+<p>อุปกรณ์ IoT มักส่งข้อมูลเป็นเหตุการณ์ต่อเนื่อง เช่น</p>
+<ul>
+<li>อุณหภูมิสูงเกินกำหนด</li>
+<li>ประตูถูกเปิด</li>
+<li>ความชื้นต่ำเกินไป</li>
+</ul>
+<p>ระบบกลางรับ Event แล้วค่อยส่งต่อให้ระบบควบคุมหรือแจ้งเตือน เหมือนตัวอย่าง <code>HighTemperatureDetected</code> ในหัวข้อ 4.3.5</p>
+
+<h3 id="s4-3-7-4">4.3.7.4 ระบบธนาคารหรือการเงิน</h3>
+<p>ตัวอย่างเหตุการณ์ เช่น</p>
+<ul>
+<li>โอนเงินสำเร็จ</li>
+<li>ชำระบิลสำเร็จ</li>
+<li>ตรวจพบธุรกรรมน่าสงสัย</li>
+</ul>
+<p>หลายระบบสามารถตอบสนองต่อ Event เดียวกันได้ เช่น ระบบบัญชี ระบบแจ้งเตือน ระบบตรวจสอบทุจริต</p>
+
+<h3 id="s4-3-7-5">4.3.7.5 ระบบมหาวิทยาลัย</h3>
+<p>ตัวอย่างในบริบทที่นักศึกษาคุ้นเคย เมื่อมี Event <code>StudentGraduated</code> (นักศึกษาสำเร็จการศึกษาแล้ว) Consumer ที่เกี่ยวข้องอาจเป็น</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Consumer</th><th>สิ่งที่ทำเมื่อได้รับ StudentGraduated</th></tr></thead>
+<tbody>
+<tr><td>ระบบทะเบียน</td><td>อัปเดตสถานะ</td></tr>
+<tr><td>ระบบห้องสมุด</td><td>ตรวจสอบการคืนหนังสือ</td></tr>
+<tr><td>ระบบการเงิน</td><td>ตรวจสอบค่าธรรมเนียมคงค้าง</td></tr>
+<tr><td>ระบบศิษย์เก่า</td><td>เพิ่มข้อมูลเข้าสู่ฐานข้อมูลศิษย์เก่า</td></tr>
+</tbody></table></div>
+
+<h3 id="h-3d88a4c">ข้อสรุปจาก Use Case: EDA เหมาะเมื่อใด</h3>
+<div class="box key"><span class="box-title">📌 สรุปว่า EDA เหมาะเมื่อ</span>
+<ul>
+<li>มีหลายระบบที่ต้องตอบสนองต่อเหตุการณ์เดียวกัน</li>
+<li>ต้องการลดการเชื่อมต่อแบบแน่น</li>
+<li>ต้องรองรับงานจำนวนมาก</li>
+<li>ต้องการระบบที่ขยายตัวได้ดี</li>
+</ul></div>
+
+<h2 id="s4-3-8">4.3.8 เปรียบเทียบกับ Request-Response Model</h2>
+<p>เพื่อให้เห็นว่า EDA ต่างจากวิธีที่คุ้นเคยอย่างไร ต้องรู้จักคู่เปรียบเทียบก่อน <b>Request-Response Model</b> คือรูปแบบที่ระบบหนึ่งส่งคำขอไปยังอีกระบบหนึ่ง แล้วรอคำตอบกลับ ตัวอย่างเช่น</p>
+<ul>
+<li>Browser ส่ง request ไปยัง server</li>
+<li>Server ประมวลผลแล้วตอบ response กลับ</li>
+</ul>
+<p>นี่เป็นรูปแบบที่ใช้กันมากในเว็บและ API ทั่วไป รวมถึง REST API ที่ใช้ในหัวข้อ <a href="ch4-microservices.html">4.2 Microservices</a></p>
+
+<h3 id="s4-3-8-1">4.3.8.1 ลักษณะของ Request-Response</h3>
+<p>โครงสร้างพื้นฐานคือ Client ส่ง Request ไปยัง Server แล้ว Server ส่ง Response กลับมายัง Client</p>
+<pre><code>Client ---&gt; Request ---&gt; Server
+Client &lt;--- Response --- Server</code></pre>
+<p>ตัวอย่าง</p>
+<ol>
+<li>ผู้ใช้กดดูข้อมูลสินค้า</li>
+<li>Browser ส่ง request ไปยัง Product API</li>
+<li>Server ส่งข้อมูลสินค้ากลับมา</li>
+</ol>
+<p>รูปแบบนี้เหมาะกับงานที่ต้องการ <b>"คำตอบทันที"</b></p>
+
+<h3 id="s4-3-8-2">4.3.8.2 ลักษณะของ Event-Driven</h3>
+<p>โครงสร้างพื้นฐานคือ Producer ส่ง Event ผ่าน Event Broker ไปยัง Consumer</p>
+<pre><code>Producer ---&gt; Event Broker ---&gt; Consumer</code></pre>
+<p>ตัวอย่าง</p>
+<ol>
+<li>ผู้ใช้สั่งซื้อสินค้า</li>
+<li>Order Service ส่ง <code>OrderCreated</code></li>
+<li>ระบบอื่น ๆ รับไปทำงานต่อ</li>
+</ol>
+<p>รูปแบบนี้เหมาะกับงานที่ <b>"ไม่จำเป็นต้องตอบทุกอย่างทันที"</b> และมีหลายระบบที่เกี่ยวข้อง</p>
+<p>ข้อแตกต่างที่เห็นได้จากโครงสร้างทั้งสอง คือแบบ Request-Response มีลูกศรย้อนกลับ (Response) ที่ผู้ส่งต้องรอ ส่วนแบบ Event-Driven ลูกศรไปทางเดียวและมี Event Broker คั่นกลาง ผู้ส่งจึงไม่ต้องรอและไม่ต้องรู้จักผู้รับ</p>
+
+<h3 id="s4-3-8-3">4.3.8.3 ตารางเปรียบเทียบ Request-Response กับ Event-Driven</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>ประเด็น</th><th>Request-Response Model</th><th>Event-Driven Architecture</th></tr></thead>
+<tbody>
+<tr><td>รูปแบบการสื่อสาร</td><td>ส่งคำขอและรอคำตอบ</td><td>ส่งเหตุการณ์แล้วให้ระบบอื่นรับไปทำ</td></tr>
+<tr><td>การรอผลลัพธ์</td><td>มักต้องรอทันที</td><td>มักไม่ต้องรอทันที</td></tr>
+<tr><td>ความสัมพันธ์ระหว่างระบบ</td><td>ค่อนข้างผูกกันมากกว่า</td><td>หลวมกว่า</td></tr>
+<tr><td>ความเหมาะสม</td><td>งานถาม-ตอบ, ดึงข้อมูล, API ทั่วไป</td><td>งานที่มีหลายระบบตอบสนองต่อเหตุการณ์</td></tr>
+<tr><td>การขยายระบบ</td><td>อาจซับซ้อนขึ้นเมื่อมีหลายระบบ</td><td>เพิ่ม Consumer ได้ง่าย</td></tr>
+<tr><td>ความซับซ้อนในการติดตาม</td><td>ง่ายกว่า</td><td>ยากกว่า</td></tr>
+<tr><td>ความเร็วในการตอบผู้ใช้</td><td>เหมาะกับการตอบทันที</td><td>เหมาะกับงานเบื้องหลัง</td></tr>
+<tr><td>การรองรับโหลดสูง</td><td>ดีในบางกรณี</td><td>ดีมากในงานที่เป็นกระแสเหตุการณ์จำนวนมาก</td></tr>
+</tbody></table></div>
+<p>ตารางนี้ไม่ได้บอกว่าแบบใดดีกว่า แต่บอกว่าแต่ละแบบถนัดคนละเรื่อง Request-Response ติดตามการทำงานได้ง่ายกว่าและเหมาะกับการตอบผู้ใช้ทันที ส่วน Event-Driven เชื่อมระบบกันหลวมกว่า เพิ่ม Consumer ได้ง่าย และรับกระแสเหตุการณ์จำนวนมากได้ดี แถว "ความซับซ้อนในการติดตาม" ที่ Event-Driven ยากกว่านั้น ตรงกับข้อควรระวังของ asynchronous ในหัวข้อ 4.3.6</p>
+
+<h3 id="s4-3-8-4">4.3.8.4 ตัวอย่างเปรียบเทียบจากระบบเดียวกัน: ระบบสั่งซื้อสินค้า</h3>
+<p>ลองดูงานเดียวกัน คือการสั่งซื้อสินค้า 1 ครั้งที่เกี่ยวข้องกับ Payment Service, Inventory Service และ Notification Service แล้วเทียบวิธีทำงานทั้งสองแบบ</p>
+<div class="grid-2">
+<div class="box"><span class="box-title">กรณีที่ 1: Request-Response (ระบบสั่งซื้อสินค้าแบบเดิม)</span>
+<ol>
+<li>Order Service เรียก Payment Service</li>
+<li>รอผลจาก Payment Service</li>
+<li>Order Service เรียก Inventory Service</li>
+<li>รอผลจาก Inventory Service</li>
+<li>Order Service เรียก Notification Service</li>
+<li>รอผลจาก Notification Service</li>
+</ol>
+<p><b>ข้อเสียคือ</b></p>
+<ul>
+<li>ถ้าระบบใดระบบหนึ่งช้า ทั้งกระบวนการช้า</li>
+<li>Order Service ต้องรู้จักทุกบริการ</li>
+<li>ระบบผูกกันค่อนข้างแน่น</li>
+</ul></div>
+<div class="box key"><span class="box-title">กรณีที่ 2: Event-Driven (ระบบสั่งซื้อสินค้าแบบ EDA)</span>
+<ol>
+<li>Order Service สร้างคำสั่งซื้อ</li>
+<li>ส่ง Event <code>OrderCreated</code></li>
+<li>Payment Service รับ Event ไปทำงาน</li>
+<li>Inventory Service รับ Event ไปทำงาน</li>
+<li>Notification Service รับ Event ไปทำงาน</li>
+</ol>
+<p><b>ข้อดีคือ</b></p>
+<ul>
+<li>Order Service ไม่ต้องเรียกทุกระบบเอง</li>
+<li>ระบบอื่นทำงานแยกกัน</li>
+<li>เพิ่มบริการใหม่ได้ง่าย เช่น Fraud Detection Service</li>
+</ul></div>
+</div>
+<p>ในกรณีที่ 1 Order Service ต้องเรียกและรอสลับกันไปถึง 3 รอบ (6 ขั้น) ส่วนในกรณีที่ 2 งานของ Order Service จบที่ขั้นที่ 2 คือส่ง Event ออกไป ขั้นที่ 3 ถึง 5 เป็นงานที่แต่ละบริการรับไปทำเอง</p>
+
+<h3 id="h-b5c25e3">กรณีศึกษา: ระบบลงทะเบียนเรียนของมหาวิทยาลัย</h3>
+<div class="box case"><span class="box-title">🧩 กรณีศึกษา: นักศึกษาลงทะเบียนเรียนวิชา "Software Architecture" สำเร็จ</span>
+<p>สมมติว่านักศึกษาลงทะเบียนเรียนวิชา "Software Architecture" สำเร็จ มีระบบที่เกี่ยวข้อง 4 ระบบ คือระบบการเงิน ระบบตารางเรียน ระบบรายงาน และระบบแจ้งเตือน</p>
+<div class="grid-2">
+<div class="box"><span class="box-title">แบบ Request-Response</span>
+<p>ระบบลงทะเบียนต้องเรียกไปยัง</p>
+<ul>
+<li>ระบบการเงิน</li>
+<li>ระบบตารางเรียน</li>
+<li>ระบบรายงาน</li>
+<li>ระบบแจ้งเตือน</li>
+</ul>
+<p>ถ้าระบบใดล่ม อาจทำให้การลงทะเบียนมีปัญหา</p></div>
+<div class="box key"><span class="box-title">แบบ Event-Driven</span>
+<p>ระบบลงทะเบียนเพียงแค่ส่ง Event: <code>CourseEnrollmentCompleted</code> จากนั้นระบบอื่นรับไปทำเอง</p>
+<ul>
+<li>ระบบการเงิน ตรวจสอบค่าใช้จ่าย</li>
+<li>ระบบตารางเรียน เพิ่มรายวิชา</li>
+<li>ระบบแจ้งเตือน ส่งข้อความยืนยัน</li>
+<li>ระบบรายงาน เก็บสถิติการลงทะเบียน</li>
+</ul></div>
+</div>
+<p>วิธีแบบ Event-Driven ยืดหยุ่นกว่า และเหมาะกับระบบที่มีหลายหน่วยงานใช้งานร่วมกัน</p></div>
+<p>Event ที่ใช้ในกรณีศึกษานี้คือ <code>CourseEnrollmentCompleted</code> ตัวเดียวกับที่เห็นข้อมูลแบบ JSON ในหัวข้อ 4.3.5.1</p>
+
+<details class="quiz"><summary>ลองคิด: ผู้ใช้กดดูข้อมูลสินค้า กับ ผู้ใช้สั่งซื้อสินค้า งานใดเหมาะกับ Request-Response และงานใดเหมาะกับ Event-Driven</summary><p>แนวคำตอบ: การกดดูข้อมูลสินค้าเหมาะกับ Request-Response เพราะเป็นงานถาม-ตอบและดึงข้อมูลที่ผู้ใช้ต้องการ "คำตอบทันที" (Browser ส่ง request ไปยัง Product API แล้ว Server ส่งข้อมูลสินค้ากลับมา) ส่วนการสั่งซื้อสินค้ามีหลายระบบเกี่ยวข้องและ "ไม่จำเป็นต้องตอบทุกอย่างทันที" จึงเหมาะกับ Event-Driven โดย Order Service ส่ง <code>OrderCreated</code> แล้วระบบอื่น ๆ รับไปทำงานต่อ</p></details>
+
+<h2 id="s4-3-9">4.3.9 ข้อดีของ Event-Driven Architecture</h2>
+<p>เมื่อรวมสิ่งที่เห็นจากโครงสร้าง กระบวนการ และการเปรียบเทียบ ข้อดีของ EDA สรุปได้ 5 ข้อ</p>
+<div class="table-wrap"><table>
+<thead><tr><th>ข้อดี</th><th>คำอธิบาย</th></tr></thead>
+<tbody>
+<tr><td><b>1. ลดการพึ่งพากันของระบบ</b></td><td>Producer ไม่จำเป็นต้องรู้รายละเอียดของ Consumer ทุกตัว</td></tr>
+<tr><td><b>2. ขยายระบบได้ง่าย</b></td><td>เพิ่ม Consumer ใหม่โดยไม่ต้องแก้ไข Producer มาก</td></tr>
+<tr><td><b>3. รองรับโหลดสูงได้ดี</b></td><td>เหมาะกับระบบที่มีเหตุการณ์จำนวนมาก</td></tr>
+<tr><td><b>4. ยืดหยุ่นต่อการเปลี่ยนแปลง</b></td><td>เหมาะกับองค์กรที่มีหลายระบบทำงานร่วมกัน</td></tr>
+<tr><td><b>5. รองรับการประมวลผลเบื้องหลัง</b></td><td>ทำงานที่ไม่จำเป็นต้องตอบผู้ใช้ทันทีได้ดี</td></tr>
+</tbody></table></div>
+
+<h2 id="s4-3-10">4.3.10 ข้อจำกัดของ Event-Driven Architecture</h2>
+<p>ข้อดีข้างต้นมีราคาที่ต้องจ่าย ข้อจำกัดของ EDA มี 4 ข้อ</p>
+<div class="table-wrap"><table>
+<thead><tr><th>ข้อจำกัด</th><th>คำอธิบาย</th></tr></thead>
+<tbody>
+<tr><td><b>1. เข้าใจและออกแบบยากกว่าระบบธรรมดา</b></td><td>ต้องคิดเรื่อง event flow, retry, duplication, ordering</td></tr>
+<tr><td><b>2. Debug ยาก</b></td><td>เพราะเหตุการณ์ไหลผ่านหลายระบบ</td></tr>
+<tr><td><b>3. ข้อมูลอาจไม่ตรงกันทันทีทุกระบบ</b></td><td>บางระบบอัปเดตก่อน บางระบบอัปเดตทีหลัง</td></tr>
+<tr><td><b>4. ต้องมีโครงสร้างพื้นฐานเพิ่มเติม</b></td><td>เช่น message broker, monitoring, dead letter queue</td></tr>
+</tbody></table></div>
+<div class="box warn"><span class="box-title">⚠️ คำศัพท์ 4 คำในข้อจำกัดข้อ 1</span>ทั้ง 4 คำเป็นเรื่องที่พบมาแล้วในหน้านี้ <b>event flow</b> คือเส้นทางการไหลของเหตุการณ์ ซึ่งอาจต่อกันเป็นห่วงโซ่ของเหตุการณ์ (หัวข้อ 4.3.4) <b>retry</b> คือการส่งซ้ำเมื่อเกิดข้อผิดพลาด (Retry Mechanism ในหัวข้อ 4.3.3) <b>duplication</b> คือเหตุการณ์ที่ซ้ำกัน (duplicate event ในหัวข้อ 4.3.6) และ <b>ordering</b> คือลำดับของเหตุการณ์ ซึ่งติดตามได้ยากขึ้นเมื่อสื่อสารแบบ asynchronous (หัวข้อ 4.3.6)</div>
+
+<h2 id="s4-3-11">4.3.11 แนวทางเลือกใช้ Event-Driven ให้เหมาะสม</h2>
+<p>เมื่อชั่งข้อดีกับข้อจำกัดแล้ว แนวทางตัดสินใจว่าจะใช้ EDA หรือไม่มีดังนี้</p>
+<div class="grid-2">
+<div class="box key"><span class="box-title">ควรใช้ EDA เมื่อ</span>
+<ul class="checklist">
+<li>ระบบมีหลายบริการที่ต้องตอบสนองต่อเหตุการณ์เดียวกัน</li>
+<li>ต้องการลด coupling</li>
+<li>งานหลายส่วนไม่จำเป็นต้องตอบกลับทันที</li>
+<li>ระบบมีโอกาสเติบโตในอนาคต</li>
+</ul></div>
+<div class="box warn"><span class="box-title">ไม่จำเป็นต้องใช้ EDA เมื่อ</span>
+<ul class="checklist">
+<li>ระบบยังเล็กมาก</li>
+<li>มีเพียงไม่กี่โมดูล</li>
+<li>ต้องการความเรียบง่าย</li>
+<li>งานส่วนใหญ่เป็นการถาม-ตอบโดยตรง</li>
+</ul></div>
+</div>
+<div class="box key"><span class="box-title">📌 สาระสำคัญ</span>กล่าวอีกแบบคือ EDA ไม่ใช่ <b>"ดีที่สุดเสมอไป"</b> แต่เป็น <b>"เหมาะมาก"</b> สำหรับบางประเภทของระบบ</div>
+
+<h2 id="s4-3-12">4.3.12 บทสรุปของ Event-Driven Architecture</h2>
+<p><b>Event-Driven Architecture</b> เป็นรูปแบบสถาปัตยกรรมที่ให้ระบบทำงานโดยอาศัย "เหตุการณ์" เป็นตัวขับเคลื่อน แทนที่จะให้บริการต่าง ๆ เรียกหากันโดยตรงตลอดเวลา จึงช่วยให้ระบบมีความยืดหยุ่น ขยายง่าย และลดการเชื่อมต่อแบบแน่นระหว่างโมดูล</p>
+<p>องค์ประกอบหลักของ EDA ได้แก่</p>
+<ul>
+<li>Event</li>
+<li>Producer</li>
+<li>Consumer</li>
+<li>Broker หรือช่องทางกลาง</li>
+</ul>
+<p>หัวใจสำคัญคือการสื่อสารแบบ <b>Asynchronous Communication</b> ซึ่งช่วยให้ระบบไม่ต้องรอผลทันที และเหมาะกับงานที่มีหลายบริการทำงานต่อเนื่องจากเหตุการณ์เดียวกัน</p>
+<p>เมื่อเปรียบเทียบกับ <b>Request-Response Model</b> จะพบว่า Request-Response เหมาะกับงานที่ต้องการคำตอบทันที เช่น การดึงข้อมูลหน้าเว็บหรือการเรียก API ทั่วไป ส่วน Event-Driven เหมาะกับงานเบื้องหลัง งานที่มีหลายระบบเกี่ยวข้อง และงานที่ต้องการความยืดหยุ่นสูง</p>
+<p>ดังนั้น นักพัฒนาซอฟต์แวร์และสถาปนิกซอฟต์แวร์ควรเข้าใจทั้งสองแนวทาง เพื่อเลือกใช้ให้เหมาะกับลักษณะของปัญหา ไม่ใช่เลือกตามความนิยมเพียงอย่างเดียว</p>
+
+<h2 id="s4-3-13">4.3.13 คำถามท้ายบท</h2>
+<p>คำถามท้ายบททั้ง 5 ข้อต่อไปนี้ใช้ทบทวนเนื้อหาทั้งหัวข้อ 4.3 ให้ลองตอบด้วยตนเองก่อน แล้วจึงเปิดดูแนวคำตอบ ซึ่งเรียบเรียงจากเนื้อหาในหน้านี้เพื่อใช้ตรวจความเข้าใจ</p>
+<details class="quiz"><summary>1. Event-Driven Architecture แตกต่างจาก Request-Response อย่างไร</summary><p>แนวคำตอบ: Request-Response คือรูปแบบที่ระบบหนึ่งส่งคำขอไปยังอีกระบบหนึ่งแล้วรอคำตอบกลับ จึงมักต้องรอทันที ระบบค่อนข้างผูกกันมากกว่า ติดตามการทำงานง่ายกว่า และเหมาะกับงานถาม-ตอบ ดึงข้อมูล และ API ทั่วไปที่ต้องการคำตอบทันที ส่วน Event-Driven คือการส่งเหตุการณ์แล้วให้ระบบอื่นรับไปทำ มักไม่ต้องรอทันที ระบบเชื่อมกันหลวมกว่า เพิ่ม Consumer ได้ง่าย เหมาะกับงานเบื้องหลังและงานที่มีหลายระบบตอบสนองต่อเหตุการณ์ และรองรับกระแสเหตุการณ์จำนวนมากได้ดีมาก แต่ติดตามการทำงานยากกว่า (ดูตารางในหัวข้อ 4.3.8.3)</p></details>
+<details class="quiz"><summary>2. Producer และ Consumer มีบทบาทต่างกันอย่างไร</summary><p>แนวคำตอบ: Producer คือระบบหรือโมดูลที่เป็นต้นกำเนิด Event มีหน้าที่ตรวจจับว่าเหตุการณ์เกิดขึ้นแล้ว สร้างข้อมูล Event และส่งออกไปยัง Broker ส่วน Consumer คือระบบที่รอรับ Event และทำงานบางอย่างเมื่อ Event มาถึง เช่น คำนวณ บันทึกข้อมูล แจ้งเตือน หรือเรียกใช้กระบวนการอื่นต่อ Producer ไม่จำเป็นต้องรู้ว่ามีใครรับ Event ไปใช้บ้าง และ 1 Event อาจมี Consumer หลายตัวที่นำไปใช้ต่างวัตถุประสงค์กันได้</p></details>
+<details class="quiz"><summary>3. เพราะเหตุใด Asynchronous Communication จึงเหมาะกับ EDA</summary><p>แนวคำตอบ: เพราะใน EDA ผู้ส่งเพียงส่ง Event ออกไปแล้วทำงานต่อได้เลย ส่วนผู้รับจะมารับ Event ไปทำเมื่อพร้อม การสื่อสารแบบไม่ต้องรอคำตอบทันทีจึงเข้ากับแนวคิดนี้โดยตรง และให้ข้อดี 4 ข้อ คือ ลดการรอคอย รองรับผู้ใช้จำนวนมากได้ดีขึ้น ทนทานต่อความล้มเหลวบางส่วน (ถ้า Consumer ตัวหนึ่งช้า ระบบต้นทางยังทำงานต่อได้) และขยายระบบได้ง่าย จึงเหมาะกับงานที่มีหลายบริการทำงานต่อเนื่องจากเหตุการณ์เดียวกัน</p></details>
+<details class="quiz"><summary>4. ยกตัวอย่างระบบจริงที่เหมาะกับการใช้ Event-Driven Architecture</summary><p>แนวคำตอบ: ตอบได้หลายระบบ ตัวอย่างจากหัวข้อ 4.3.7 ได้แก่ ระบบ E-Commerce (เหตุการณ์ <code>OrderCreated</code> กระจายไปยังการชำระเงิน การตัดสต็อก การแจ้งเตือนลูกค้า และการออกรายงาน) ระบบแจ้งเตือน (เช่น มีผู้เข้าสู่ระบบผิดพลาดหลายครั้ง สินค้าใกล้หมด CPU สูงผิดปกติ) ระบบ IoT (เช่น อุณหภูมิสูงเกินกำหนด ประตูถูกเปิด ความชื้นต่ำเกินไป) ระบบธนาคารหรือการเงิน (เช่น โอนเงินสำเร็จ ชำระบิลสำเร็จ ตรวจพบธุรกรรมน่าสงสัย) และระบบมหาวิทยาลัย (เช่น <code>StudentGraduated</code>) คำตอบที่ดีควรบอกด้วยว่าเหตุการณ์คืออะไร และมีระบบใดบ้างที่ต้องตอบสนองต่อเหตุการณ์นั้น</p></details>
+<details class="quiz"><summary>5. ถ้าระบบมีหลายบริการที่ต้องตอบสนองต่อเหตุการณ์เดียวกัน EDA จะช่วยอย่างไร</summary><p>แนวคำตอบ: ระบบต้นทางส่ง Event เพียงครั้งเดียวไปยัง Broker แล้วทุกบริการที่สนใจมารับ Event เดียวกันไปทำงานของตนเองโดยอิสระ ระบบต้นทางจึงไม่ต้องเรียกทุกบริการเอง ไม่ต้องรู้จักทุกบริการ และไม่ต้องรอผลจากแต่ละบริการ ถ้าบริการใดช้าก็ไม่ทำให้ทั้งกระบวนการช้า และเมื่อต้องการเพิ่มบริการใหม่ (เช่น Fraud Detection Service หรือระบบ Analytics) ก็เพียงให้บริการนั้นมารับ Event เดิม โดยไม่ต้องแก้ไข Producer มาก</p></details>
+
+<h2 id="s4-3-14">4.3.14 กิจกรรมในชั้นเรียน: วิเคราะห์ระบบจริงด้วยแนวคิด Event-Driven</h2>
+<div class="box task"><span class="box-title">✍️ กิจกรรม: วิเคราะห์ระบบจริงด้วยแนวคิด Event-Driven</span>
+<p><b>ขั้นที่ 1</b> ให้ผู้เรียนเลือก 1 ระบบ เช่น</p>
+<ul>
+<li>ระบบสั่งอาหารออนไลน์</li>
+<li>ระบบมหาวิทยาลัย</li>
+<li>ระบบธนาคาร</li>
+<li>ระบบจองตั๋ว</li>
+</ul>
+<p><b>ขั้นที่ 2</b> จากนั้นให้ตอบคำถามต่อไปนี้</p>
+<ol>
+<li>เหตุการณ์หลักของระบบมีอะไรบ้าง</li>
+<li>ใครเป็น Producer ของแต่ละ Event</li>
+<li>ใครบ้างอาจเป็น Consumer</li>
+<li>Event ใดควรประมวลผลแบบ asynchronous</li>
+<li>ส่วนใดของระบบยังควรใช้ request-response</li>
+</ol>
+</div>
+<p>เพื่อให้ตอบได้เป็นระบบ ผู้เรียนอาจจดคำตอบข้อ 1 ถึง 4 ลงในตารางแบบนี้ โดยใช้ 1 แถวต่อ 1 Event แล้วตอบข้อ 5 แยกไว้ใต้ตาราง</p>
+<div class="table-wrap"><table>
+<thead><tr><th>ระบบที่เลือก: <span class="blank"></span></th><th>ข้อ 1: เหตุการณ์หลัก (ชื่อ Event)</th><th>ข้อ 2: Producer</th><th>ข้อ 3: Consumer</th><th>ข้อ 4: ควรประมวลผลแบบ asynchronous หรือไม่ เพราะอะไร</th></tr></thead>
+<tbody>
+<tr><td>Event ที่ 1</td><td><span class="blank"></span></td><td><span class="blank"></span></td><td><span class="blank"></span></td><td><span class="blank"></span></td></tr>
+<tr><td>Event ที่ 2</td><td><span class="blank"></span></td><td><span class="blank"></span></td><td><span class="blank"></span></td><td><span class="blank"></span></td></tr>
+<tr><td>Event ที่ 3</td><td><span class="blank"></span></td><td><span class="blank"></span></td><td><span class="blank"></span></td><td><span class="blank"></span></td></tr>
+</tbody></table></div>
+<p>ข้อ 5: ส่วนของระบบที่ยังควรใช้ request-response คือ <span class="blank long"></span></p>
+<details class="quiz"><summary>แนวคิดในการตอบ (เป็นแนวทางที่เรียบเรียงจากเนื้อหาในหน้านี้ ไม่ใช่เฉลยทางการ)</summary>
+<p>กิจกรรมนี้ไม่มีคำตอบเดียว เพราะขึ้นกับระบบที่เลือก แต่ใช้หลักจากเนื้อหาตรวจคำตอบของตนเองได้ดังนี้</p>
+<ul>
+<li><b>ข้อ 1 เหตุการณ์หลัก:</b> ตั้งชื่อ Event ให้ชัดเจนและบอกสิ่งที่เกิดขึ้นแล้ว (หัวข้อ 4.3.5.1) เช่น ถ้าเลือกระบบมหาวิทยาลัย เหตุการณ์ที่พบในหน้านี้คือ <code>CourseEnrollmentCompleted</code> และ <code>StudentGraduated</code></li>
+<li><b>ข้อ 2 Producer:</b> คือระบบที่ตรวจจับว่าเหตุการณ์เกิดขึ้นแล้วและเป็นต้นกำเนิดของ Event เช่น ระบบลงทะเบียนเป็นผู้ส่ง <code>CourseEnrollmentCompleted</code></li>
+<li><b>ข้อ 3 Consumer:</b> คือทุกระบบที่ต้องทำงานบางอย่างเมื่อเหตุการณ์นั้นเกิดขึ้น และมีได้หลายตัว เช่น เมื่อเกิด <code>CourseEnrollmentCompleted</code> ระบบการเงินตรวจสอบค่าใช้จ่าย ระบบตารางเรียนเพิ่มรายวิชา ระบบแจ้งเตือนส่งข้อความยืนยัน และระบบรายงานเก็บสถิติการลงทะเบียน</li>
+<li><b>ข้อ 4 Event ที่ควรประมวลผลแบบ asynchronous:</b> คืองานที่ไม่จำเป็นต้องตอบผู้ใช้ทันที เป็นงานเบื้องหลัง หรือมีหลายระบบต้องทำงานต่อจากเหตุการณ์เดียวกัน เช่น การส่งข้อความแจ้งเตือน และการเก็บสถิติ</li>
+<li><b>ข้อ 5 ส่วนที่ยังควรใช้ request-response:</b> คืองานถาม-ตอบโดยตรงที่ผู้ใช้ต้องการคำตอบทันที เช่น การดึงข้อมูลมาแสดงบนหน้าเว็บ (เทียบกับตัวอย่างผู้ใช้กดดูข้อมูลสินค้าในหัวข้อ 4.3.8.1)</li>
+</ul>
+</details>
+
+<h2 id="s4-3-15">4.3.15 จากทฤษฎีสู่ระบบจริง: ภาพรวม CatCare Shop แบบ Event-Driven</h2>
+<p>ก่อนไปลงมือทำในหน้าปฏิบัติการ ลองนำคำศัพท์ทั้งหมดของหัวข้อ 4.3 มาอ่านภาพสถาปัตยกรรมของระบบ CatCare Shop รุ่น Event-Driven ซึ่งเป็นระบบร้านเดียวกับที่ใช้ใน<a href="ch4-layered-lab.html">ปฏิบัติการ Layered</a> และ<a href="ch4-microservices-lab.html">ปฏิบัติการ Microservices</a> ระบบนี้สร้างด้วย PHP + Supabase (Cloud Database) และชูแนวคิด 4 คำไว้ใต้ชื่อภาพ คือ Loose Coupling, Asynchronous, Eventual Consistency และ Retry</p>
+<figure><img src="images/ch4-event.jpg" alt="อินโฟกราฟิกสถาปัตยกรรมแบบ Event-Driven ของระบบ CatCare Shop: พนักงานร้านใช้งานผ่าน Browser หน้าเว็บ PHP เป็น Producer บันทึกเหตุการณ์ลงตาราง events ใน Supabase แล้ว worker.php ดึงเหตุการณ์ไปส่งให้ Stock Handler, Order Total Handler และ Notification Handler" width="1400" height="787" loading="lazy">
+<figcaption>สถาปัตยกรรมแบบ Event-Driven ของระบบ CatCare Shop อ่านจากซ้ายไปขวา: พนักงานร้าน, Producer, Supabase และ Consumer สังเกตลูกศร 2 แบบ คือเส้นทึบ (เรียกใช้งานแบบ Synchronous) และเส้นประสีส้ม (เหตุการณ์แบบ Asynchronous)</figcaption></figure>
+
+<h3 id="h-dbe656a">อ่านภาพ CatCare Shop ทีละส่วนจากซ้ายไปขวา</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>ส่วนในภาพ</th><th>รายละเอียดที่เขียนไว้ในภาพ</th><th>ตรงกับแนวคิดใดของ EDA</th></tr></thead>
+<tbody>
+<tr><td><b>พนักงานร้าน (Browser)</b></td><td>ส่ง HTTP Request ไปยังหน้าเว็บ</td><td>ผู้ใช้ที่ทำให้เกิดเหตุการณ์ (ขั้นตอนที่ 1) ส่วนนี้ยังเป็นการเรียกแบบ Synchronous</td></tr>
+<tr><td><b>Producer (ผู้ประกาศเหตุการณ์)</b></td><td>Web App ที่เขียนด้วย PHP (localhost:8000) มี 4 หน้า คือ <code>customer_form.php</code> เพิ่มลูกค้า, <code>order_form.php</code> สร้างหรือเปลี่ยนสถานะคำสั่งซื้อ, <code>order_items.php</code> เพิ่มหรือลบสินค้าในบิล และ <code>orders.php</code> ลบคำสั่งซื้อ โดยมีหลักว่า "บันทึกข้อมูลของตัวเอง แล้วประกาศเหตุการณ์ทันที: ไม่รอ ไม่รู้ว่าใครจะมารับ"</td><td>Event Producer: ตรวจพบเหตุการณ์ สร้าง Event แล้วส่งไปยังช่องทางกลาง โดยไม่ต้องรู้จัก Consumer</td></tr>
+<tr><td><b>Supabase (Cloud): ตาราง events</b></td><td>ทำหน้าที่เป็น Event Queue + Event Log หน้าเว็บบันทึกเหตุการณ์ลงตารางนี้ผ่าน REST API ตัวอย่างแถวในภาพคือ #12 OrderItemAdded (pending), #13 OrderCreated (pending) และ #11 CustomerRegistered (done) แต่ละเหตุการณ์มีสถานะเปลี่ยนไปตามลำดับ pending → processing → done / failed</td><td>ช่องทางกลางระหว่าง Producer กับ Consumer (รับ Event จัดเก็บ แล้วรอให้ Consumer มารับ) และเก็บเหตุการณ์ย้อนหลังแบบเดียวกับ Event Store</td></tr>
+<tr><td><b>Supabase (Cloud): ตารางข้อมูลหลัก</b></td><td>products, customers, orders, order_items และ users หน้าเว็บบันทึกข้อมูลของตัวเองลงตารางเหล่านี้โดยตรง (ลูกศรเส้นทึบ)</td><td>ข้อมูลหลักของร้าน ซึ่งทั้ง Producer และ Consumer เข้ามาอ่านเขียน</td></tr>
+<tr><td><b>Consumer (ผู้รับฟังเหตุการณ์): worker.php</b></td><td>ตรวจคิวทุก 2 วินาที (Polling) เพื่อดึงเหตุการณ์ที่มีสถานะ pending</td><td>Event Consumer ที่มารับ Event ไปทำ "เมื่อพร้อม" ตามแนวคิด Asynchronous</td></tr>
+<tr><td><b>Event Dispatcher</b></td><td><code>subscriptions.php</code> บอกว่า "ใครสมัครรับเหตุการณ์อะไร" แล้วส่งเหตุการณ์ต่อให้ handler ที่เกี่ยวข้อง</td><td>การ subscribe ของ Consumer (ขั้นตอนที่ 4)</td></tr>
+<tr><td><b>Stock Handler</b></td><td>ตัดหรือคืนสต็อกสินค้า แล้วอัปเดตตาราง products และเมื่อสต็อกเหลือน้อยจะ publish(ProductStockLow) กลับเข้าตาราง events (Event Chaining)</td><td>Consumer ที่ทำงานตามหน้าที่ (ขั้นตอนที่ 5) และก่อให้เกิด Event ใหม่ต่อเนื่อง (ขั้นตอนที่ 6 ห่วงโซ่ของเหตุการณ์)</td></tr>
+<tr><td><b>Order Total Handler</b></td><td>คำนวณยอดรวมคำสั่งซื้อ แล้วอัปเดตตาราง orders</td><td>Consumer ที่ทำหน้าที่ "คำนวณ"</td></tr>
+<tr><td><b>Notification Handler</b></td><td>ส่งแจ้งเตือน (จำลองอีเมล) โดยเขียนลงไฟล์ <code>logs/notifications.log</code></td><td>Consumer ที่ทำหน้าที่ "แจ้งเตือน"</td></tr>
+<tr><td><b>Event Monitor (events.php)</b></td><td>ดูประวัติเหตุการณ์ มีปุ่ม "ประมวลผลตอนนี้" และปุ่ม "ลองใหม่ (Retry)"</td><td>Monitoring และ Retry Mechanism ของโครงสร้างแบบขยาย</td></tr>
+</tbody></table></div>
+
+<h3 id="h-2c6371c">เหตุการณ์ 7 ชนิดในระบบ CatCare Shop และ handler ที่รับไปทำงาน</h3>
+<p>แถบล่างของภาพสรุปว่าในระบบมีเหตุการณ์อะไรบ้าง และแต่ละเหตุการณ์ถูกส่งต่อให้ handler ตัวใด สังเกตว่าเหตุการณ์เดียวมี handler ได้มากกว่า 1 ตัว ตรงกับหลักว่า 1 Event อาจมี Consumer หลายตัว</p>
+<div class="table-wrap"><table>
+<thead><tr><th>เหตุการณ์ (Event)</th><th>handler ที่รับเหตุการณ์</th></tr></thead>
+<tbody>
+<tr><td><code>CustomerRegistered</code></td><td><code>notify</code></td></tr>
+<tr><td><code>OrderCreated</code></td><td><code>notify</code></td></tr>
+<tr><td><code>OrderItemAdded</code></td><td><code>stock_decrease</code>, <code>order_recalc_total</code></td></tr>
+<tr><td><code>OrderItemRemoved</code></td><td><code>stock_increase</code>, <code>order_recalc_total</code></td></tr>
+<tr><td><code>OrderStatusChanged</code></td><td><code>stock_restore_if_cancelled</code>, <code>notify</code></td></tr>
+<tr><td><code>OrderDeleted</code></td><td><code>stock_restore_order</code>, <code>notify</code></td></tr>
+<tr><td><code>ProductStockLow</code></td><td><code>notify</code></td></tr>
+</tbody></table></div>
+<div class="box key"><span class="box-title">📌 แนวคิด 4 คำบนหัวภาพ เชื่อมกับเนื้อหาหน้านี้อย่างไร</span>
+<ul>
+<li><b>Loose Coupling:</b> หน้าเว็บ (Producer) ประกาศเหตุการณ์โดยไม่รู้ว่าใครจะมารับ ส่วน handler (Consumer) รู้จักเพียงเหตุการณ์ที่ตนสมัครรับ</li>
+<li><b>Asynchronous:</b> หน้าเว็บไม่รอให้การตัดสต็อก การคำนวณยอดรวม หรือการแจ้งเตือนเสร็จก่อน งานเหล่านี้ worker มารับไปทำตามหลัง (ลูกศรเส้นประสีส้ม)</li>
+<li><b>Eventual Consistency:</b> เป็นชื่อเรียกของลักษณะที่กล่าวไว้ในข้อจำกัดข้อ 3 คือข้อมูลอาจไม่ตรงกันทันทีทุกส่วน เช่น สต็อกและยอดรวมจะถูกปรับหลังจาก worker ประมวลผลเหตุการณ์แล้ว</li>
+<li><b>Retry:</b> เหตุการณ์ที่ประมวลผลไม่สำเร็จ (สถานะ failed) สั่งลองใหม่ได้จากหน้า Event Monitor</li>
+</ul></div>
+<p>รายละเอียดของโค้ดแต่ละไฟล์ วิธีติดตั้ง และการทดลอง อยู่ใน<a href="ch4-event-lab.html">หน้าปฏิบัติการ CatCare Shop แบบ Event-Driven</a></p>
+
+<h2 id="h-3fc1bbc">สรุปและทบทวน 4.3</h2>
+<div class="box key"><span class="box-title">📌 ประเด็นสำคัญ</span>
+<ul>
+<li><b>EDA</b> ให้ระบบทำงานโดยอาศัย "เหตุการณ์" (Event) เป็นตัวกระตุ้น: เมื่อมีเหตุการณ์เกิดขึ้น ระบบประกาศออกมา แล้วระบบอื่นที่สนใจมารับไปประมวลผลเอง เหมือนการประกาศเสียงตามสาย</li>
+<li><b>องค์ประกอบ:</b> Event (ข้อมูลที่บอกว่ามีบางอย่างเกิดขึ้นแล้ว), Producer (ตรวจพบ สร้าง และส่ง Event), Consumer (รับ Event ไปประมวลผล มีได้หลายตัว), Broker (ช่องทางกลางที่รับ จัดเก็บชั่วคราว และส่งต่อ) และ Channel / Topic / Queue (Queue ให้ผู้รับมารับงานไปทำทีละรายการ ส่วน Topic กระจาย Event ไปยังผู้รับหลายตัว)</li>
+<li><b>โครงสร้าง:</b> 3 ชั้นหลัก คือ Producer, Channel หรือ Broker และ Consumer ระบบขนาดใหญ่อาจเพิ่ม Event Store, Monitoring, Retry Mechanism และ Dead Letter Queue</li>
+<li><b>กระบวนการ 6 ขั้น:</b> มีเหตุการณ์เกิดขึ้น, Producer สร้าง Event, ส่งไปยัง Broker, Consumer รับ Event, Consumer ประมวลผลตามหน้าที่ และอาจเกิด Event ใหม่ต่อเนื่องเป็นห่วงโซ่ของเหตุการณ์</li>
+<li><b>Asynchronous Communication</b> คือหัวใจของ EDA: ผู้ส่งไม่ต้องรอคำตอบทันที จึงลดการรอคอย รองรับผู้ใช้จำนวนมาก ทนต่อความล้มเหลวบางส่วน และขยายง่าย แต่ติดตามลำดับเหตุการณ์และ debug ยากขึ้น ข้อมูลอาจยังไม่อัปเดตพร้อมกัน และต้องจัดการ retry กับ duplicate event</li>
+<li><b>เทียบกับ Request-Response:</b> Request-Response เหมาะกับงานที่ต้องการคำตอบทันที ส่วน Event-Driven เหมาะกับงานเบื้องหลังและงานที่มีหลายระบบเกี่ยวข้อง</li>
+<li><b>การเลือกใช้:</b> EDA ไม่ใช่ "ดีที่สุดเสมอไป" แต่ "เหมาะมาก" สำหรับบางประเภทของระบบ ควรเลือกตามลักษณะของปัญหา ไม่ใช่ตามความนิยม</li>
+</ul></div>
+
+<details class="quiz"><summary>คำถามทบทวน 1: เพราะเหตุใดจึงตั้งชื่อ Event ว่า OrderCreated ไม่ใช่ "สร้างคำสั่งซื้อเดี๋ยวนี้"</summary><p>แนวคำตอบ: เพราะ Event คือข้อมูลที่บอกว่า "มีบางอย่างเกิดขึ้นแล้ว" และมักบอก "สิ่งที่เกิดขึ้นในอดีตอันใกล้" <code>OrderCreated</code> จึงหมายถึง "คำสั่งซื้อถูกสร้างแล้ว" ซึ่งเป็นการเล่าเหตุการณ์ ไม่ใช่การสั่งให้ระบบใดทำอะไร ลักษณะข้อหนึ่งของ Event ที่ดีก็คือ "บอกเหตุการณ์ที่เกิดขึ้นแล้ว"</p></details>
+<details class="quiz"><summary>คำถามทบทวน 2: Queue กับ Topic ต่างกันอย่างไร และตัวอย่างชื่อ orders, payments, email-notification-queue เป็นแบบใด</summary><p>แนวคำตอบ: Queue เหมาะกับงานที่ต้องการให้ผู้รับมารับงานไปทำทีละรายการ ส่วน Topic เหมาะกับการกระจาย Event ไปยังผู้รับหลายตัว ในตัวอย่าง orders และ payments เป็น Topic ส่วน email-notification-queue เป็น Queue</p></details>
+<details class="quiz"><summary>คำถามทบทวน 3: Broker มีหน้าที่อะไรบ้าง และช่วยเรื่อง Loose Coupling อย่างไร</summary><p>แนวคำตอบ: Broker รับ Event จาก Producer จัดเก็บชั่วคราว ส่งต่อให้ Consumer และช่วยให้ Producer กับ Consumer ไม่ต้องรู้จักกันโดยตรง เมื่อทั้งสองฝั่งติดต่อผ่านช่องทางกลาง Producer จึงไม่ต้องรู้ว่ามีใครรับ Event ไปใช้บ้าง และเพิ่ม Consumer ใหม่ได้โดยให้มารับ Event เดิม</p></details>
+<details class="quiz"><summary>คำถามทบทวน 4: ส่วนเสริม 4 อย่างในโครงสร้างแบบขยายมีอะไรบ้าง และแต่ละอย่างมีไว้ทำอะไร</summary><p>แนวคำตอบ: Event Store สำหรับเก็บเหตุการณ์ย้อนหลัง, Monitoring สำหรับติดตามว่า Event ถูกส่งสำเร็จหรือไม่, Retry Mechanism สำหรับส่งซ้ำเมื่อเกิดข้อผิดพลาด และ Dead Letter Queue สำหรับเก็บ Event ที่ประมวลผลไม่สำเร็จ</p></details>
+<details class="quiz"><summary>คำถามทบทวน 5: ร้านเล็ก ๆ ที่มีระบบเพียงไม่กี่โมดูล และงานส่วนใหญ่เป็นการถาม-ตอบโดยตรง ควรใช้ EDA หรือไม่</summary><p>แนวคำตอบ: ไม่จำเป็นต้องใช้ เพราะตรงกับเงื่อนไข "ไม่จำเป็นต้องใช้ EDA" ทุกข้อ คือระบบยังเล็กมาก มีเพียงไม่กี่โมดูล ต้องการความเรียบง่าย และงานส่วนใหญ่เป็นการถาม-ตอบโดยตรง การนำ EDA มาใช้จะเพิ่มข้อจำกัดโดยไม่จำเป็น เช่น ออกแบบยากขึ้น debug ยาก และต้องมีโครงสร้างพื้นฐานเพิ่มเติมอย่าง message broker, monitoring และ dead letter queue ควรพิจารณา EDA เมื่อระบบมีหลายบริการที่ต้องตอบสนองต่อเหตุการณ์เดียวกัน ต้องการลด coupling งานหลายส่วนไม่จำเป็นต้องตอบกลับทันที หรือระบบมีโอกาสเติบโตในอนาคต</p></details>
+
+<div class="box bridge"><span class="box-title">➡️ ต่อไป: ปฏิบัติการ CatCare Shop แบบ Event-Driven</span>หน้าถัดไปนำแนวคิดทั้งหมดของหัวข้อ 4.3 ไปลงมือทำกับระบบ CatCare Shop จริง ผู้เรียนจะได้เห็นว่าหน้าเว็บประกาศเหตุการณ์อย่างไร event bus เก็บเหตุการณ์ไว้ที่ไหน worker ดึงเหตุการณ์ไปประมวลผลอย่างไร และ handler แต่ละตัวรับเหตุการณ์ใดไปทำงาน <a href="ch4-event-lab.html">ไปหน้าถัดไป</a></div>
+<p class="sources">ที่มา: เรียบเรียงจาก <a class="orig" href="../ch4/%E0%B8%9A%E0%B8%97%E0%B8%97%E0%B8%B5%E0%B9%88%204%20%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B9%81%E0%B8%9A%E0%B8%9A%E0%B8%AA%E0%B8%96%E0%B8%B2%E0%B8%9B%E0%B8%B1%E0%B8%95%E0%B8%A2%E0%B8%81%E0%B8%A3%E0%B8%A3%E0%B8%A1%E0%B8%8B%E0%B8%AD%E0%B8%9F%E0%B8%95%E0%B9%8C%E0%B9%81%E0%B8%A7%E0%B8%A3%E0%B9%8C%20%28Architectural%20Styles%20%26%20Patterns%29_Event.pdf" target="_blank" rel="noopener" title="เปิดไฟล์ต้นฉบับ"><code>ch4/บทที่ 4 รูปแบบสถาปัตยกรรมซอฟต์แวร์ (Architectural Styles &amp; Patterns)_Event.pdf</code></a> และอินโฟกราฟิก <a class="orig" href="../ch4/4_event_1.png" target="_blank" rel="noopener" title="เปิดไฟล์ต้นฉบับ"><code>ch4/4_event_1.png</code></a></p>
+
+</article></main>
+</body>
+</html>
