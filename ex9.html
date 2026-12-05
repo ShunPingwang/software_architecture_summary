@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>แบบฝึกหัด 9 ข้อสอบเสมือนจริง 3 ชุด พร้อมเฉลย · สถาปัตยกรรมซอฟต์แวร์ 819710</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/toc.js"></script>
+<script src="assets/site.js"></script>
+</head>
+<body>
+<main><article class="content">
+
+<div class="chapter-kicker">แบบฝึกหัดและแบบทดสอบ · แบบฝึกหัด 9 (บทที่ 2–5)</div>
+<h1>ข้อสอบเสมือนจริง 3 ชุด: หลักการออกแบบ คุณสมบัติของระบบ และ Monolith vs Microservices พร้อมเฉลย</h1>
+<p class="lead">แบบฝึกหัดชุดนี้จำลองแนวข้อสอบอัตนัย 3 ข้อของรายวิชา ได้แก่ การใช้หลักการออกแบบวิเคราะห์ระบบ การกำหนดคุณสมบัติของระบบพร้อมวาดแผนภาพสถาปัตยกรรม และการเปรียบเทียบ Monolith กับ Microservices แต่ละชุดใช้ระบบต่างกันทั้งหมด 9 ระบบ พร้อมเฉลยและจุดให้คะแนนใต้ทุกข้อ</p>
+
+<div class="box bridge"><span class="box-title">🔗 ก่อนเริ่ม</span>ทบทวน <a href="ch2.html">บทที่ 2 หลักการออกแบบ</a> <a href="ch3.html">บทที่ 3 Quality Attributes</a> <a href="ch4-microservices.html">หัวข้อ 4.2 Microservices</a> และ <a href="ch5.html">บทที่ 5 Scalability, Resilience และ Flexibility</a> ก่อน แล้วลองทำโดยไม่เปิดเฉลย</div>
+
+<h2 id="h-7642662">คำชี้แจงและวิธีใช้แบบฝึกหัดเสมือนข้อสอบ</h2>
+
+<div class="box task"><span class="box-title">✍️ คำชี้แจง</span><ul><li>มี 3 ชุด แต่ละชุด 3 ข้อ รวม 100 คะแนน (ข้อ 1 = 30, ข้อ 2 = 40, ข้อ 3 = 30) รูปแบบเดียวกับแนวข้อสอบอัตนัยของรายวิชา</li><li>แนะนำให้จับเวลาชุดละ 90 นาที เขียนคำตอบและวาดแผนภาพลงกระดาษก่อน แล้วจึงกดเปิดเฉลยใต้แต่ละข้อ</li><li>ระบบในโจทย์ทุกข้อเป็นระบบสมมติที่แต่งขึ้นเพื่อฝึก ไม่ใช่ข้อสอบจริงของผู้สอน เฉลยเป็นแนวคำตอบตัวอย่าง คำตอบอื่นที่มีเหตุผลจากโจทย์ก็ใช้ได้</li></ul></div>
+
+<div class="table-wrap compact"><table>
+<thead><tr><th>ข้อ</th><th>สิ่งที่ถาม</th><th>ทบทวนก่อนทำ</th></tr></thead>
+<tbody>
+<tr><td>ข้อ 1</td><td>ใช้หลัก Separation of Concerns, Modularity, Coupling, Cohesion, Trade-off วิเคราะห์ระบบที่ให้มา</td><td>บทที่ 2</td></tr>
+<tr><td>ข้อ 2</td><td>บอกคุณสมบัติที่ระบบต้องมี (Scalability, Flexibility, Security ฯลฯ) แบบวัดได้ และวาดแผนภาพสถาปัตยกรรม</td><td>บทที่ 3 และบทที่ 5</td></tr>
+<tr><td>ข้อ 3</td><td>อธิบาย เปรียบเทียบ และเลือก Monolith หรือ Microservices ให้เหมาะกับระบบ</td><td>หัวข้อ 4.2 และ 2.4</td></tr>
+</tbody></table></div>
+
+<div class="box key"><span class="box-title">📌 สิ่งที่ผู้ตรวจมองหาในทุกข้อ</span><ul><li>นิยามหลักการหรือคุณภาพถูกต้อง</li><li>ชี้จุดในระบบของโจทย์ได้จริง (ชื่อไฟล์ คลาส โมดูล ตัวเลข)</li><li>ข้อกำหนดเชิงคุณภาพมีตัวเลขวัดผลได้ ไม่เขียนว่า "ต้องเร็ว" หรือ "ต้องปลอดภัย"</li><li>การเลือกสถาปัตยกรรมผูกกับบริบท (ทีม งบ เวลา ผู้ใช้) และบอกสิ่งที่ยอมแลก</li></ul></div>
+
+<h2 id="h-e7bd6ee">ชุดที่ 1: ห้องติวห้องสมุด · ขายบัตรคอนเสิร์ต · ร้านสหกรณ์</h2>
+
+<h3 id="h-c0a7422">ชุดที่ 1 · ข้อ 1 (30 คะแนน) หลักการออกแบบ: ระบบจองห้องติวของห้องสมุด (StudyRoom)</h3>
+
+<div class="box task"><span class="box-title">✍️ โจทย์</span><p>ห้องสมุดมีห้องติว 20 ห้อง นักศึกษาจองผ่านเว็บได้ครั้งละไม่เกิน 2 ชั่วโมง ถ้าจองแล้วไม่มาเกิน 15 นาที ระบบตัดสิทธิ์ 3 วัน และส่งอีเมลยืนยันการจองทุกครั้ง</p><p>ทีมพัฒนา 2 คนเขียนทุกอย่างไว้ในไฟล์ booking.php ดังนี้ (ย่อ)</p><pre><code>&lt;?php // booking.php
+echo &#x27;&lt;h1&gt;จองห้องติว&lt;/h1&gt;&lt;form method=post&gt;...&lt;/form&gt;&#x27;;
+$conn = mysqli_connect(&#x27;localhost&#x27;,&#x27;root&#x27;,&#x27;1234&#x27;,&#x27;library&#x27;);
+$hours = $_POST[&#x27;end&#x27;] - $_POST[&#x27;start&#x27;];
+if ($hours &gt; 2) { echo &#x27;จองได้ไม่เกิน 2 ชั่วโมง&#x27;; exit; }
+$r = mysqli_query($conn, &quot;SELECT banned_until FROM students WHERE id=...&quot;);
+if (/* ยังติดแบน */) { echo &#x27;ถูกตัดสิทธิ์&#x27;; exit; }
+mysqli_query($conn, &quot;INSERT INTO bookings ...&quot;);
+// โค้ดส่งอีเมลชุดนี้ถูกคัดลอกไปไว้ใน cancel.php และ checkin.php ด้วย
+$mail = new SmtpMailerVendorA(&#x27;smtp.vendor-a.com&#x27;, ...); $mail-&gt;send(...);
+echo &#x27;&lt;p&gt;จองสำเร็จ&lt;/p&gt;&#x27;;</code></pre><p><b>คำถาม</b></p><ol class="steps-q"><li>(10 คะแนน) ระบบนี้ขัดกับหลัก Separation of Concerns อย่างไร ยกบรรทัดจากโค้ดประกอบ และจะเกิดปัญหาอะไรเมื่อห้องสมุดเปลี่ยนกติกาเป็น "จองได้ไม่เกิน 3 ชั่วโมง"</li><li>(10 คะแนน) ห้องสมุดจะเปลี่ยนผู้ให้บริการอีเมลเป็นเจ้าใหม่ วิเคราะห์ระบบด้วยหลัก Modularity และ Coupling และเสนอวิธีแก้</li><li>(10 คะแนน) ออกแบบโครงสร้างใหม่ของระบบ (ชั้น/โมดูล/คลาส) ที่มี High Cohesion และอธิบายว่าการออกแบบใหม่ดีขึ้นอย่างไร</li></ol></div>
+
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ชุดที่ 1 ข้อ 1.1</summary>
+<p><b>1.1 Separation of Concerns:</b> SoC คือการแยกความรับผิดชอบ 3 ส่วน คือ Presentation (แสดงผล/รับข้อมูล), Business Logic (กติกา) และ Data Access (ฐานข้อมูล) ไม่ให้ปนกันในที่เดียว ไฟล์ booking.php ทำครบทั้ง 3 อย่าง จึงขัดกับ SoC</p>
+<div class="table-wrap"><table>
+<thead><tr><th>ความรับผิดชอบ</th><th>บรรทัดในโค้ด</th></tr></thead>
+<tbody>
+<tr><td>Presentation</td><td>echo '&lt;h1&gt;…&lt;form&gt;…' และ echo 'จองสำเร็จ'</td></tr>
+<tr><td>Business Logic</td><td>if ($hours &gt; 2), ตรวจการติดแบน</td></tr>
+<tr><td>Data Access</td><td>mysqli_connect, SELECT banned_until, INSERT INTO bookings</td></tr>
+<tr><td>งานแจ้งเตือน (อีกเรื่อง)</td><td>new SmtpMailerVendorA(...)</td></tr>
+</tbody></table></div>
+<p><b>ปัญหาเมื่อเปลี่ยนเป็น 3 ชั่วโมง:</b> ต้องเข้าไปแก้ในไฟล์ที่ปน HTML, PHP และ SQL เสี่ยงทำหน้าเว็บหรือการบันทึกข้อมูลพังโดยไม่ตั้งใจ ถ้ากติกานี้ถูกเขียนซ้ำในไฟล์อื่น (เช่นหน้าแก้ไขการจอง) ต้องตามแก้หลายที่ และทดสอบกติกาแยกจากหน้าเว็บไม่ได้ วิธีแก้คือย้ายกติกาไปไว้ใน BookingService ที่เดียว หน้าเว็บทำแค่รับข้อมูลและแสดงผล</p>
+<p><b>จุดให้คะแนน</b></p><ul class="checklist"><li>นิยาม SoC และ 3 ความรับผิดชอบถูกต้อง (3)</li><li>ชี้บรรทัดในโค้ดได้ครบทั้ง 3 ส่วน (3)</li><li>อธิบายผลกระทบของการเปลี่ยนกติกา และเสนอการแยก (4)</li></ul>
+</details>
+
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ชุดที่ 1 ข้อ 1.2</summary>
+<p><b>1.2 Modularity และ Coupling:</b> ระบบนี้ <b>ไม่มี Modularity</b> เพราะไม่ได้แบ่งเป็นโมดูลตามหน้าที่ (จอง, สมาชิก/การแบน, แจ้งเตือน) และมี <b>Tight Coupling</b> กับผู้ให้บริการอีเมล เพราะทุกไฟล์ (booking.php, cancel.php, checkin.php) สร้าง SmtpMailerVendorA และรู้รายละเอียดเซิร์ฟเวอร์ของผู้ให้บริการโดยตรง เมื่อเปลี่ยนเจ้าใหม่จึงต้องแก้ทุกไฟล์ เกิดผลแบบโดมิโน และพลาดง่ายถ้าลืมไฟล์ใดไฟล์หนึ่ง</p>
+<p><b>วิธีแก้:</b> สร้าง Notification Module ที่มี interface เดียว เช่น sendBookingEmail(studentId, bookingInfo) หรือ sendEmail(to, subject, body) ทุกไฟล์เรียกผ่าน interface นี้ ภายในโมดูลจะใช้ผู้ให้บริการเจ้าใดก็ได้ เมื่อเปลี่ยนเจ้าก็แก้แค่ใน Notification Module (Loose Coupling)</p>
+<p><b>จุดให้คะแนน</b></p><ul class="checklist"><li>ระบุว่าขาด Modularity พร้อมเหตุผล (3)</li><li>ระบุ Tight Coupling และผลกระทบเมื่อเปลี่ยนผู้ให้บริการ (3)</li><li>เสนอโมดูล/interface ที่ชัดเจน (มีชื่อฟังก์ชัน) และอธิบายว่าทำไมแก้จุดเดียว (4)</li></ul>
+</details>
+
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ชุดที่ 1 ข้อ 1.3</summary>
+<p><b>1.3 โครงสร้างใหม่:</b> แยก 3 ชั้นตาม SoC และแยกคลาสให้แต่ละคลาสทำเรื่องเดียว</p>
+<div class="table-wrap"><table>
+<thead><tr><th>ชั้น/คลาส</th><th>หน้าที่ (อธิบายได้ใน 1 ประโยค)</th></tr></thead>
+<tbody>
+<tr><td>BookingPage (Presentation)</td><td>แสดงฟอร์มจอง รับข้อมูล และแสดงผลลัพธ์</td></tr>
+<tr><td>BookingService (Business Logic)</td><td>ตรวจกติกาการจอง: ไม่เกิน 2 ชั่วโมง ห้องว่าง ไม่ติดแบน</td></tr>
+<tr><td>PenaltyService (Business Logic)</td><td>ตัดสิทธิ์ 3 วันเมื่อไม่มาเกิน 15 นาที</td></tr>
+<tr><td>BookingRepository / StudentRepository (Data Access)</td><td>อ่าน/บันทึกข้อมูลการจองและสถานะนักศึกษา</td></tr>
+<tr><td>NotificationService</td><td>ส่งอีเมลยืนยัน ผ่าน interface เดียว</td></tr>
+</tbody></table></div>
+<p><b>ดีขึ้นอย่างไร:</b> แต่ละคลาสมี High Cohesion อ่านง่าย เปลี่ยนกติกา 3 ชั่วโมงแก้ที่ BookingService ที่เดียว เปลี่ยนอีเมลแก้ที่ NotificationService ที่เดียว ทดสอบกติกาได้โดยไม่เปิดหน้าเว็บ และนำ BookingService ไปใช้กับแอปมือถือได้</p>
+<p><b>จุดให้คะแนน</b></p><ul class="checklist"><li>มีการแยกชั้นตาม SoC (3)</li><li>แต่ละคลาสมีหน้าที่เดียว ชื่อสื่อความหมาย (4)</li><li>อธิบายผลดีอย่างน้อย 3 ข้อ (แก้ง่าย ทดสอบง่าย ใช้ซ้ำ ลดบั๊ก) (3)</li></ul>
+</details>
+
+<h3 id="h-7340c1d">ชุดที่ 1 · ข้อ 2 (40 คะแนน) คุณสมบัติของระบบและแผนภาพ: ระบบขายบัตรคอนเสิร์ตออนไลน์ (TixU)</h3>
+
+<div class="box task"><span class="box-title">✍️ โจทย์</span><p>บริษัทจัดคอนเสิร์ตต้องการระบบขายบัตรผ่านเว็บและแอป เปิดขายรอบละ 30,000 ที่นั่ง เมื่อเปิดขาย 10:00 น. จะมีผู้ใช้เข้าพร้อมกันประมาณ 50,000 คนภายใน 5 นาทีแรก ผู้ใช้เลือกที่นั่ง ชำระเงินภายใน 10 นาที แล้วได้ QR บัตรทางอีเมล</p><p>ปีหน้าบริษัทจะเพิ่มการขายบัตรกีฬาและการชำระผ่าน e-wallet ใหม่ ๆ เคยมีปัญหาบอตกดบัตรไปขายต่อ และข้อมูลบัตรประชาชนของผู้ซื้อต้องเก็บอย่างปลอดภัย</p><p><b>คำถาม</b></p><ol class="steps-q"><li>(10 คะแนน) ระบบนี้ต้องมีคุณสมบัติด้าน Scalability, Flexibility และ Security อย่างไร เขียนเป็นข้อกำหนดที่วัดผลได้อย่างน้อยด้านละ 1 ข้อ</li><li>(20 คะแนน) วาดแผนภาพสถาปัตยกรรมของระบบ และระบุว่าองค์ประกอบใดตอบคุณสมบัติข้อใด</li><li>(10 คะแนน) ถ้า Payment Service ล่มระหว่างเปิดขาย ระบบควรตอบสนองอย่างไร (ระบุเทคนิคที่ใช้)</li></ol></div>
+
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ชุดที่ 1 ข้อ 2.1</summary>
+<div class="table-wrap"><table>
+<thead><tr><th>คุณภาพ</th><th>เหตุผลจากโจทย์</th><th>ข้อกำหนดที่วัดได้ (NFR)</th></tr></thead>
+<tbody>
+<tr><td>Scalability</td><td>ผู้ใช้ 50,000 คนเข้าพร้อมกันตอน 10:00</td><td>รองรับผู้ใช้พร้อมกัน 50,000 คนในช่วง 10:00–10:30 โดย 95% ของคำขอเลือกที่นั่งตอบภายใน 3 วินาที และขายที่นั่งซ้ำได้ 0 ที่นั่ง</td></tr>
+<tr><td>Flexibility</td><td>จะเพิ่มบัตรกีฬาและ e-wallet ใหม่</td><td>เพิ่มช่องทางชำระเงินใหม่ได้ภายใน 2 สัปดาห์ โดยไม่แก้ Booking Service</td></tr>
+<tr><td>Security</td><td>บอตกดบัตร และข้อมูลบัตรประชาชน</td><td>บัญชี/IP เดียวส่งคำขอจองได้ไม่เกิน 10 ครั้งต่อนาที (rate limit), เลขบัตรประชาชนเข้ารหัสขณะจัดเก็บและส่งผ่าน HTTPS</td></tr>
+<tr><td>Performance (เสริม)</td><td>หน้ารายละเอียดงานถูกเปิดพร้อมกัน</td><td>หน้ารายละเอียดงานโหลดภายใน 2 วินาที (ใช้ Cache/CDN)</td></tr>
+</tbody></table></div>
+<p><b>จุดให้คะแนน</b></p><ul class="checklist"><li>ครบ 3 ด้าน ด้านละอย่างน้อย 1 ข้อ (3)</li><li>ทุกข้อมีตัวเลขวัดผลได้ ไม่กำกวม (4)</li><li>เหตุผลผูกกับข้อมูลในโจทย์ (3)</li></ul>
+</details>
+
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ชุดที่ 1 ข้อ 2.2</summary>
+<figure><img src="images/ex9-tixu.jpg" alt="แผนภาพสถาปัตยกรรมระบบขายบัตร TixU: Web/Mobile App ผ่าน Load Balancer ไปยัง Web/App Server 3 เครื่อง แล้วผ่าน API Gateway ไปยัง User, Event/Seat, Queue Room, Booking, Payment และ Ticket/QR Service ซึ่งแต่ละตัวมีฐานข้อมูลของตัวเอง มี Message Queue, Cache/CDN และ DB Replica เป็นส่วนเสริม" loading="lazy"><figcaption>ตัวอย่างแผนภาพเฉลย TixU: Load Balancer และ Web/App Server หลายเครื่องรับคน 50,000 คน, API Gateway ทำ Authentication และ Rate limit, service แยกตามหน้าที่</figcaption></figure>
+<div class="table-wrap"><table>
+<thead><tr><th>องค์ประกอบ</th><th>ตอบคุณสมบัติ</th></tr></thead>
+<tbody>
+<tr><td>Load Balancer + Web/App Server หลายเครื่อง (Horizontal Scaling)</td><td>Scalability, ไม่ล่มเมื่อเครื่องหนึ่งเสีย</td></tr>
+<tr><td>Queue Room (ห้องรอคิว) ก่อนเข้าเลือกที่นั่ง</td><td>Scalability: ปล่อยคนเข้าทีละชุด ไม่ให้ DB ล่ม</td></tr>
+<tr><td>API Gateway: Authentication, Rate Limiting, Logging</td><td>Security: กันบอต ตรวจ token บันทึกการใช้งาน</td></tr>
+<tr><td>Booking / Payment / Ticket แยก service คุยผ่าน API</td><td>Flexibility: เพิ่ม e-wallet แก้แค่ Payment, เพิ่มบัตรกีฬาเพิ่มใน Event</td></tr>
+<tr><td>Message Queue ออก QR และส่งอีเมล</td><td>ไม่ต้องรอ ลดภาระช่วงพีค</td></tr>
+<tr><td>Cache/CDN หน้ารายละเอียดงาน</td><td>Performance</td></tr>
+<tr><td>DB Replica + Failover + Monitoring</td><td>Availability/Resilience</td></tr>
+</tbody></table></div>
+<p><b>จุดให้คะแนน</b></p><ul class="checklist"><li>ภาพมีครบ Client, Load Balancer, Server หลายเครื่อง, API Gateway, ≥ 3 services, Database + สำรอง (8)</li><li>ชื่อ service ตรงกับฟีเจอร์ในโจทย์ (4)</li><li>ระบุว่าองค์ประกอบใดตอบ Scalability / Flexibility / Security ได้ถูกต้อง (8)</li></ul>
+</details>
+
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ชุดที่ 1 ข้อ 2.3</summary>
+<ul><li><b>ระบบต้องไม่ล่มทั้งระบบ:</b> ผู้ใช้ยังดูงานและถือที่นั่งไว้ได้ (Resilience/Fault isolation เพราะ Payment แยกเป็น service)</li><li><b>ผู้ใช้เห็น:</b> "ระบบชำระเงินขัดข้อง กรุณาลองใหม่ ที่นั่งของคุณถูกเก็บไว้ถึง 10:20" ไม่ใช่หน้าจอ error</li><li><b>Retry:</b> ถ้าเป็น error ชั่วคราว ลองเรียกใหม่ 2–3 ครั้ง (ไม่มากเกินไปเพราะจะเพิ่มโหลด)</li><li><b>Circuit Breaker:</b> ถ้าล่มต่อเนื่อง Booking หยุดเรียก Payment ทันที และแจ้งผู้ใช้ ป้องกันการรอนานและล่มลาม</li><li><b>Failover:</b> ถ้ามีระบบชำระเงินสำรองหรือผู้ให้บริการสำรอง ให้สลับไปใช้อัตโนมัติ</li><li>ขยายเวลาถือที่นั่งให้ผู้ที่ได้รับผล เพื่อไม่ให้เสียที่นั่งเพราะปัญหาของระบบ</li></ul>
+<p><b>จุดให้คะแนน</b></p><ul class="checklist"><li>บอกว่าส่วนอื่นยังทำงาน ไม่ล่มทั้งระบบ (3)</li><li>ระบุ Retry กับ Circuit Breaker และใช้ให้ถูกสถานการณ์ (5)</li><li>บอกสิ่งที่ผู้ใช้เห็น/ได้รับ (2)</li></ul>
+</details>
+
+<h3 id="h-2b5ba91">ชุดที่ 1 · ข้อ 3 (30 คะแนน) Monolith vs Microservices: ระบบขายของร้านสหกรณ์มหาวิทยาลัย (CoopShop)</h3>
+
+<div class="box task"><span class="box-title">✍️ โจทย์</span><p>ร้านสหกรณ์ต้องการระบบขายหน้าร้านและสั่งออนไลน์ มีฟังก์ชันสินค้า สต็อก คำสั่งซื้อ และสมาชิกสะสมแต้ม ผู้ใช้ประมาณ 300 คนต่อวัน (สูงสุด 80 คนพร้อมกัน) ทีมพัฒนาเป็นนักศึกษาฝึกงาน 3 คน มีเวลา 2 เดือน งบประมาณจำกัด และไม่มีใครเคยใช้ Docker หรือ Kubernetes</p><p>หัวหน้าโครงการเสนอว่า "ใช้ Microservices เพราะทันสมัยและดีกว่า Monolith"</p><p><b>คำถาม</b></p><ol class="steps-q"><li>(10 คะแนน) อธิบายความแตกต่างระหว่าง Monolith และ Microservices โดยใช้ระบบ CoopShop เป็นตัวอย่าง (ระบุว่าแต่ละแบบจะแบ่งระบบอย่างไร)</li><li>(10 คะแนน) เปรียบเทียบทั้งสองแบบในด้าน Deployment, Scaling, Database และ Complexity</li><li>(10 คะแนน) ระบบนี้ควรเลือกแบบใด ให้เหตุผลตามวิธีคิด Trade-off และตอบข้อเสนอของหัวหน้าโครงการ</li></ol></div>
+
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ชุดที่ 1 ข้อ 3.1</summary>
+<p><b>Monolith:</b> CoopShop ทั้งระบบเป็น application เดียว ภายในแบ่งเป็น Product, Stock, Order และ Member Module ใช้ฐานข้อมูลเดียว deploy ครั้งเดียวทั้งก้อน</p>
+<p><b>Microservices:</b> แยกเป็น Product Service, Stock Service, Order Service และ Member Service แต่ละตัวเป็นโปรแกรมแยก มีฐานข้อมูลของตัวเอง ผู้ใช้เรียกผ่าน API Gateway และ service คุยกันผ่าน API เช่น Order เรียก Stock เพื่อตัดสต็อก</p>
+<figure><img src="images/ex9-coop.jpg" alt="แผนภาพเปรียบเทียบ CoopShop แบบ Monolith มี Product, Stock, Order, Member Module ในโปรแกรมเดียวกับฐานข้อมูลเดียว และแบบ Microservices มี API Gateway ส่งต่อไปยัง 4 service ที่มีฐานข้อมูลของตัวเอง" loading="lazy"><figcaption>CoopShop: งาน 4 เรื่องเหมือนเดิม ต่างกันที่เป็น Module ในโปรแกรมเดียว หรือ Service ที่แยกโปรแกรม</figcaption></figure>
+<p><b>จุดให้คะแนน</b></p><ul class="checklist"><li>นิยามทั้งสองแบบถูกต้อง (4)</li><li>แบ่งระบบ CoopShop ได้ตรงกับฟังก์ชันในโจทย์ทั้งสองแบบ (4)</li><li>กล่าวถึงฐานข้อมูลเดียว vs Database per Service และการสื่อสารผ่าน API (2)</li></ul>
+</details>
+
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ชุดที่ 1 ข้อ 3.2</summary>
+<div class="table-wrap"><table>
+<thead><tr><th>ด้าน</th><th>Monolith</th><th>Microservices</th></tr></thead>
+<tbody>
+<tr><td>Deployment</td><td>deploy ทั้งระบบทุกครั้งที่แก้</td><td>deploy แยกทีละ service (ต้องใช้ Docker, CI/CD)</td></tr>
+<tr><td>Scaling</td><td>scale ทั้งระบบ</td><td>scale เฉพาะ service ที่หนัก</td></tr>
+<tr><td>Database</td><td>ฐานข้อมูลเดียว Join/Transaction ง่าย ข้อมูลตรงกันทันที</td><td>หลายฐานข้อมูล การตัดสต็อก + สร้างออเดอร์ข้าม service ต้องใช้ Saga/Eventual Consistency</td></tr>
+<tr><td>Complexity</td><td>ต่ำ ดีบักง่าย</td><td>สูง ต้องจัดการ network, monitoring, ทดสอบหลายแบบ</td></tr>
+</tbody></table></div>
+<p><b>จุดให้คะแนน</b></p><ul class="checklist"><li>ครบ 4 ด้าน (8)</li><li>มีการยกผลต่อ CoopShop อย่างน้อย 1 ด้าน (2)</li></ul>
+</details>
+
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ชุดที่ 1 ข้อ 3.3</summary>
+<ol><li><b>สิ่งที่ระบบต้องได้:</b> ทำเสร็จใน 2 เดือน ดูแลง่าย (Time-to-market + Maintainability) ผู้ใช้สูงสุดเพียง 80 คนพร้อมกัน ยังไม่ต้องการ scale แยกส่วน</li><li><b>ข้อจำกัด:</b> ทีม 3 คน เป็นนักศึกษาฝึกงาน งบจำกัด ไม่เคยใช้ Docker/Kubernetes</li><li><b>เปรียบเทียบ:</b> Monolith เริ่มเร็ว deploy ง่าย ดีบักง่าย ส่วน Microservices ได้ scale และ deploy แยก ซึ่งระบบนี้ยังไม่ต้องการ แต่ต้องจ่ายด้วยความซับซ้อน DevOps และ data consistency ที่ทีมรับไม่ไหว (Over-Engineering)</li><li><b>ตัดสินใจ:</b> เลือก <b>Monolith ที่แบ่งโมดูลชัดเจน</b> (Modularity + Loose Coupling ภายใน) และบันทึกเหตุผลไว้ ถ้าอนาคตผู้ใช้หรือทีมโตมาก ค่อยแยกส่วนที่หนักออกเป็น service</li></ol>
+<div class="box sample"><span class="box-title">📄 ตัวอย่างคำตอบ</span><b>ตอบหัวหน้าโครงการ:</b> คำถามไม่ใช่ "อะไรดีกว่า" แต่คือ "อะไรเหมาะกว่า" กับบริบทนี้ Microservices ไม่ได้ดีกว่าเสมอ ข้อดีของมันคือ scale และ deploy แยก ซึ่ง CoopShop ที่มีผู้ใช้ 80 คนพร้อมกันยังไม่ได้ใช้ประโยชน์ แต่ทีมต้องรับต้นทุนความซับซ้อนทันที จึงเลือก Monolith</div>
+<p><b>จุดให้คะแนน</b></p><ul class="checklist"><li>เลือกแบบพร้อมเหตุผลจากบริบท (ทีม เวลา งบ ผู้ใช้) (4)</li><li>ใช้วิธีคิด Trade-off ครบ 4 ขั้น หรือกล่าวถึงสิ่งที่ได้และเสีย (4)</li><li>ตอบข้อเสนอ "ดีกว่า" ด้วยหลัก "เหมาะกว่า" (2)</li></ul>
+</details>
+
+<h2 id="h-8903352">ชุดที่ 2: แจ้งซ่อมหอพัก · รถรับส่งในมหาวิทยาลัย · แพลตฟอร์มเดลิเวอรี</h2>
+
+<h3 id="h-373a25f">ชุดที่ 2 · ข้อ 1 (30 คะแนน) หลักการออกแบบ: ระบบแจ้งซ่อมหอพักนักศึกษา (DormFix)</h3>
+
+<div class="box task"><span class="box-title">✍️ โจทย์</span><p>นักศึกษาแจ้งซ่อมผ่านเว็บ (แนบรูป) เจ้าหน้าที่มอบหมายช่าง ช่างอัปเดตสถานะ เมื่อซ่อมเสร็จระบบส่ง LINE แจ้งนักศึกษา และสิ้นเดือนสรุปรายงานค่าใช้จ่าย</p><p>ระบบแบ่งเป็นโมดูล Request, Technician, Notification และ Report แล้ว แต่มีคลาสหลักดังนี้</p><pre><code>class RepairManager {
+  createRequest(studentId, roomNo, detail, photo) {...}  // บันทึกคำขอ + ย่อขนาดรูป
+  assignTechnician(requestId) {
+     // อ่านตาราง technician_schedule ของโมดูล Technician โดยตรงด้วย SQL
+  }
+  updateStatus(requestId, status) {...}
+  sendLine(studentId, text) { /* เรียก LINE API ด้วย token ที่ฝังในโค้ด */ }
+  calcMonthlyCost(month) {...}
+  exportPdfReport(month) {...}
+  login(username, password) {...}
+}</code></pre><p><b>คำถาม</b></p><ol class="steps-q"><li>(10 คะแนน) ระบบนี้มี Modularity หรือไม่ และมี Loose Coupling หรือไม่ ให้เหตุผลจากโค้ด</li><li>(10 คะแนน) คลาส RepairManager มี Cohesion สูงหรือต่ำ ใช้คำถามตรวจ 2 ข้อจากบทเรียนวิเคราะห์ และเสนอการแยกคลาส</li><li>(10 คะแนน) ถ้าฝ่ายหอพักต้องการเพิ่มการแจ้งเตือนทางอีเมลและแอปมือถือ ระบบเดิมจะมีปัญหาอะไร และการออกแบบตามหลักการในบทที่ 2 ช่วยได้อย่างไร</li></ol></div>
+
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ชุดที่ 2 ข้อ 1.1</summary>
+<p><b>Modularity: มีบางส่วน</b> ระบบแบ่งเป็นโมดูล Request, Technician, Notification และ Report ตามหน้าที่แล้ว แต่ในทางปฏิบัติงานของทุกโมดูลถูกรวมไว้ในคลาส RepairManager จึงยังไม่ได้ประโยชน์ของ Modularity เต็มที่</p>
+<p><b>Loose Coupling: ไม่มี</b> เพราะ assignTechnician() อ่านตาราง technician_schedule ของโมดูล Technician ด้วย SQL โดยตรง (รู้ไส้ในของโมดูลอื่น) และ sendLine() ผูกกับ LINE API และ token ในโค้ด ถ้า Technician เปลี่ยนโครงสร้างตาราง หรือเปลี่ยนช่องทางแจ้งเตือน ต้องแก้ RepairManager ตาม ควรให้เรียกผ่าน API เช่น technicianModule.findAvailable(skill, date) และ notifier.notify(studentId, message)</p>
+<p><b>จุดให้คะแนน</b></p><ul class="checklist"><li>ระบุว่ามีการแบ่งโมดูลแต่ยังไม่สมบูรณ์ (3)</li><li>ชี้จุด Tight Coupling 2 จุดจากโค้ด (4)</li><li>เสนอ interface/API แทนการเข้าถึงตรง (3)</li></ul>
+</details>
+
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ชุดที่ 2 ข้อ 1.2</summary>
+<p><b>Low Cohesion</b> ตรวจด้วยคำถาม 2 ข้อ</p>
+<ol><li>"ชื่อคลาสอธิบายหน้าที่ได้ใน 1 ประโยคไหม?" ไม่ได้ เพราะ RepairManager ทำทั้งรับคำขอ ย่อรูป มอบหมายช่าง ส่ง LINE คิดค่าใช้จ่าย ทำ PDF และล็อกอิน</li><li>"ถ้าเปลี่ยนแค่รูปแบบรายงาน ต้องแก้กี่ที่?" ต้องแก้คลาสใหญ่ที่มีงานอื่นปนอยู่ เสี่ยงกระทบการแจ้งซ่อม</li></ol>
+<div class="table-wrap"><table>
+<thead><tr><th>คลาสใหม่</th><th>หน้าที่</th></tr></thead>
+<tbody>
+<tr><td>RepairRequestService</td><td>สร้างและอัปเดตสถานะคำขอซ่อม</td></tr>
+<tr><td>PhotoService</td><td>จัดการรูปแนบ (ย่อขนาด เก็บไฟล์)</td></tr>
+<tr><td>AssignmentService</td><td>มอบหมายช่างโดยเรียก Technician Module ผ่าน API</td></tr>
+<tr><td>NotificationService</td><td>ส่งข้อความ (LINE/อีเมล/แอป)</td></tr>
+<tr><td>CostReportService</td><td>คำนวณค่าใช้จ่ายและออกรายงาน PDF</td></tr>
+<tr><td>AuthService</td><td>ล็อกอินและตรวจสิทธิ์</td></tr>
+</tbody></table></div>
+<p><b>จุดให้คะแนน</b></p><ul class="checklist"><li>ตอบว่า Low Cohesion พร้อมเหตุผล (3)</li><li>ใช้คำถามตรวจ 2 ข้อได้ถูก (3)</li><li>แยกคลาสได้เหมาะ แต่ละคลาสทำเรื่องเดียว (4)</li></ul>
+</details>
+
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ชุดที่ 2 ข้อ 1.3</summary>
+<p><b>ปัญหาของระบบเดิม:</b> การแจ้งเตือนผูกกับ LINE ใน sendLine() การเพิ่มอีเมลและแอปต้องแก้คลาส RepairManager ที่มีงานอื่นปน เสี่ยงกระทบการแจ้งซ่อม และถ้ามีหลายที่เรียก sendLine ต้องตามแก้ทุกที่ (Tight Coupling + Low Cohesion)</p>
+<p><b>ออกแบบใหม่:</b> สร้าง NotificationService ที่มี interface เดียว notify(studentId, message) ภายในเลือกช่องทางตามที่นักศึกษาตั้งค่า (LINE, Email, Push) โดยแต่ละช่องทางเป็นคลาสย่อยที่ทำตาม interface เดียวกัน ส่วนอื่นของระบบเรียก notify() เหมือนเดิม จึงเพิ่มช่องทางใหม่ได้โดยไม่แก้ RepairRequestService (Modularity + Loose Coupling + High Cohesion) และถ้าแยก Business Logic ออกจากหน้าเว็บตาม SoC แอปมือถือก็เรียกใช้ logic เดิมผ่าน API ได้</p>
+<p><b>จุดให้คะแนน</b></p><ul class="checklist"><li>ระบุปัญหาของระบบเดิมถูกต้อง (4)</li><li>เสนอ interface การแจ้งเตือนกลาง (4)</li><li>อ้างชื่อหลักการได้ถูก (2)</li></ul>
+</details>
+
+<h3 id="h-3d6b335">ชุดที่ 2 · ข้อ 2 (40 คะแนน) คุณสมบัติของระบบและแผนภาพ: ระบบติดตามรถรับส่งในมหาวิทยาลัย (CampusRide)</h3>
+
+<div class="box task"><span class="box-title">✍️ โจทย์</span><p>มหาวิทยาลัยมีรถรับส่ง 25 คัน 6 สาย นักศึกษาดูตำแหน่งรถแบบเรียลไทม์ผ่านแอป จองที่นั่งรถรอบเช้าได้ และรับแจ้งเตือนเมื่อรถใกล้ถึงป้าย รถส่งพิกัด GPS ทุก 5 วินาที</p><p>ช่วง 07:30–08:30 มีผู้ใช้พร้อมกันประมาณ 8,000 คน (ช่วงปกติ 500 คน) ในอนาคตจะเพิ่มรถไฟฟ้าและการชำระค่าโดยสารผ่านบัตรนักศึกษา ข้อมูลตำแหน่งของนักศึกษาและคนขับถือเป็นข้อมูลส่วนบุคคล</p><p><b>คำถาม</b></p><ol class="steps-q"><li>(10 คะแนน) ระบุความต้องการเชิงคุณภาพ (Quality Attributes) ที่สำคัญ อย่างน้อย 4 ด้าน พร้อมเหตุผลจากโจทย์ และเขียน NFR แบบวัดได้</li><li>(10 คะแนน) เขียน Quality Attribute Scenario 6 องค์ประกอบ ด้าน Scalability ของช่วงเช้า 1 ข้อ</li><li>(20 คะแนน) วาดแผนภาพสถาปัตยกรรม พร้อมอธิบายว่าส่วนใดรองรับ Scalability, Flexibility, Security</li></ol></div>
+
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ชุดที่ 2 ข้อ 2.1</summary>
+<div class="table-wrap"><table>
+<thead><tr><th>คุณภาพ</th><th>เหตุผลจากโจทย์</th><th>NFR แบบวัดได้</th></tr></thead>
+<tbody>
+<tr><td>Scalability</td><td>ผู้ใช้เพิ่มจาก 500 เป็น 8,000 คนช่วงเช้า</td><td>รองรับผู้ใช้พร้อมกัน 8,000 คนช่วง 07:30–08:30 โดยไม่มีคำขอล้มเหลวเกิน 0.5%</td></tr>
+<tr><td>Performance</td><td>ตำแหน่งรถต้องเรียลไทม์</td><td>ตำแหน่งรถบนแอปช้ากว่าจริงไม่เกิน 10 วินาที, เปิดหน้าแผนที่ภายใน 2 วินาที</td></tr>
+<tr><td>Flexibility</td><td>จะเพิ่มรถไฟฟ้าและชำระผ่านบัตรนักศึกษา</td><td>เพิ่มประเภทรถหรือช่องทางชำระใหม่โดยไม่แก้ Tracking Service</td></tr>
+<tr><td>Security</td><td>ตำแหน่งเป็นข้อมูลส่วนบุคคล</td><td>ต้องล็อกอินด้วยบัญชีมหาวิทยาลัย, ส่งผ่าน HTTPS, เก็บประวัติตำแหน่งนักศึกษาไม่เกิน 30 วัน, คนขับเห็นเฉพาะรายชื่อผู้จองรอบตัวเอง</td></tr>
+<tr><td>Availability</td><td>ใช้ทุกเช้า</td><td>uptime 99.9% ช่วง 06:00–20:00</td></tr>
+</tbody></table></div>
+<p><b>จุดให้คะแนน</b></p><ul class="checklist"><li>อย่างน้อย 4 ด้าน ถูกประเภท (ไม่สลับ Performance กับ Scalability) (4)</li><li>มีตัวเลขวัดผลทุกข้อ (4)</li><li>เหตุผลจากโจทย์ (2)</li></ul>
+</details>
+
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ชุดที่ 2 ข้อ 2.2</summary>
+<div class="table-wrap"><table>
+<thead><tr><th>องค์ประกอบ</th><th>คำตอบ</th></tr></thead>
+<tbody>
+<tr><td>Source</td><td>นักศึกษาจำนวนมาก</td></tr>
+<tr><td>Stimulus</td><td>เปิดแอปดูตำแหน่งรถและจองที่นั่งพร้อมกัน</td></tr>
+<tr><td>Environment</td><td>ช่วงเช้า 07:30–08:30 (พีค)</td></tr>
+<tr><td>Artifact</td><td>GPS Tracking Service, Booking Service และฐานข้อมูล</td></tr>
+<tr><td>Response</td><td>Load Balancer กระจายคำขอไปหลาย instance, ตำแหน่งล่าสุดอ่านจาก Cache, การจองเข้าคิว</td></tr>
+<tr><td>Response Measure</td><td>รองรับ 8,000 คนพร้อมกัน 95% ของคำขอตอบภายใน 2 วินาที และจองสำเร็จ ≥ 99.5%</td></tr>
+</tbody></table></div>
+<p><b>จุดให้คะแนน</b></p><ul class="checklist"><li>ครบ 6 องค์ประกอบเรียงถูก (6)</li><li>Response Measure เป็นตัวเลข (2)</li><li>Response สอดคล้องกับสถาปัตยกรรม (2)</li></ul>
+</details>
+
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ชุดที่ 2 ข้อ 2.3</summary>
+<figure><img src="images/ex9-campusride.jpg" alt="แผนภาพสถาปัตยกรรม CampusRide: App นักศึกษาและคนขับผ่าน Load Balancer ไปยัง Web/App Server 3 เครื่อง แล้วผ่าน API Gateway ไปยัง User, Route/Stop, GPS Tracking, Booking และ Notification Service มี Message Queue สำหรับตำแหน่ง GPS, Cache ตำแหน่งล่าสุด และ DB Replica" loading="lazy"><figcaption>ตัวอย่างแผนภาพเฉลย CampusRide: ตำแหน่ง GPS เข้าคิวก่อนบันทึก และตำแหน่งล่าสุดอยู่ใน Cache</figcaption></figure>
+<div class="table-wrap"><table>
+<thead><tr><th>ส่วนของภาพ</th><th>รองรับ</th></tr></thead>
+<tbody>
+<tr><td>Load Balancer + Server หลายเครื่อง, scale GPS Tracking และ Booking แยก</td><td>Scalability (พีคเช้า 8,000 คน)</td></tr>
+<tr><td>Message Queue รับพิกัด GPS ทุก 5 วินาที (25 คัน)</td><td>Scalability/Resilience: ไม่ต้องรอ DB ทุกครั้ง</td></tr>
+<tr><td>Cache ตำแหน่งล่าสุด</td><td>Performance</td></tr>
+<tr><td>แยก Route/Stop, Booking, Notification คุยผ่าน API (API-first)</td><td>Flexibility: เพิ่มรถไฟฟ้า/Payment Service ใหม่ได้</td></tr>
+<tr><td>API Gateway: Authentication (บัญชีมหาวิทยาลัย), Authorization (นักศึกษา/คนขับ/แอดมิน), HTTPS, Rate limit</td><td>Security</td></tr>
+<tr><td>DB Replica + Failover</td><td>Availability</td></tr>
+</tbody></table></div>
+<p><b>จุดให้คะแนน</b></p><ul class="checklist"><li>ภาพครบองค์ประกอบหลัก (8)</li><li>มี service ที่ตรงกับโจทย์ (Tracking, Booking, Notification) (4)</li><li>อธิบายครบ 3 คุณภาพ (8)</li></ul>
+</details>
+
+<h3 id="h-4482999">ชุดที่ 2 · ข้อ 3 (30 คะแนน) Monolith vs Microservices: แพลตฟอร์มสั่งอาหารเดลิเวอรีระดับประเทศ (FoodGo)</h3>
+
+<div class="box task"><span class="box-title">✍️ โจทย์</span><p>FoodGo เริ่มจากระบบ Monolith เดียว ปัจจุบันมีร้านค้า 40,000 ร้าน ผู้ใช้ 2 ล้านคน ไรเดอร์ 30,000 คน ทีมพัฒนา 60 คนแบ่ง 8 ทีม</p><p>ปัญหาที่พบ: ช่วงเที่ยงระบบติดตามไรเดอร์ทำให้ทั้งเว็บช้า, แก้โปรโมชั่นแล้วต้อง deploy ทั้งระบบสัปดาห์ละครั้ง, ทีมแก้โค้ดชนกันบ่อย, ระบบล่มทั้งระบบเมื่อส่วนชำระเงินมีปัญหา</p><p><b>คำถาม</b></p><ol class="steps-q"><li>(10 คะแนน) ปัญหาที่พบตรงกับข้อจำกัดของ Monolith ข้อใดบ้าง อธิบายทีละข้อ</li><li>(10 คะแนน) เสนอการแยกเป็น Microservices (ชื่อ service, ฐานข้อมูล, การสื่อสาร) และอธิบายว่าแก้ปัญหาแต่ละข้ออย่างไร</li><li>(10 คะแนน) การย้ายไป Microservices มีความท้าทายอะไรบ้าง และควรรับมืออย่างไร</li></ol></div>
+
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ชุดที่ 2 ข้อ 3.1</summary>
+<div class="table-wrap"><table>
+<thead><tr><th>ปัญหาของ FoodGo</th><th>ข้อจำกัดของ Monolith</th></tr></thead>
+<tbody>
+<tr><td>ติดตามไรเดอร์ทำให้ทั้งเว็บช้า</td><td>Scale ยาก: scale ได้แค่ทั้งระบบ ทุกโมดูลแย่งทรัพยากรเดียวกัน</td></tr>
+<tr><td>แก้โปรโมชั่นต้อง deploy ทั้งระบบ</td><td>Deploy ระบบทั้งก้อน</td></tr>
+<tr><td>ทีมแก้โค้ดชนกัน</td><td>ทีมพัฒนาทำงานชนกัน และแก้ไขโค้ดยากเมื่อระบบใหญ่</td></tr>
+<tr><td>Payment มีปัญหาแล้วล่มทั้งระบบ</td><td>ไม่มี Fault isolation: โปรแกรมเดียว ล่มทั้งเว็บ</td></tr>
+</tbody></table></div>
+<p><b>จุดให้คะแนน</b></p><ul class="checklist"><li>จับคู่ได้ครบ 4 ปัญหา (8)</li><li>อธิบายเหตุผลเชิงสถาปัตยกรรม (2)</li></ul>
+</details>
+
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ชุดที่ 2 ข้อ 3.2</summary>
+<figure><img src="images/ex9-foodgo.jpg" alt="แผนภาพ FoodGo แบบ Monolith มี Restaurant, Order, Rider, Payment, Promotion, Notification ในโปรแกรมเดียวกับฐานข้อมูลเดียว และแบบ Microservices มี API Gateway ส่งต่อไปยัง Store, Order, Rider, Pay, Promo, Notify service ที่มีฐานข้อมูลของตัวเอง" loading="lazy"><figcaption>FoodGo: แยก 6 service ตามหน้าที่ แต่ละตัวมีฐานข้อมูลของตัวเอง</figcaption></figure>
+<ul><li><b>Services + DB:</b> Store/Restaurant, Order, Rider Tracking, Payment, Promotion, Notification แต่ละตัวมีฐานข้อมูลของตัวเอง (Database per Service)</li><li><b>การสื่อสาร:</b> ผู้ใช้เรียกผ่าน API Gateway (Routing, Authentication, Rate limit) งานที่ต้องได้คำตอบทันทีใช้ REST (เช่น Order ถาม Store ว่าเมนูมีไหม) งานที่ไม่ต้องรอใช้ Message Queue (OrderCreated → Rider, Notification)</li><li><b>แก้ปัญหา:</b> Rider Tracking scale แยกช่วงเที่ยง ไม่ทำให้ส่วนอื่นช้า · Promotion deploy เองได้ทุกวัน · 8 ทีมดูแลคนละ service ไม่ชนกัน · Payment ล่มแล้ว Circuit Breaker ตัด ส่วนอื่นยังสั่งได้ (เช่น จ่ายปลายทาง)</li></ul>
+<p><b>จุดให้คะแนน</b></p><ul class="checklist"><li>เสนอ service อย่างน้อย 4–6 ตัวตรงกับโจทย์ (3)</li><li>มี Database per Service และการสื่อสาร (API Gateway, REST/Queue) (3)</li><li>อธิบายการแก้ปัญหาครบ 4 ข้อ (4)</li></ul>
+</details>
+
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ชุดที่ 2 ข้อ 3.3</summary>
+<div class="table-wrap"><table>
+<thead><tr><th>ความท้าทาย</th><th>วิธีรับมือ</th></tr></thead>
+<tbody>
+<tr><td>System Complexity (service จำนวนมาก)</td><td>Monitoring, logging, tracing (Prometheus, Grafana, ELK)</td></tr>
+<tr><td>Network Latency / Failure</td><td>timeout, Retry, Circuit Breaker, ใช้ Message Queue กับงานที่ไม่ต้องรอ</td></tr>
+<tr><td>Data Consistency (Order + Payment คนละ DB)</td><td>Saga Pattern, Eventual Consistency</td></tr>
+<tr><td>Deployment Complexity</td><td>Docker, Kubernetes, CI/CD Pipeline</td></tr>
+<tr><td>Testing Complexity</td><td>Unit, Integration และ Contract Test</td></tr>
+</tbody></table></div>
+<p>เสริม: ทยอยแยกทีละส่วนที่มีปัญหาที่สุดก่อน (เช่น Rider Tracking และ Payment) แทนการรื้อทั้งระบบครั้งเดียว และทีม 60 คนมีกำลังพอรับต้นทุน DevOps</p>
+<p><b>จุดให้คะแนน</b></p><ul class="checklist"><li>ระบุความท้าทายอย่างน้อย 4 ด้าน (5)</li><li>วิธีรับมือตรงกับความท้าทาย (5)</li></ul>
+</details>
+
+<h2 id="h-2c6767e">ชุดที่ 3: ยืมอุปกรณ์กีฬา · นัดหมายโรงพยาบาล · คลังสินค้า SME</h2>
+
+<h3 id="h-c0816d0">ชุดที่ 3 · ข้อ 1 (30 คะแนน) หลักการออกแบบ: ระบบยืมอุปกรณ์กีฬา (SportLend)</h3>
+
+<div class="box task"><span class="box-title">✍️ โจทย์</span><p>ศูนย์กีฬาให้ยืมลูกบอล ไม้แบด และอุปกรณ์อื่น ระบบมี 3 ส่วน คือ Equipment (ข้อมูลอุปกรณ์/จำนวนคงเหลือ), Loan (การยืมคืน) และ Penalty (ค่าปรับคืนช้าชั่วโมงละ 10 บาท)</p><p>รายละเอียดการทำงานปัจจุบัน:</p><ul><li>หน้า loan_page.html มี JavaScript คำนวณค่าปรับเอง และหน้า admin_page.html ก็มีโค้ดคำนวณค่าปรับอีกชุด</li><li>Loan เขียน SQL UPDATE ตาราง equipment.stock ของ Equipment โดยตรง</li><li>Penalty อ่านตาราง loans ของ Loan โดยตรงเพื่อหาวันคืน</li><li>ทุกส่วนใช้ฐานข้อมูล MySQL ก้อนเดียว และ deploy เป็นโปรแกรมเดียว</li><li>เมื่อเปลี่ยนค่าปรับเป็นชั่วโมงละ 20 บาท พบว่าหน้า admin ยังคิด 10 บาท</li></ul><p><b>คำถาม</b></p><ol class="steps-q"><li>(10 คะแนน) ปัญหาค่าปรับไม่ตรงกันเกิดจากการขัดหลักการใด อธิบายและเสนอวิธีแก้</li><li>(10 คะแนน) วิเคราะห์ Coupling ระหว่าง Loan, Equipment และ Penalty และเสนอ interface/API ที่ควรมี (ชื่อฟังก์ชันและพารามิเตอร์)</li><li>(10 คะแนน) ทีมหนึ่งเสนอให้แยกฐานข้อมูลของ 3 ส่วนออกจากกัน วิเคราะห์ Trade-off ของข้อเสนอนี้สำหรับศูนย์กีฬาขนาดเล็ก</li></ol></div>
+
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ชุดที่ 3 ข้อ 1.1</summary>
+<p><b>ขัด Separation of Concerns:</b> กติกาค่าปรับ (Business Logic) อยู่ในหน้าเว็บ (Presentation) ซึ่งเป็นคนละความรับผิดชอบ</p>
+<p><b>ขัด High Cohesion:</b> กติกาเรื่องเดียว (ค่าปรับ) กระจายอยู่ 2 ที่ ตรวจด้วยคำถาม "เปลี่ยนแค่ค่าปรับ ต้องแก้กี่ไฟล์?" คำตอบคือ 2 ไฟล์ขึ้นไป จึงลืมแก้หน้า admin และคิดเงินไม่ตรงกัน</p>
+<p><b>วิธีแก้:</b> ย้ายการคำนวณไปไว้ใน PenaltyService ที่ฝั่ง server ที่เดียว เช่น calculateFine(loanId) ทั้งหน้า loan และหน้า admin เรียกใช้ฟังก์ชันเดียวกัน ค่าปรับต่อชั่วโมงเก็บเป็นค่าตั้งค่าที่เดียว เปลี่ยนเป็น 20 บาทแก้จุดเดียว และทดสอบได้</p>
+<p><b>จุดให้คะแนน</b></p><ul class="checklist"><li>ระบุ SoC และ/หรือ High Cohesion ถูกต้อง (4)</li><li>อธิบายสาเหตุของค่าปรับไม่ตรงกัน (3)</li><li>เสนอวิธีรวมกติกาไว้ที่เดียว (3)</li></ul>
+</details>
+
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ชุดที่ 3 ข้อ 1.2</summary>
+<p><b>Tight Coupling 2 จุด:</b> Loan เขียน SQL แก้ equipment.stock ของ Equipment โดยตรง และ Penalty อ่านตาราง loans ของ Loan โดยตรง ทั้งสองจุดรู้โครงสร้างข้อมูลภายในของโมดูลอื่น ถ้า Equipment เปลี่ยนตาราง (เช่น แยกสต็อกตามสาขา) หรือ Loan เปลี่ยนชื่อคอลัมน์ โมดูลอื่นพังตาม</p>
+<div class="table-wrap"><table>
+<thead><tr><th>โมดูล</th><th>Interface/API ที่ควรมี</th></tr></thead>
+<tbody>
+<tr><td>Equipment</td><td>reserveItem(equipmentId, qty) · returnItem(equipmentId, qty) · getAvailable(equipmentId)</td></tr>
+<tr><td>Loan</td><td>createLoan(studentId, equipmentId, dueTime) · returnLoan(loanId, returnTime) · getLoan(loanId)</td></tr>
+<tr><td>Penalty</td><td>calculateFine(loanId) · getFineRate()</td></tr>
+</tbody></table></div>
+<p>เมื่อทุกโมดูลคุยผ่าน interface เหล่านี้ (Loose Coupling) ภายในแต่ละโมดูลเปลี่ยนได้โดยโมดูลอื่นไม่ต้องแก้</p>
+<p><b>จุดให้คะแนน</b></p><ul class="checklist"><li>ชี้ Coupling ได้ทั้ง 2 จุด (4)</li><li>อธิบายผลกระทบ (2)</li><li>เสนอ interface มีชื่อฟังก์ชันและพารามิเตอร์ (4)</li></ul>
+</details>
+
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ชุดที่ 3 ข้อ 1.3</summary>
+<div class="table-wrap"><table>
+<thead><tr><th></th><th>ฐานข้อมูลเดียว (ปัจจุบัน)</th><th>แยก 3 ฐานข้อมูล</th></tr></thead>
+<tbody>
+<tr><td>ได้</td><td>ง่าย Join/Transaction ง่าย ยืม + ตัดสต็อกในธุรกรรมเดียว ทำรายงานง่าย</td><td>แต่ละส่วนอิสระ ขยายแยกได้ ลดผลกระทบกัน</td></tr>
+<tr><td>เสีย</td><td>เป็นจุดล้มเหลวเดียว ขยายยากเมื่อโตมาก</td><td>ข้อมูลกระจาย ทำรายงานยาก ต้องจัดการ consistency ระหว่างยืมกับสต็อก งานดูแลเพิ่ม</td></tr>
+</tbody></table></div>
+<p><b>สรุปสำหรับศูนย์กีฬาขนาดเล็ก:</b> Trade-off คือ "ความง่ายในการจัดการข้อมูล" vs "ความอิสระและการขยาย" ระบบเล็ก ผู้ใช้น้อย ทีมเล็ก จึงควร <b>คงฐานข้อมูลเดียว</b> แต่แก้ Coupling ด้วยการให้แต่ละโมดูลเข้าถึงเฉพาะตารางของตัวเองผ่าน Repository และคุยกันผ่าน interface ถ้าภายหลังต้องแยกจริงก็ทำได้ง่ายขึ้น และบันทึกเหตุผลการตัดสินใจไว้</p>
+<p><b>จุดให้คะแนน</b></p><ul class="checklist"><li>ระบุได้และเสียของทั้งสองทาง (5)</li><li>ตัดสินใจโดยอ้างบริบทขนาดเล็ก (3)</li><li>ใช้คำว่า "เหมาะกว่า" หรือวิธีคิด Trade-off (2)</li></ul>
+</details>
+
+<h3 id="h-1191a71">ชุดที่ 3 · ข้อ 2 (40 คะแนน) คุณสมบัติของระบบและแผนภาพ: ระบบนัดหมายและดูผลตรวจของโรงพยาบาลมหาวิทยาลัย (MedCare)</h3>
+
+<div class="box task"><span class="box-title">✍️ โจทย์</span><p>ผู้ป่วยนัดหมายแพทย์ ดูผลตรวจเลือด และรับแจ้งเตือนผ่านแอป แพทย์ดูประวัติผู้ป่วยและบันทึกผล มีผู้ป่วยลงทะเบียน 120,000 คน ช่วง 07:00–09:00 มีผู้ใช้พร้อมกันประมาณ 5,000 คน</p><p>ข้อมูลสุขภาพเป็นข้อมูลอ่อนไหว ต้องรู้ว่าใครเปิดดูข้อมูลผู้ป่วยรายใด ระบบต้องพร้อมใช้งานตลอด 24 ชั่วโมง และอนาคตจะเชื่อมต่อกับระบบประกันสุขภาพและอุปกรณ์วัดความดันที่บ้าน</p><p><b>คำถาม</b></p><ol class="steps-q"><li>(15 คะแนน) แปลงความต้องการทางธุรกิจเป็น Quality Attribute และ Architectural Requirement (ตาราง Mapping อย่างน้อย 4 แถว พร้อมตัวเลขวัดผล)</li><li>(15 คะแนน) วาดแผนภาพสถาปัตยกรรม และอธิบายการออกแบบด้าน Security (Authentication, Authorization, Encryption, การป้องกัน/ตรวจสอบ)</li><li>(10 คะแนน) ถ้าฐานข้อมูลหลักล่มเวลา 08:00 ระบบควรทำอย่างไร และ Availability 99.9% กับ 99.99% ต่างกันอย่างไร</li></ol></div>
+
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ชุดที่ 3 ข้อ 2.1</summary>
+<div class="table-wrap"><table>
+<thead><tr><th>Business Need</th><th>Quality Attribute</th><th>Measure</th><th>Architectural Requirement</th></tr></thead>
+<tbody>
+<tr><td>ช่วงเช้าคนเข้านัดพร้อมกัน</td><td>Scalability</td><td>5,000 users, &lt; 3s</td><td>Load Balancer + scale Appointment Service + Cache ตารางแพทย์</td></tr>
+<tr><td>ข้อมูลสุขภาพอ่อนไหว ต้องรู้ว่าใครเปิดดู</td><td>Security</td><td>บันทึกการเข้าถึง 100%, เข้ารหัสข้อมูลสุขภาพทั้งหมด</td><td>Auth + RBAC + Encryption + Audit Log Service</td></tr>
+<tr><td>ต้องพร้อมใช้ 24 ชั่วโมง</td><td>Availability</td><td>99.9% (≤ 8.7 ชม./ปี)</td><td>หลายเครื่อง + DB Replica + Failover + Monitoring</td></tr>
+<tr><td>จะเชื่อมประกันและอุปกรณ์วัดความดัน</td><td>Flexibility / Maintainability</td><td>เพิ่มการเชื่อมต่อใหม่ใน 1 เดือน โดยไม่แก้ Appointment</td><td>API-first, แยก Lab/Device Integration Service</td></tr>
+<tr><td>ผู้ป่วยอยากเห็นผลเร็ว</td><td>Performance</td><td>95% ของการเปิดผลตรวจ ≤ 2s</td><td>Cache, index ฐานข้อมูล</td></tr>
+</tbody></table></div>
+<p><b>จุดให้คะแนน</b></p><ul class="checklist"><li>อย่างน้อย 4 แถว ครบ 4 คอลัมน์ (6)</li><li>มีตัวเลขวัดผลทุกแถว (5)</li><li>Architectural Requirement สอดคล้องกับคุณภาพ (4)</li></ul>
+</details>
+
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ชุดที่ 3 ข้อ 2.2</summary>
+<figure><img src="images/ex9-medcare.jpg" alt="แผนภาพสถาปัตยกรรม MedCare: Web/App ผู้ป่วยและ Web แพทย์ผ่าน Load Balancer ไปยัง Web/App Server 3 เครื่อง แล้วผ่าน API Gateway ไปยัง Patient, Appointment, Lab Result, Doctor Schedule, Notification และ Audit Log Service ฐานข้อมูลผู้ป่วยและผลแล็บเข้ารหัส มี Cache ตารางแพทย์และ DB Replica + Backup" loading="lazy"><figcaption>ตัวอย่างแผนภาพเฉลย MedCare: ข้อมูลผู้ป่วยและผลแล็บ (*) เข้ารหัส และมี Audit Log Service บันทึกทุกการเข้าถึง</figcaption></figure>
+<div class="table-wrap"><table>
+<thead><tr><th>ด้าน Security</th><th>การออกแบบ</th></tr></thead>
+<tbody>
+<tr><td>Authentication</td><td>ล็อกอินที่ API Gateway (JWT/OAuth) แพทย์ใช้ MFA/OTP เพราะเข้าถึงข้อมูลจำนวนมาก (แลกกับความสะดวก)</td></tr>
+<tr><td>Authorization</td><td>สิทธิ์ตามบทบาท: ผู้ป่วยเห็นเฉพาะข้อมูลตัวเอง แพทย์เห็นเฉพาะผู้ป่วยที่นัดกับตน เจ้าหน้าที่แล็บบันทึกผลได้แต่ไม่เห็นประวัติทั้งหมด</td></tr>
+<tr><td>Encryption</td><td>HTTPS ทุกการเชื่อมต่อ และเข้ารหัสข้อมูลสุขภาพขณะจัดเก็บ</td></tr>
+<tr><td>ป้องกัน/ตรวจสอบ</td><td>Rate limiting ที่ Gateway, Audit Log บันทึกว่าใครเปิดข้อมูลผู้ป่วยรายใดเมื่อไร, แจ้งเตือนเมื่อมีการเข้าถึงผิดปกติ</td></tr>
+</tbody></table></div>
+<p><b>จุดให้คะแนน</b></p><ul class="checklist"><li>ภาพครบองค์ประกอบหลักและมี service ตรงโจทย์ (6)</li><li>อธิบาย Security ครบ 4 ด้าน (8)</li><li>กล่าวถึง Audit Log ที่ตอบ "รู้ว่าใครเปิดดู" (1)</li></ul>
+</details>
+
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ชุดที่ 3 ข้อ 2.3</summary>
+<ul><li><b>ฐานข้อมูลหลักล่ม:</b> ใช้ Database Replica ที่ซิงก์ไว้ และ <b>Failover</b> สลับไปใช้ Replica อัตโนมัติ ผู้ใช้แทบไม่รู้ว่ามีปัญหา ควรมี Monitoring แจ้งทีมทันที และระหว่างสลับให้ service ใช้ Retry กับ error ชั่วคราว</li><li>ถ้าส่วนใดยังใช้ไม่ได้ ให้แสดงข้อความแจ้งและเปิดส่วนที่อ่านอย่างเดียวได้ (เช่น ดูนัดเดิม) แทนการล่มทั้งระบบ (Resilience)</li><li><b>99.9%</b> ยอมให้หยุดได้ประมาณ 8.7 ชั่วโมงต่อปี (≈43 นาทีต่อเดือน) · <b>99.99%</b> ประมาณ 52 นาทีต่อปี เพิ่มเลข 9 หนึ่งตัว Downtime ลดลงราว 10 เท่า แต่ต้นทุนระบบสำรองสูงขึ้นมาก (Trade-off)</li></ul>
+<p><b>จุดให้คะแนน</b></p><ul class="checklist"><li>ระบุ Replica + Failover (4)</li><li>บอกตัวเลข Downtime ถูกต้องทั้งสองค่า (4)</li><li>กล่าวถึง Monitoring หรือ Trade-off ด้านต้นทุน (2)</li></ul>
+</details>
+
+<h3 id="h-4b638da">ชุดที่ 3 · ข้อ 3 (30 คะแนน) Monolith vs Microservices: ระบบคลังสินค้าของบริษัท SME (StockPro)</h3>
+
+<div class="box task"><span class="box-title">✍️ โจทย์</span><p>บริษัทขายอุปกรณ์ไอทีออนไลน์ ปัจจุบันระบบคลังสินค้าเป็น Monolith (PHP + MySQL 1 เครื่อง) ทีม IT 5 คน ยอดสั่งซื้อปกติวันละ 2,000 รายการ แต่ช่วง 11.11 และ 12.12 เพิ่มเป็น 60,000 รายการต่อวัน หน้าค้นหาสินค้าและการสร้างคำสั่งซื้อช้ามาก ส่วนรายงานและข้อมูลซัพพลายเออร์ใช้งานน้อย</p><p>ผู้บริหารถามว่า "ควรเปลี่ยนเป็น Microservices ทั้งระบบเลยหรือไม่"</p><p><b>คำถาม</b></p><ol class="steps-q"><li>(10 คะแนน) เปรียบเทียบ Monolith กับ Microservices สำหรับ StockPro อย่างน้อย 5 ประเด็น (ทำเป็นตาราง)</li><li>(10 คะแนน) ช่วง 11.11 ทั้งสองแบบจะ scale ต่างกันอย่างไร อธิบายพร้อมแผนภาพ</li><li>(10 คะแนน) ตอบคำถามผู้บริหาร โดยเสนอแนวทางที่เหมาะกับทีม 5 คน และให้เหตุผลเป็นขั้นตอน</li></ol></div>
+
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ชุดที่ 3 ข้อ 3.1</summary>
+<div class="table-wrap"><table>
+<thead><tr><th>ประเด็น</th><th>Monolith (StockPro ปัจจุบัน)</th><th>Microservices</th></tr></thead>
+<tbody>
+<tr><td>Deployment</td><td>แก้หน้าค้นหาต้อง deploy ทั้งระบบ</td><td>deploy เฉพาะ Inventory/Order ได้</td></tr>
+<tr><td>Scaling</td><td>ต้อง scale ทั้งระบบ รวมรายงานที่ใช้น้อย</td><td>scale เฉพาะ Inventory (ค้นหา) และ Order</td></tr>
+<tr><td>Database</td><td>MySQL เดียว ตัดสต็อก + สร้างออเดอร์ใน transaction เดียวง่าย</td><td>แยก DB ต้องใช้ Saga/Eventual Consistency ระวังขายเกินสต็อก</td></tr>
+<tr><td>Fault isolation</td><td>ล่มทั้งระบบ</td><td>Report ล่ม การสั่งซื้อยังทำงาน</td></tr>
+<tr><td>Complexity / ทีม</td><td>ต่ำ ทีม 5 คนดูแลได้</td><td>สูง ต้องมี DevOps, monitoring, Docker/Kubernetes</td></tr>
+<tr><td>ต้นทุน</td><td>ต่ำ</td><td>สูงขึ้นทั้งเครื่องมือและเวลา</td></tr>
+</tbody></table></div>
+<p><b>จุดให้คะแนน</b></p><ul class="checklist"><li>อย่างน้อย 5 ประเด็นถูกต้อง (6)</li><li>ผูกกับ StockPro (ค้นหา ออเดอร์ รายงาน) (4)</li></ul>
+</details>
+
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ชุดที่ 3 ข้อ 3.2</summary>
+<figure><img src="images/ex9-stockpro.jpg" alt="แผนภาพ StockPro แบบ Monolith มี Inventory, Order, Supplier, Report Module ในโปรแกรมเดียวกับฐานข้อมูลเดียว และแบบ Microservices มี API Gateway ส่งต่อไปยัง Inventory, Order, Supplier, Report Service ที่มีฐานข้อมูลของตัวเอง" loading="lazy"><figcaption>StockPro: Monolith ต้องเพิ่มทั้งก้อน ส่วน Microservices เพิ่มเฉพาะ Inventory และ Order</figcaption></figure>
+<ul><li><b>Monolith:</b> ทำได้ 2 ทาง คือ Vertical Scaling (เพิ่ม RAM/CPU เครื่องเดิม ง่ายแต่มีขีดจำกัดและเครื่องล่ม = หยุดทั้งหมด) หรือ Horizontal Scaling ด้วย Load Balancer + โปรแกรมทั้งก้อนหลายเครื่อง ซึ่งต้อง copy ส่วน Report และ Supplier ที่ไม่ได้ใช้ไปด้วย และ MySQL เดียวยังเป็นคอขวด</li><li><b>Microservices:</b> เพิ่ม instance เฉพาะ Inventory Service (ค้นหา) และ Order Service ผ่าน Load Balancer, scale ฐานข้อมูลของสองส่วนนี้แยก (เช่น read replica, cache ผลค้นหา) ส่วน Report และ Supplier คงไว้ 1 instance ประหยัดทรัพยากร</li></ul>
+<p><b>จุดให้คะแนน</b></p><ul class="checklist"><li>อธิบาย scale ของ Monolith ทั้งก้อน (3)</li><li>อธิบาย scale เฉพาะ service (3)</li><li>มีแผนภาพประกอบ (4)</li></ul>
+</details>
+
+<details class="quiz"><summary>เฉลย / ตัวอย่างคำตอบ ชุดที่ 3 ข้อ 3.3</summary>
+<ol><li><b>สิ่งที่ต้องได้:</b> รองรับช่วง 11.11/12.12 (60,000 รายการ/วัน, 30 เท่า) โดยหน้าค้นหาและสั่งซื้อไม่ช้า</li><li><b>ข้อจำกัด:</b> ทีม IT 5 คน ยังไม่มีประสบการณ์ DevOps ระบบเดิมใช้งานได้ในช่วงปกติ</li><li><b>เปรียบเทียบ:</b> เปลี่ยนทั้งระบบเป็น Microservices ได้ scale แยกแต่เสี่ยงสูง ใช้เวลานาน และความซับซ้อนเกินทีม ส่วนคง Monolith ล้วนยัง scale ส่วนที่หนักไม่ได้</li><li><b>ตัดสินใจ:</b> <b>ไม่เปลี่ยนทั้งระบบในครั้งเดียว</b> ทำทีละขั้น: (1) จัดโค้ดเป็นโมดูลชัดเจน + Horizontal Scaling ด้วย Load Balancer + Cache ผลค้นหา + DB read replica ก่อนช่วงเทศกาล (2) ถ้ายังไม่พอ แยกเฉพาะส่วนที่หนัก (Inventory/Search และ Order) ออกเป็น service ส่วน Report และ Supplier คงอยู่ใน Monolith (3) บันทึกเหตุผล (ADR) และทบทวนเมื่อทีมหรือยอดโตขึ้น</li></ol>
+<div class="box sample"><span class="box-title">📄 ตัวอย่างคำตอบ</span>สรุปถึงผู้บริหาร: Microservices ไม่ได้ "ดีกว่า" เสมอ แต่เหมาะเมื่อมีส่วนที่ต้อง scale แยกจริงและทีมพร้อมรับต้นทุน StockPro มีส่วนที่หนักชัดเจนเพียง 2 ส่วน จึงคุ้มกว่าที่จะแยกเฉพาะส่วนนั้นเมื่อจำเป็น แทนการรื้อทั้งระบบ</div>
+<p><b>จุดให้คะแนน</b></p><ul class="checklist"><li>ตอบคำถามผู้บริหารตรง ๆ (เปลี่ยนทั้งหมดหรือไม่) (3)</li><li>ให้เหตุผลเป็นขั้นตอนตาม Trade-off 4 ขั้น (4)</li><li>ข้อเสนอเหมาะกับทีม 5 คน และกล่าวถึงข้อเสียที่ยอมรับ (3)</li></ul>
+</details>
+
+<h2 id="h-cc8c29b">สรุปข้อผิดพลาดที่พบบ่อยจากแบบฝึกหัดทั้ง 3 ชุด</h2>
+
+<div class="box warn"><span class="box-title">⚠️ จุดที่มักเสียคะแนน</span><ul><li>ข้อ 1: บอกชื่อหลักการแต่ไม่ชี้บรรทัดหรือส่วนของระบบที่ผิด และสับสนว่า "แบ่งโมดูลแล้ว" เท่ากับ "Loose Coupling" (มี Modularity อย่างเดียวยังไม่พอ)</li><li>ข้อ 2: เขียน NFR แบบกำกวมไม่มีตัวเลข, สลับ Performance กับ Scalability, วาดภาพไม่มี Load Balancer หรือฐานข้อมูลสำรอง และไม่บอกว่ากล่องใดตอบคุณภาพใด</li><li>ข้อ 3: ตอบว่า Microservices ดีกว่าเสมอ ไม่พูดถึงราคาที่ต้องจ่าย (ความซับซ้อน network monitoring data consistency) และไม่ผูกกับทีม งบ เวลา จำนวนผู้ใช้ในโจทย์</li></ul></div>
+
+<div class="box key"><span class="box-title">📌 ประเด็นสำคัญ</span><ul><li>"หน้าเดียวได้ แต่โค้ดต้องไม่ทำทุกอย่างเอง" และกติกาเรื่องเดียวควรอยู่ที่เดียว</li><li>Business Requirement → Quality Attribute → Architectural Requirement พร้อมตัวเลขวัดผลเสมอ</li><li>ไม่ถามว่าอะไรดีกว่า แต่ถามว่าอะไรเหมาะกว่า แล้วบันทึกเหตุผล</li></ul></div>
+
+<p class="sources">ที่มา: โจทย์และเฉลยแต่งขึ้นใหม่เพื่อฝึกทำข้อสอบ โดยอิงเนื้อหาบทที่ 2, 3, 4.2 และ 5 ของรายวิชา ไม่ใช่ข้อสอบหรือเฉลยทางการของผู้สอน</p>
+
+</article></main>
+</body>
+</html>
